@@ -105,6 +105,20 @@ export async function ubahStatusKegiatan(id: string, input: unknown): Promise<Ha
   if (!k || !pengelolaUnit(sesi, k.unitId)) return gagal("Kegiatan tidak ditemukan.");
   if (k.status === "tunda") return gagal("Kegiatan ini sudah ditunda ke bulan berikutnya; ubah salinannya di rencana bulan itu.");
   const x = p.data;
+  // Rencana tanpa tanggal (RPKA 1 Januari): hanya bisa diberi tanggal (langsung Jalan) atau dibatalkan.
+  if (k.belumDijadwalkan) {
+    if (x.status === "jalan" || x.status === "tunda") return gagal("Tetapkan tanggalnya dulu.", { tanggal: "Pilih tanggal kegiatan." });
+    if (x.status === "geser") {
+      if (["sementara", "disahkan"].includes(await periodeStatus(periodeDari(x.tanggal)))) return gagal("Periode kegiatan itu sudah dikunci.");
+      const pj = k.penanggungJawabId ?? (k.skuoId ? await pjKegiatan(db, k.unitId, k.skuoId, x.tanggal) : null);
+      const [baru] = await db.update(s.kegiatan).set({ tanggal: x.tanggal, tanggalRencana: null, belumDijadwalkan: false, status: "jalan", penanggungJawabId: pj }).where(eq(s.kegiatan.id, id)).returning();
+      const n = await buatItemOtomatis(db, [baru], sesi.pegawaiId);
+      await catatAudit(db, { aktorId: sesi.pegawaiId, aksi: "status-jadwalkan", entitas: "kegiatan", entitasId: id, sebelum: { belumDijadwalkan: true }, sesudah: { tanggal: x.tanggal, status: "jalan" } });
+      if (n) await beritahu([pj], { title: "Checklist kegiatan baru", body: `${k.nama} · ${labelTanggal(x.tanggal)}: ${n} tugas masuk ke Tugas Anda.`, url: "/", tag: `kegiatan-${id}` }, sesi.pegawaiId);
+      refresh();
+      return berhasil(pj ? `Dijadwalkan ${labelTanggal(x.tanggal)}. ${n} checklist masuk ke PJ.` : `Dijadwalkan ${labelTanggal(x.tanggal)}. Departemen ini belum punya PJ utama di Manage tim, jadi checklist belum terbit.`);
+    }
+  }
   const tanggalBaru = x.status === "geser" ? x.tanggal : k.tanggal;
   for (const per of new Set([periodeDari(k.tanggal), periodeDari(tanggalBaru)]))
     if (["sementara", "disahkan"].includes(await periodeStatus(per))) return gagal("Periode kegiatan itu sudah dikunci.");

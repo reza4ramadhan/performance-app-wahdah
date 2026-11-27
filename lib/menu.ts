@@ -131,6 +131,7 @@ export function menuUntuk(sesi: Pick<Sesi, "peran" | "amanah" | "tim">) {
         { href: "/admin/indikator", label: "Indikator", ikon: "indikator" },
         { href: "/admin/libur", label: "Hari libur", ikon: "libur" },
         { href: "/admin/periode", label: "Periode", ikon: "periode" },
+        { href: "/admin/rencana", label: "Impor rencana", ikon: "kegiatan" },
         // Kuasa sementara (Sekretariat dilebur; Personalia & pimpinan ditunda).
         { href: "/kantor/rekap", label: "Rekap IKP", ikon: "rekap" },
         { href: "/absensi", label: "Unggah absensi", ikon: "absensi" },

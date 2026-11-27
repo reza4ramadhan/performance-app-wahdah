@@ -85,6 +85,13 @@
       "when": 1795678201502,
       "tag": "0011_set_tugas",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795738847406,
+      "tag": "0012_rencana_rpka",
+      "breakpoints": true
     }
   ]
 }

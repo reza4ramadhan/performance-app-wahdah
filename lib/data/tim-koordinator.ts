@@ -64,7 +64,7 @@ export async function ringkasRencana(sesi: Sesi) {
   const rows = await db
     .select({ status: s.kegiatan.status, n: count() })
     .from(s.kegiatan)
-    .where(and(inArray(s.kegiatan.unitId, unit), gte(s.kegiatan.tanggal, awal), lte(s.kegiatan.tanggal, akhir)))
+    .where(and(inArray(s.kegiatan.unitId, unit), gte(s.kegiatan.tanggal, awal), lte(s.kegiatan.tanggal, akhir), eq(s.kegiatan.belumDijadwalkan, false)))
     .groupBy(s.kegiatan.status);
   const total = rows.filter((r) => r.status !== "tunda").reduce((a, r) => a + r.n, 0);
   const belum = rows.find((r) => r.status === "rencana")?.n ?? 0;

@@ -1,0 +1,54 @@
+"use server";
+
+// Impor rencana tahunan (RPKA cetakan SIMAK, PDF) oleh Admin: baca → pratinjau → simpan. Berkas dibaca ulang
+// di server saat menyimpan; pratinjau dari klien tidak dipercaya.
+
+import { refresh } from "next/cache";
+import { berhasil, gagal, type HasilAksi } from "@/lib/aksi";
+import { catatAudit } from "@/lib/audit";
+import { getDb } from "@/lib/db";
+import { pratinjauRpka, simpanRencana, type BarisPratinjau, type Departemen } from "@/lib/data/rencana";
+import { wajibPeran } from "@/lib/sesi";
+
+const MAKS = 4_000_000; // batas badan permintaan Vercel 4,5 MB
+
+async function bacaBerkas(fd: FormData) {
+  const berkas = fd.get("berkas");
+  if (!(berkas instanceof File) || !berkas.size) return { galat: "Pilih berkas PDF RPKA dari SIMAK." } as const;
+  if (berkas.size > MAKS) return { galat: "Berkas terlalu besar (maks. 4 MB). Unggah satu departemen per berkas." } as const;
+  if (!/\.pdf$/i.test(berkas.name)) return { galat: "Berkas harus PDF cetakan SIMAK." } as const;
+  return { data: new Uint8Array(await berkas.arrayBuffer()) } as const;
+}
+
+export type HasilPratinjauRencana =
+  | { ok: true; judul: string; tahun: number; departemen: Departemen[]; pilih: Departemen | null; baris: BarisPratinjau[]; jumlahBarisRpka: number }
+  | { ok: false; pesan: string };
+
+export async function lihatRpka(fd: FormData): Promise<HasilPratinjauRencana> {
+  await wajibPeran("admin");
+  const b = await bacaBerkas(fd);
+  if ("galat" in b) return { ok: false, pesan: b.galat! };
+  try {
+    return await pratinjauRpka(await getDb(), b.data, String(fd.get("departemenId") || "") || null);
+  } catch (e) {
+    console.error("[rpka]", e);
+    return { ok: false, pesan: "PDF tidak bisa dibaca. Pastikan berkas asli cetakan SIMAK (bukan hasil pindai)." };
+  }
+}
+
+export async function imporRpka(fd: FormData): Promise<HasilAksi> {
+  const sesi = await wajibPeran("admin");
+  const b = await bacaBerkas(fd);
+  if ("galat" in b) return gagal(b.galat!);
+  const departemenId = String(fd.get("departemenId") || "");
+  if (!departemenId) return gagal("Pilih departemen tujuan.");
+  const db = await getDb();
+  const p = await pratinjauRpka(db, b.data, departemenId);
+  if (!p.ok) return gagal(p.pesan);
+  if (!p.pilih || p.pilih.id !== departemenId) return gagal("Departemen tidak ditemukan.");
+  const n = await simpanRencana(db, { departemen: p.pilih, tahun: p.tahun, baris: p.baris, oleh: sesi.pegawaiId });
+  await catatAudit(db, { aktorId: sesi.pegawaiId, aksi: "impor-rpka", entitas: "kegiatan", entitasId: p.pilih.id, sesudah: { judul: p.judul, tahun: p.tahun, disimpan: n, barisRpka: p.jumlahBarisRpka } });
+  refresh();
+  const belum = p.baris.filter((x) => x.keadaan === "baru" && !x.tanggal).length;
+  return n ? berhasil(`${n} rencana kegiatan tersimpan untuk ${p.pilih.nama}${belum ? `, ${belum} di antaranya belum dijadwalkan` : ""}. Koordinator mengonfirmasinya tiap bulan.`) : gagal("Tidak ada rencana baru; semuanya sudah diimpor atau tanggalnya sudah lewat.");
+}

@@ -6,7 +6,7 @@ import { ChipFilter } from "@/components/app/filter";
 import { FormAksi, Galat } from "@/components/app/form-aksi";
 import { TombolAksi } from "@/components/app/tombol-aksi";
 import { Batang, Kepala, Kerangka, Kosong, Lencana } from "@/components/app/ui";
-import { StatusKegiatan } from "@/components/app/status-kegiatan";
+import { StatusKegiatan, TetapkanTanggal } from "@/components/app/status-kegiatan";
 import { PilihCari } from "@/components/app/pilih-cari";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -51,18 +51,25 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
   const periode = typeof sp.periode === "string" && [kini, periodeBerikut(kini, 1)].includes(sp.periode) ? sp.periode : pilihan.at(-1)!;
   const { awal, akhir } = rentangPeriode(periode);
 
-  const [kegiatan, skuo, staf] = await Promise.all([
+  const [kegiatan, skuo, staf, belumJadwal] = await Promise.all([
     db
       .select({ k: s.kegiatan, pj: s.pegawai.nama, skuoNama: s.unit.nama })
       .from(s.kegiatan)
       .leftJoin(s.pegawai, eq(s.pegawai.id, s.kegiatan.penanggungJawabId))
       .leftJoin(s.unit, eq(s.unit.id, s.kegiatan.skuoId))
-      .where(and(eq(s.kegiatan.unitId, unit.id), gte(s.kegiatan.tanggal, awal), lte(s.kegiatan.tanggal, akhir)))
+      .where(and(eq(s.kegiatan.unitId, unit.id), gte(s.kegiatan.tanggal, awal), lte(s.kegiatan.tanggal, akhir), eq(s.kegiatan.belumDijadwalkan, false)))
       .orderBy(asc(s.kegiatan.tanggal)),
     unitDalamBidang(db, unit.id).then((ids) =>
       db.select({ id: s.unit.id, nama: s.unit.nama }).from(s.unit).where(and(eq(s.unit.jenis, "skuo"), inArray(s.unit.id, ids))).orderBy(s.unit.nama),
     ),
     stafBidang(db, unit.id, periode),
+    // Rencana RPKA tanpa tanggal pasti: tidak masuk bulan mana pun sampai diberi tanggal.
+    db
+      .select({ id: s.kegiatan.id, nama: s.kegiatan.nama, skuoNama: s.unit.nama })
+      .from(s.kegiatan)
+      .leftJoin(s.unit, eq(s.unit.id, s.kegiatan.skuoId))
+      .where(and(eq(s.kegiatan.unitId, unit.id), eq(s.kegiatan.belumDijadwalkan, true), eq(s.kegiatan.status, "rencana")))
+      .orderBy(asc(s.kegiatan.nama)),
   ]);
   const aktif = kegiatan.filter((x) => x.k.status !== "tunda");
   const dikonfirmasi = aktif.filter((x) => x.k.status !== "rencana").length;
@@ -126,6 +133,24 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
         <Kosong ikon={CalendarDays} judul={`Belum ada rencana ${labelPeriode(periode)}`}>
           Rencana SIMAKPRO diimpor Admin setahun sekali. Kegiatan di luar SIMAKPRO bisa ditambahkan di bawah.
         </Kosong>
+      )}
+
+      {belumJadwal.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-[12.5px] font-semibold tracking-wide text-muted-foreground uppercase">Belum dijadwalkan · {belumJadwal.length}</h2>
+          <p className="text-xs text-muted-foreground">Dari RPKA tanpa tanggal pasti. Tetapkan tanggal saat sudah pasti; kegiatan langsung berjalan dan checklist terbit.</p>
+          <ul className="space-y-2">
+            {belumJadwal.map((k) => (
+              <li key={k.id} className="space-y-2 rounded-2xl border border-dashed border-border bg-card px-3.5 py-3">
+                <p className="text-[14.5px] font-semibold text-heading">
+                  {k.nama}
+                  {k.skuoNama && <span className="block text-xs font-normal text-muted-foreground">{k.skuoNama}</span>}
+                </p>
+                <TetapkanTanggal id={k.id} min={rentangPeriode(kini).awal} max={rentangPeriode(periodeBerikut(kini, 12)).akhir} />
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <details className="rounded-2xl border border-primary/50 bg-card" open={!kegiatan.length}>

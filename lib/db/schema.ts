@@ -193,6 +193,13 @@ export const kegiatan = pgTable(
     /** Tanggal semula dari rencana (sebelum digeser). */
     tanggalRencana: date("tanggal_rencana"),
     alasanBatal: text("alasan_batal"),
+    /** Impor RPKA: kode kegiatan SIMAK + tanggal (mis. "10001.00003#2026-04-18"), mencegah impor ganda. */
+    kodeRencana: text("kode_rencana"),
+    /**
+     * Rencana tanpa tanggal pasti (RPKA bertanggal 1 Januari). `tanggal` berisi 1 Januari tahun anggaran sebagai
+     * pengganti; tidak masuk rencana bulan mana pun sampai koordinator menetapkan tanggalnya.
+     */
+    belumDijadwalkan: boolean("belum_dijadwalkan").notNull().default(false),
   },
   (t) => [index("kegiatan_unit_tanggal_idx").on(t.unitId, t.tanggal)],
 );

@@ -159,4 +159,12 @@ Aturan pesan di [lib/notifikasi.ts](../../lib/notifikasi.ts) (fungsi murni, diuj
 - **Notifikasi kejadian** (langsung dari aksi, tidak pernah menggagalkan aksi): item/tugas ditolak, delegasi baru, rotasi set tugas, usulan disetujui/ditolak, dana SPB cair, checklist kegiatan terbit/bergeser/ditunda/batal, dan PJ baru dari Manage tim.
 - Cron `rutin` masuk README (00.30 WITA).
 
-Belum: **impor rencana SIMAKPRO/RKA tahunan** — menunggu contoh berkas RKA dari pemilik.
+### Fase 5 (sisa) — impor rencana tahunan RPKA, selesai di `main` (27 Nov 2026)
+
+Migrasi `drizzle/0012_rencana_rpka.sql`: `kegiatan.kode_rencana` (kunci anti-ganda `kode#tanggal`) dan `kegiatan.belum_dijadwalkan`.
+
+- **Admin › Impor rencana** (`/admin/rencana`): unggah PDF RPKA cetakan SIMAK (satu departemen per berkas) → pratinjau → simpan. Departemen dicocokkan otomatis dari judul, bisa dipilih manual. Pembaca tabel di [lib/rpka.ts](../../lib/rpka.ts) (fungsi murni, diuji) mengenali dua tata letak SIMAK (dengan/tanpa kolom AWAL–PERUBAHAN).
+- Aturan: rentang ≤ 31 hari = satu kegiatan pada tanggal mulai; rentang lebih panjang dipecah **satu kegiatan per bulan**; tanggal 1 Jan–1 Jan atau tanpa tanggal = **belum dijadwalkan**; belanja > 0 = butuh SPP & SPB (nilai rupiah tidak disimpan). Salah ketik tahun akhir dan tanggal akhir sebelum mulai diperbaiki dengan catatan di pratinjau. Tanggal sebelum bulan berjalan dilewati; impor ulang tidak membuat ganda.
+- **Jadwal** koordinator: bagian "Belum dijadwalkan" — Tetapkan tanggal → langsung Jalan dan checklist terbit ke PJ (plot Manage tim), atau Batalkan dengan alasan. Rencana belum dijadwalkan tidak masuk hitungan konfirmasi bulanan maupun pengingat.
+
+Keputusan pemilik (27 Nov 2026): masukan = PDF SIMAK; kegiatan rutin = satu per bulan; 1 Januari = belum dijadwalkan.

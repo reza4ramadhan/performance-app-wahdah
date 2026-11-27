@@ -646,6 +646,28 @@ describe("koordinator A–M (rombak v2)", () => {
     expect((await tim.ubahStatusKegiatan(salinan[0].id, { status: "jalan" })).ok).toBe(false);
   });
 
+  it("impor RPKA: tidak ganda saat diimpor ulang; belum dijadwalkan wajib diberi tanggal lalu langsung Jalan", async () => {
+    const db = await getDb();
+    const { simpanRencana } = await import("@/lib/data/rencana");
+    const tahun = Number(today.slice(0, 4));
+    const departemen = { id: id.skuo, nama: "SKUO Uji", bidangId: id.unit, bidangNama: "Bidang Uji" };
+    const baris = [
+      { kode: "9.1", program: "", nama: "Rapat RPKA", tanggal: nanti, perluSppSpb: true, kunci: `9.1#${nanti}`, catatan: [], keadaan: "baru" as const },
+      { kode: "9.2", program: "", nama: "Panduan RPKA", tanggal: null, perluSppSpb: false, kunci: "9.2#belum", catatan: [], keadaan: "baru" as const },
+    ];
+    expect(await simpanRencana(db, { departemen, tahun, baris, oleh: id.koord })).toBe(2);
+    expect(await simpanRencana(db, { departemen, tahun, baris, oleh: id.koord })).toBe(0);
+    const [belum] = await db.select().from(s.kegiatan).where(eq(s.kegiatan.kodeRencana, "9.2#belum"));
+    expect(belum).toMatchObject({ status: "rencana", belumDijadwalkan: true, tanggal: `${tahun}-01-01` });
+
+    await db.update(s.kegiatan).set({ penanggungJawabId: id.staf }).where(eq(s.kegiatan.id, belum.id));
+    koord();
+    expect((await tim.ubahStatusKegiatan(belum.id, { status: "jalan" })).ok).toBe(false);
+    expect(await tim.ubahStatusKegiatan(belum.id, { status: "geser", tanggal: nanti })).toMatchObject({ ok: true });
+    expect((await db.select().from(s.kegiatan).where(eq(s.kegiatan.id, belum.id)))[0]).toMatchObject({ status: "jalan", tanggal: nanti, belumDijadwalkan: false, tanggalRencana: null });
+    expect((await db.select().from(s.item).where(eq(s.item.kegiatanId, belum.id))).length).toBeGreaterThan(0);
+  });
+
   it("Manage tim: PJ utama menerima kegiatan yang belum berjalan dan belum disentuh", async () => {
     const db = await getDb();
     koord();

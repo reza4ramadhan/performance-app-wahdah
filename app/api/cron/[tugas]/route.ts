@@ -138,7 +138,7 @@ async function pengingatVerifikasi() {
     const belum = await db
       .select({ unitId: s.kegiatan.unitId, n: count() })
       .from(s.kegiatan)
-      .where(and(eq(s.kegiatan.status, "rencana"), gte(s.kegiatan.tanggal, awal), lte(s.kegiatan.tanggal, akhir)))
+      .where(and(eq(s.kegiatan.status, "rencana"), eq(s.kegiatan.belumDijadwalkan, false), gte(s.kegiatan.tanggal, awal), lte(s.kegiatan.tanggal, akhir)))
       .groupBy(s.kegiatan.unitId);
     if (belum.length) {
       const ko = await db

@@ -101,3 +101,42 @@ export function StatusKegiatan({ id, status, tanggal, alasan, min, max }: { id: 
     </div>
   );
 }
+
+/** Rencana tanpa tanggal (RPKA 1 Januari): tetapkan tanggal → langsung Jalan, atau batalkan. */
+export function TetapkanTanggal({ id, min, max }: { id: string; min: string; max: string }) {
+  const [tgl, setTgl] = useState("");
+  const [batal, setBatal] = useState(false);
+  const [alasan, setAlasan] = useState("");
+  const [proses, mulai] = useTransition();
+  const router = useRouter();
+  const kirim = (input: Record<string, string>) =>
+    mulai(async () => {
+      const r = await ubahStatusKegiatan(id, input);
+      if (r.ok) toast.success(r.pesan);
+      else toast.error(r.galat ? Object.values(r.galat)[0] : r.pesan);
+      router.refresh();
+    });
+  if (batal)
+    return (
+      <form className="flex gap-2" onSubmit={(e) => (e.preventDefault(), kirim({ status: "batal", alasan }))}>
+        <Input value={alasan} onChange={(e) => setAlasan(e.target.value)} placeholder="Alasan batal" aria-label="Alasan batal" required minLength={3} className="h-10 flex-1" />
+        <Button type="submit" size="sm" variant="destructive" disabled={proses || alasan.trim().length < 3}>
+          Batal
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={() => setBatal(false)}>
+          Kembali
+        </Button>
+      </form>
+    );
+  return (
+    <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => (e.preventDefault(), kirim({ status: "geser", tanggal: tgl }))}>
+      <Input type="date" value={tgl} min={min} max={max} onChange={(e) => setTgl(e.target.value)} aria-label="Tanggal kegiatan" required className="h-10 w-auto flex-1" />
+      <Button type="submit" size="sm" disabled={proses || !tgl}>
+        Tetapkan
+      </Button>
+      <Button type="button" size="sm" variant="ghost" className="text-destructive" onClick={() => setBatal(true)}>
+        Batalkan
+      </Button>
+    </form>
+  );
+}
