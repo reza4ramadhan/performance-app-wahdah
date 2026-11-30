@@ -14,7 +14,7 @@ cp .env.example .env.local
 #   isi BETTER_AUTH_SECRET (openssl rand -base64 32)
 #   BETTER_AUTH_URL=http://localhost:3000
 #   biarkan DATABASE_URL kosong → memakai PGlite (PostgreSQL tertanam) di ./data/pglite
-npm run db:migrate     # buat tabel + sinkron katalog indikator
+npm run db:migrate:lokal  # buat tabel + sinkron katalog indikator (PGlite juga dimigrasi otomatis saat dibuka)
 npm run db:seed        # data contoh fiktif (bulan berjalan + bulan lalu)
 npm run dev
 ```
@@ -57,6 +57,8 @@ Migrasi tidak berjalan otomatis saat deploy. Jalankan dari komputer dengan `DATA
 ```bash
 npm run db:migrate     # aman dijalankan berulang
 ```
+
+`db:migrate` selalu memakai env produksi (`.env.local`), termasuk ketika `.env.development.local` mengosongkan `DATABASE_URL` untuk dev lokal. Pastikan baris `Target migrasi:` menunjuk host Neon. Untuk PGlite lokal pakai `npm run db:migrate:lokal`.
 
 ### 3. Deploy
 
