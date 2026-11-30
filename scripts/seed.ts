@@ -3,6 +3,7 @@
 
 import "./env";
 import { parseArgs } from "node:util";
+import { PASSWORD_CONTOH } from "../lib/akun-contoh";
 import { buatAkun, buatAuth } from "../lib/auth-config";
 import { buatDb } from "../lib/db/koneksi";
 import * as s from "../lib/db/schema";
@@ -25,7 +26,7 @@ let benih = 7;
 const acak = () => ((benih = (benih * 16807) % 2147483647) - 1) / 2147483646;
 const pilih = <T,>(xs: T[]) => xs[Math.floor(acak() * xs.length)];
 
-const PASSWORD = "wahdah123";
+const PASSWORD = PASSWORD_CONTOH;
 const LIBUR = new Set<string>();
 
 async function main() {
