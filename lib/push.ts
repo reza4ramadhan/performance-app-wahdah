@@ -10,8 +10,9 @@ function konfigurasi() {
   if (siap) return true;
   const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const priv = process.env.VAPID_PRIVATE_KEY;
-  if (!pub || !priv) return false;
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:admin@wahdah.or.id", pub, priv);
+  const subjek = process.env.VAPID_SUBJECT;
+  if (!pub || !priv || !subjek) return false;
+  webpush.setVapidDetails(subjek, pub, priv);
   siap = true;
   return true;
 }
