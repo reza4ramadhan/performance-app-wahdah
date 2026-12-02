@@ -8,6 +8,7 @@ import { bolehProsesIkpPegawai } from "@/lib/akses";
 import { berhasil, gagal, type HasilAksi } from "@/lib/aksi";
 import { catatAudit } from "@/lib/audit";
 import { getDb, schema as s } from "@/lib/db";
+import { nomor } from "@/lib/nomor";
 import { wajibPeran } from "@/lib/sesi";
 
 async function bacaBerkas(berkas: File) {
@@ -103,7 +104,6 @@ export async function simpanAbsensiHari(_: HasilAksi | null, fd: FormData): Prom
   }
   const db = await getDb();
   const [pegawai, periode] = await Promise.all([db.select({ id: s.pegawai.id, nip: s.pegawai.nip, noHp: s.pegawai.noHp }).from(s.pegawai).where(eq(s.pegawai.aktif, true)), db.select().from(s.periode)]);
-  const nomor = (x = "") => x.trim().replace(/[\s.-]/g, "").replace(/^\+62/, "0");
   const cari = new Map<string, string>();
   for (const p of pegawai) {
     if (p.nip) cari.set(nomor(p.nip), p.id);

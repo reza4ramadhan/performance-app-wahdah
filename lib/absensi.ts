@@ -1,6 +1,8 @@
 // Impor rekap absensi (plan.md Bagian 8 butir 19). Format final menunggu contoh file Personalia (Bagian 13.6);
 // sementara: satu baris per pegawai, dicocokkan dengan NIP atau No. HP.
 
+import { nomor } from "./nomor";
+
 export type BarisMentah = Record<string, string>;
 export type PegawaiCocok = { id: string; nama: string; nip: string | null; noHp: string | null };
 
@@ -37,7 +39,6 @@ const SINONIM: Record<string, string> = {
 export const KOLOM_WAJIB = ["hari_kerja_wajib", "hadir", "hadir_tepat_waktu"];
 
 const baku = (k: string) => SINONIM[k.trim().toLowerCase().replace(/[\s.-]+/g, "_")] ?? k.trim().toLowerCase();
-const nomor = (x: string) => x.trim().replace(/[\s.-]/g, "").replace(/^\+62/, "0");
 
 /** CSV koma / titik koma, mendukung nilai berkutip. */
 export function bacaCsv(teks: string): BarisMentah[] {

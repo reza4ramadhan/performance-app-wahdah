@@ -15,6 +15,7 @@ import { parseArgs } from "node:util";
 import { bacaCsv } from "../lib/absensi";
 import { buatAkun, buatAuth } from "../lib/auth-config";
 import { buatDb } from "../lib/db/koneksi";
+import { nomor } from "../lib/nomor";
 import { eq } from "drizzle-orm";
 import * as s from "../lib/db/schema";
 import { sinkronKatalog } from "../lib/ikp/sinkron";
@@ -30,7 +31,6 @@ const baca = (nama: string) => {
     process.exit(1);
   }
 };
-const nomor = (x = "") => x.trim().replace(/[\s.-]/g, "").replace(/^\+62/, "0");
 const JENIS = ["kantor", "bidang", "skuo", "unit_pendukung", "staf_khusus"] as const;
 const STATUS = ["Mutafarrigh", "Muta'awin", "Kontrak"] as const;
 const POLA = ["administrasi", "rutin"] as const;

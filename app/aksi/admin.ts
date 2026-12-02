@@ -1,7 +1,7 @@
 "use server";
 
 import { randomInt } from "node:crypto";
-import { and, count, eq, isNull } from "drizzle-orm";
+import { and, count, eq, isNull, or } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { berhasil, gagal, type HasilAksi } from "@/lib/aksi";
@@ -9,13 +9,13 @@ import { catatAudit } from "@/lib/audit";
 import { buatAkun, resetPassword } from "@/lib/auth";
 import { getDb, schema as s, type Db } from "@/lib/db";
 import { kondisiPenugasanBerlaku } from "@/lib/data/ikp";
+import { nomor } from "@/lib/nomor";
 import { petaBidang, petaWaka } from "@/lib/data/unit";
 import { PERAN_KERJA, PERAN_MANUAL, STATUS_KEPEGAWAIAN, type PeranManual } from "@/lib/ikp/tipe";
 import { wajibPeran } from "@/lib/sesi";
 import { hariIni, periodeDari } from "@/lib/waktu";
 
 const galatDari = (e: z.ZodError) => Object.fromEntries(e.issues.map((i) => [String(i.path[0]), i.message]));
-const nomor = (x: string) => x.trim().replace(/[\s.-]/g, "").replace(/^\+62/, "0");
 const opsional = z.string().trim().optional().transform((v) => (v ? v : undefined));
 
 /** Password sementara yang mudah dibacakan: 3 kata acak + 2 angka. */
@@ -81,11 +81,28 @@ export async function buatAkunPegawai(pegawaiId: string): Promise<HasilAksi> {
   if (!pg) return gagal("Pegawai tidak ditemukan.");
   const sudah = await db.select({ id: s.user.id }).from(s.user).where(eq(s.user.pegawaiId, pegawaiId));
   if (sudah.length) return gagal("Pegawai ini sudah punya akun.");
-  const login = pg.nip ?? pg.noHp;
+  // Data lama bisa memuat karakter tak terlihat (salinan dari WhatsApp) yang ditolak sebagai username.
+  const nip = pg.nip ? nomor(pg.nip) || null : null;
+  const noHp = pg.noHp ? nomor(pg.noHp) || null : null;
+  const login = nip ?? noHp;
   if (!login) return gagal("Isi NIP atau No. HP lalu simpan dulu.");
   if (await loginTerpakai(db, login)) return gagal(`Login ${login} sudah dipakai akun lain.`);
+  if (nip !== pg.nip || noHp !== pg.noHp) {
+    const bentrok = await db
+      .select({ id: s.pegawai.id })
+      .from(s.pegawai)
+      .where(or(nip ? eq(s.pegawai.nip, nip) : undefined, noHp ? eq(s.pegawai.noHp, noHp) : undefined));
+    if (bentrok.some((b) => b.id !== pg.id)) return gagal("NIP/No. HP sudah dipakai pegawai lain.");
+    await db.update(s.pegawai).set({ nip, noHp }).where(eq(s.pegawai.id, pg.id));
+  }
   const pw = passwordSementara();
-  const akun = await buatAkun({ pegawaiId: pg.id, nama: pg.nama, username: login, password: pw });
+  let akun: Awaited<ReturnType<typeof buatAkun>>;
+  try {
+    akun = await buatAkun({ pegawaiId: pg.id, nama: pg.nama, username: login, password: pw });
+  } catch (e) {
+    console.error("Gagal membuat akun pegawai", e);
+    return gagal(`Gagal membuat akun login (${login}). Periksa NIP/No. HP lalu coba lagi.`);
+  }
   await catatAudit(db, { aktorId: sesi.pegawaiId, aksi: "buat-akun", entitas: "akun", entitasId: akun.id });
   refresh();
   return berhasil(`Akun dibuat. Login: ${login} · password sementara: ${pw} (wajib diganti saat login).`);
