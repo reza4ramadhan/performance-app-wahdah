@@ -105,6 +105,8 @@ describe("pembaca RPKA SIMAK", () => {
   it("nama departemen dari judul dan pencocokan nama unit", () => {
     expect(namaDepartemen(h.judul)).toBe("LEMBAGA PENDIDIKAN DAI DAN MURABBI");
     expect(normalNama("1.3 Lembaga Pendidikan Dai dan Murabbi")).toBe(normalNama("LEMBAGA PENDIDIKAN DAI DAN MURABBI"));
+    expect(normalNama("A.3 Lembaga Pendidikan Dai dan Murabbi")).toBe(normalNama("LEMBAGA PENDIDIKAN DAI DAN MURABBI"));
+    expect(normalNama("K.10 Biro Kantor Pusat")).toBe("biro kantor pusat");
     expect(normalNama("2. Bidang Khidmah Al-Qur’an")).toBe("bidang khidmah al quran");
   });
 });

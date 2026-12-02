@@ -92,6 +92,13 @@
       "when": 1795738847406,
       "tag": "0012_rencana_rpka",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796189970322,
+      "tag": "0013_skuo_penomoran",
+      "breakpoints": true
     }
   ]
 }

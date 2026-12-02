@@ -14,6 +14,7 @@ import { beritahu } from "@/lib/push";
 import { indikatorDari } from "@/lib/ikp/katalog";
 import { wajibSesi, type Sesi } from "@/lib/sesi";
 import { hariIni, jamLokal, keUtc, periodeDari, tambahHari, tanggalLokal, type Kantor, labelTanggal } from "@/lib/waktu";
+import { urutNama } from "@/lib/unit";
 
 /** "2026-10-21" atau "2026-10-21T08:15" di zona kantor → Date UTC. */
 function keWaktu(nilai: string, kantor: Kantor) {
@@ -202,7 +203,7 @@ export async function ambilPilihanCatat(penugasanId: string) {
       .from(s.kegiatan)
       .where(and(eq(s.kegiatan.unitId, pn.bidangId ?? pn.unitId), gte(s.kegiatan.tanggal, tambahHari(today, -35)), lte(s.kegiatan.tanggal, tambahHari(today, 60))))
       .orderBy(s.kegiatan.tanggal),
-    db.select({ id: s.unit.id, nama: s.unit.nama }).from(s.unit).where(inArray(s.unit.jenis, ["skuo", "bidang", "unit_pendukung"])).orderBy(s.unit.nama),
+    db.select({ id: s.unit.id, nama: s.unit.nama }).from(s.unit).where(inArray(s.unit.jenis, ["skuo", "bidang", "unit_pendukung"])).then((r) => r.sort((a, b) => urutNama(a.nama, b.nama))),
   ]);
   return { kegiatan, skuo };
 }

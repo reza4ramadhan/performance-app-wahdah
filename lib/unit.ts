@@ -2,6 +2,9 @@
 
 export type UnitInduk = { id: string; jenis: string; indukId: string | null };
 
+/** Urutan nama unit dengan nomor dibaca sebagai angka: "K.2" sebelum "K.10". */
+export const urutNama = new Intl.Collator("id", { numeric: true }).compare;
+
 export type PolaKerja = "administrasi" | "rutin";
 
 /** Pola kerja bawaan dari jenis unit (rombak v2): bidang & SKUO = administrasi (A–M); unit pendukung & staf khusus = rutin (N–R). */

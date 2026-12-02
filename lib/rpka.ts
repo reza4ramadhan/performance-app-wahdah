@@ -225,6 +225,7 @@ export const normalNama = (t: string) =>
   t
     .toLowerCase()
     .replace(/^[\d.]+\s*/, "")
+    .replace(/^[a-r]\.\d+\s*/, "")
     .replace(/^[a-r]\s*·\s*/, "")
     .replace(/[’'`]/g, "")
     .replace(/[^a-z0-9]+/g, " ")

@@ -18,6 +18,7 @@ import { unitDalamBidang } from "@/lib/data/unit";
 import { TANGGAL_BATAS_INPUT, bulanWajibKegiatan } from "@/lib/kegiatan-wajib";
 import { wajibSesi } from "@/lib/sesi";
 import { hariIni, labelPeriode, labelTanggal, periodeBerikut, periodeDari, rentangPeriode } from "@/lib/waktu";
+import { urutNama } from "@/lib/unit";
 
 export const metadata: Metadata = { title: "Jadwal kegiatan" };
 
@@ -60,7 +61,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
       .where(and(eq(s.kegiatan.unitId, unit.id), gte(s.kegiatan.tanggal, awal), lte(s.kegiatan.tanggal, akhir), eq(s.kegiatan.belumDijadwalkan, false)))
       .orderBy(asc(s.kegiatan.tanggal)),
     unitDalamBidang(db, unit.id).then((ids) =>
-      db.select({ id: s.unit.id, nama: s.unit.nama }).from(s.unit).where(and(eq(s.unit.jenis, "skuo"), inArray(s.unit.id, ids))).orderBy(s.unit.nama),
+      db.select({ id: s.unit.id, nama: s.unit.nama }).from(s.unit).where(and(eq(s.unit.jenis, "skuo"), inArray(s.unit.id, ids))).then((r) => r.sort((a, b) => urutNama(a.nama, b.nama))),
     ),
     stafBidang(db, unit.id, periode),
     // Rencana RPKA tanpa tanggal pasti: tidak masuk bulan mana pun sampai diberi tanggal.

@@ -16,6 +16,7 @@ import { plotBerlaku } from "@/lib/plot";
 import { wajibSesi } from "@/lib/sesi";
 import { cn } from "@/lib/utils";
 import { hariIni, periodeDari } from "@/lib/waktu";
+import { urutNama } from "@/lib/unit";
 
 export const metadata: Metadata = { title: "Manage tim" };
 
@@ -44,7 +45,7 @@ async function Isi() {
     unit.map(async (u) => {
       const ids = (await unitDalamBidang(db, u.unitId)).filter((x) => x !== u.unitId);
       const [departemen, staf, plot, kegiatan] = await Promise.all([
-        ids.length ? db.select({ id: s.unit.id, nama: s.unit.nama }).from(s.unit).where(inArray(s.unit.id, ids)).orderBy(s.unit.nama) : Promise.resolve([]),
+        ids.length ? db.select({ id: s.unit.id, nama: s.unit.nama }).from(s.unit).where(inArray(s.unit.id, ids)).then((r) => r.sort((a, b) => urutNama(a.nama, b.nama))) : Promise.resolve([]),
         stafBidang(db, u.unitId, periode),
         db.select().from(s.plotSkuo).where(eq(s.plotSkuo.unitId, u.unitId)),
         db
