@@ -46,7 +46,7 @@ async function Isi() {
   const beban = await bebanPekanIni([...new Set(staf.map((x) => x.pegawaiId))], sesi.kantor);
   const unitSaya = new Set(sesi.penugasan.filter((p) => p.peranKerja === "KSBK").map((p) => p.unitNama));
   const db = await getDb();
-  const [menunggu, usulan, induk] = await Promise.all([
+  const [semuaMenunggu, usulan, induk] = await Promise.all([
     daftarTugas(kondisiTugasMenunggu(idKoordinator(sesi))),
     // Usulan tugas rutin (ke Set Tugas) diputuskan di /tim/usulan.
     daftarUsulan(and(kondisiUsulanMenunggu(idKoordinator(sesi)), isNull(s.usulanTugas.setTugasId))),
@@ -55,9 +55,12 @@ async function Isi() {
       .from(s.tugasKhusus)
       .innerJoin(s.penugasan, eq(s.penugasan.id, s.tugasKhusus.penugasanId))
       .innerJoin(s.pegawai, eq(s.pegawai.id, s.penugasan.pegawaiId))
-      .where(and(eq(s.tugasKhusus.dibuatOleh, sesi.pegawaiId), gte(s.tugasKhusus.tanggalAkhir, rentangPeriode(periodeDari(today)).awal)))
+      // Tugas rutin hasil Set Tugas dikelola di Set Tugas / Atur Tugas Staf, bukan di Delegasi.
+      .where(and(eq(s.tugasKhusus.dibuatOleh, sesi.pegawaiId), isNull(s.tugasKhusus.setTugasItemId), gte(s.tugasKhusus.tanggalAkhir, rentangPeriode(periodeDari(today)).awal)))
       .orderBy(asc(s.tugasKhusus.tanggalAkhir)),
   ]);
+  // Sama dengan filter "Delegasi" di Verifikasi yang dituju tautannya.
+  const menunggu = semuaMenunggu.filter((t) => !t.setTugasItemId);
   const jadwal = induk.length
     ? await db.select({ tugasId: s.tugasKhususJadwal.tugasId, status: s.tugasKhususJadwal.status, persen: s.tugasKhususJadwal.persen }).from(s.tugasKhususJadwal).where(inArray(s.tugasKhususJadwal.tugasId, induk.map((x) => x.t.id)))
     : [];
