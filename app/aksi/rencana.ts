@@ -1,14 +1,21 @@
 "use server";
 
-// Impor rencana tahunan (RPKA cetakan SIMAK, PDF) oleh Admin: baca → pratinjau → simpan. Berkas dibaca ulang
+// Impor rencana tahunan (RPKA cetakan SIMAK, PDF) oleh Admin atau koordinator (hanya departemen di bidangnya): baca → pratinjau → simpan. Berkas dibaca ulang
 // di server saat menyimpan; pratinjau dari klien tidak dipercaya.
 
 import { refresh } from "next/cache";
 import { berhasil, gagal, type HasilAksi } from "@/lib/aksi";
 import { catatAudit } from "@/lib/audit";
 import { getDb } from "@/lib/db";
-import { pratinjauRpka, simpanRencana, type BarisPratinjau, type Departemen } from "@/lib/data/rencana";
-import { wajibPeran } from "@/lib/sesi";
+import { bidangImpor, pratinjauRpka, simpanRencana, type BarisPratinjau, type Departemen } from "@/lib/data/rencana";
+import { wajibSesi } from "@/lib/sesi";
+
+/** Admin: semua departemen. Koordinator/wakil unit administrasi: departemen di bidangnya. Selain itu ditolak. */
+async function cakupan() {
+  const sesi = await wajibSesi();
+  const bidang = bidangImpor(sesi);
+  return { sesi, bidang, boleh: bidang === null || bidang.length > 0 };
+}
 
 const MAKS = 4_000_000; // batas badan permintaan Vercel 4,5 MB
 
@@ -25,11 +32,12 @@ export type HasilPratinjauRencana =
   | { ok: false; pesan: string };
 
 export async function lihatRpka(fd: FormData): Promise<HasilPratinjauRencana> {
-  await wajibPeran("admin");
+  const { bidang, boleh } = await cakupan();
+  if (!boleh) return { ok: false, pesan: "Impor rencana hanya untuk Admin dan koordinator unit administrasi." };
   const b = await bacaBerkas(fd);
   if ("galat" in b) return { ok: false, pesan: b.galat! };
   try {
-    return await pratinjauRpka(await getDb(), b.data, String(fd.get("departemenId") || "") || null);
+    return await pratinjauRpka(await getDb(), b.data, String(fd.get("departemenId") || "") || null, bidang);
   } catch (e) {
     console.error("[rpka]", e);
     return { ok: false, pesan: "PDF tidak bisa dibaca. Pastikan berkas asli cetakan SIMAK (bukan hasil pindai)." };
@@ -37,13 +45,14 @@ export async function lihatRpka(fd: FormData): Promise<HasilPratinjauRencana> {
 }
 
 export async function imporRpka(fd: FormData): Promise<HasilAksi> {
-  const sesi = await wajibPeran("admin");
+  const { sesi, bidang, boleh } = await cakupan();
+  if (!boleh) return gagal("Impor rencana hanya untuk Admin dan koordinator unit administrasi.");
   const b = await bacaBerkas(fd);
   if ("galat" in b) return gagal(b.galat!);
   const departemenId = String(fd.get("departemenId") || "");
   if (!departemenId) return gagal("Pilih departemen tujuan.");
   const db = await getDb();
-  const p = await pratinjauRpka(db, b.data, departemenId);
+  const p = await pratinjauRpka(db, b.data, departemenId, bidang);
   if (!p.ok) return gagal(p.pesan);
   if (!p.pilih || p.pilih.id !== departemenId) return gagal("Departemen tidak ditemukan.");
   const n = await simpanRencana(db, { departemen: p.pilih, tahun: p.tahun, baris: p.baris, oleh: sesi.pegawaiId });

@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
-import { CalendarDays, Copy, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { CalendarDays, Copy, FileUp, Plus, Trash2 } from "lucide-react";
 import { ChipFilter } from "@/components/app/filter";
 import { FormAksi, Galat } from "@/components/app/form-aksi";
 import { TombolAksi } from "@/components/app/tombol-aksi";
 import { Batang, Kepala, Kerangka, Kosong, Lencana } from "@/components/app/ui";
 import { StatusKegiatan, TetapkanTanggal } from "@/components/app/status-kegiatan";
 import { PilihCari } from "@/components/app/pilih-cari";
+import { buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { hapusKegiatan, salinKegiatanBulanLalu, simpanKegiatan } from "@/app/aksi/tim";
@@ -86,7 +88,15 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
 
   return (
     <div className="space-y-3">
-      <Kepala judul={`Rencana ${labelPeriode(periode)}`} kembali="/?segmen=tim" />
+      <Kepala
+        judul={`Rencana ${labelPeriode(periode)}`}
+        kembali="/?segmen=tim"
+        aksi={
+          <Link href="/tim/kegiatan/impor" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <FileUp className="size-4" aria-hidden /> Impor SIMAKPRO
+          </Link>
+        }
+      />
       {unitSaya.length > 1 && <ChipFilter pilihan={unitSaya.map((u) => ({ nilai: u.id, label: u.nama }))} aktif={unit.id} href={(v) => `/tim/kegiatan?unit=${v}&periode=${periode}`} />}
       <ChipFilter pilihan={[kini, periodeBerikut(kini, 1)].map((p) => ({ nilai: p, label: labelPeriode(p) }))} aktif={periode} href={(v) => `/tim/kegiatan?unit=${unit.id}&periode=${v}`} />
 
@@ -132,7 +142,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
         </ul>
       ) : (
         <Kosong ikon={CalendarDays} judul={`Belum ada rencana ${labelPeriode(periode)}`}>
-          Rencana SIMAKPRO diimpor Admin setahun sekali. Kegiatan di luar SIMAKPRO bisa ditambahkan di bawah.
+          Impor rencana dari SIMAKPRO lewat tombol <Link href="/tim/kegiatan/impor" className="font-semibold text-primary">Impor SIMAKPRO</Link>. Kegiatan di luar SIMAKPRO bisa ditambahkan di bawah.
         </Kosong>
       )}
 

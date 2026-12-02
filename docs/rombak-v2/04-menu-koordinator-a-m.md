@@ -58,7 +58,7 @@ Data unit lain, mengubah anggota unit (ikut SK, diatur Admin), kalibrasi K3, pen
 | Hal | Keputusan |
 | --- | --- |
 | Struktur tab | 4 tab sama dengan staf. Fungsi koordinator di segmen Tim pada tab Tugas |
-| Sumber kegiatan | Rencana SIMAKPRO/RKA diimpor Admin setahun sekali. Koordinator hanya mengonfirmasi tiap bulan: Jalan, Geser, Ditunda, atau Batal |
+| Sumber kegiatan | Rencana SIMAKPRO/RKA diimpor setahun sekali oleh Admin, atau oleh koordinator/wakil sendiri untuk departemen di bidangnya (Jadwal › Impor SIMAKPRO, Des 2026). Koordinator mengonfirmasi tiap bulan: Jalan, Geser, Ditunda, atau Batal |
 | Checklist staf | Dibuat setelah kegiatan dikonfirmasi Jalan atau Geser. Kegiatan yang belum pasti tidak menjadi target |
 | Staf PJ | Terisi otomatis dari plot Manage tim (PJ utama per departemen) |
 | Plot staf ke departemen | Ditentukan koordinator lewat Manage tim, bukan Admin. Anggota unit tetap mengikuti SK |

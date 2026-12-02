@@ -27,13 +27,22 @@ export async function ekstrakPdf(data: Uint8Array): Promise<ItemPdf[][]> {
 
 export type Departemen = { id: string; nama: string; bidangId: string; bidangNama: string };
 
-/** Departemen (SKUO) yang bisa menjadi tujuan impor: unit di bawah bidang/unit administrasi. */
-export async function daftarDepartemen(db: Db): Promise<Departemen[]> {
+/**
+ * Cakupan impor: `null` = semua bidang (Admin); selain itu bidang administrasi yang dikoordinasi (koordinator/wakil).
+ * Array kosong = tidak berhak mengimpor.
+ */
+export function bidangImpor(sesi: { peran: ReadonlySet<string>; penugasan: readonly { peranKerja: string; unitId: string; bidangId: string | null; polaKerja: string | null }[] }): string[] | null {
+  if (sesi.peran.has("admin")) return null;
+  return [...new Set(sesi.penugasan.filter((p) => p.peranKerja === "KSBK" && p.polaKerja === "administrasi").map((p) => p.bidangId ?? p.unitId))];
+}
+
+/** Departemen (SKUO) yang bisa menjadi tujuan impor: unit di bawah bidang/unit administrasi, dibatasi `bidang` bila diisi. */
+export async function daftarDepartemen(db: Db, bidangIzin: string[] | null = null): Promise<Departemen[]> {
   const unit = await db.select().from(s.unit);
   const bidang = bidangDari(unit);
   const nama = new Map(unit.map((u) => [u.id, u.nama]));
   return unit
-    .filter((u) => u.jenis === "skuo" && bidang.get(u.id))
+    .filter((u) => u.jenis === "skuo" && bidang.get(u.id) && (!bidangIzin || bidangIzin.includes(bidang.get(u.id)!)))
     .map((u) => ({ id: u.id, nama: u.nama, bidangId: bidang.get(u.id)!, bidangNama: nama.get(bidang.get(u.id)!) ?? "" }))
     .sort((a, b) => a.nama.localeCompare(b.nama, "id", { numeric: true }));
 }
@@ -47,10 +56,10 @@ export function cocokkanDepartemen(judul: string, departemen: Departemen[]) {
 export type BarisPratinjau = RencanaKegiatan & { keadaan: "baru" | "sudah-ada" | "lewat" };
 
 /** Baca PDF dan susun pratinjau: setiap rencana diberi keadaan baru / sudah diimpor / tanggal sudah lewat. */
-export async function pratinjauRpka(db: Db, data: Uint8Array, departemenId: string | null) {
+export async function pratinjauRpka(db: Db, data: Uint8Array, departemenId: string | null, bidangIzin: string[] | null = null) {
   const baca = bacaRpka(await ekstrakPdf(data));
   if (!baca.baris.length || !baca.tahun) return { ok: false as const, pesan: "Berkas ini bukan RPKA cetakan SIMAK, atau tabelnya tidak terbaca." };
-  const departemen = await daftarDepartemen(db);
+  const departemen = await daftarDepartemen(db, bidangIzin);
   const pilih = departemen.find((d) => d.id === departemenId) ?? cocokkanDepartemen(baca.judul, departemen);
   const rencana = rencanaDariRpka(baca.baris, baca.tahun);
   const ada = pilih
