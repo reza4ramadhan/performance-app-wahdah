@@ -34,7 +34,7 @@ const { getDb, schema: s } = await import("@/lib/db");
 const { buatAkun } = await import("@/lib/auth");
 const daftar = await import("@/app/aksi/daftar-hp");
 const lupa = await import("@/app/aksi/lupa-password");
-const { daftarPengajuan } = await import("@/lib/daftar-hp");
+const { calonPegawai, daftarPengajuan, sarankanPegawai } = await import("@/lib/daftar-hp");
 const { eq } = await import("drizzle-orm");
 
 const fd = (o: Record<string, string>) => {
@@ -47,9 +47,10 @@ let pegawaiId = "";
 
 beforeAll(async () => {
   const db = await getDb();
-  const [p] = await db.insert(s.pegawai).values({ nama: "Tanpa HP", nip: "7001" }).returning();
+  const [p] = await db.insert(s.pegawai).values({ nama: "Muh. Yusuf Tanpa HP", nip: "7001" }).returning();
   const [p2] = await db.insert(s.pegawai).values({ nama: "Punya HP", nip: "7002", noHp: "081111111111" }).returning();
   const [adm] = await db.insert(s.pegawai).values({ nama: "Admin", nip: "7000" }).returning();
+  await db.insert(s.pegawai).values({ nama: "Belum Punya Akun", nip: "7003" });
   await buatAkun({ pegawaiId: p.id, nama: p.nama, username: "7001", password: "password-lama" });
   await buatAkun({ pegawaiId: p2.id, nama: p2.nama, username: "7002", password: "password-lama" });
   pegawaiId = p.id;
@@ -65,68 +66,74 @@ beforeEach(async () => {
   await db.update(s.pegawai).set({ noHp: null }).where(eq(s.pegawai.id, pegawaiId));
 });
 
-async function ajukan(noHp = "082222222222") {
-  expect((await daftar.mintaKodeDaftar(null, fd({ nip: "7001", noHp })))?.ok).toBe(true);
-  return daftar.ajukanNoHp(null, fd({ nip: "7001", noHp, kode: kodeTerakhir() }));
+async function ajukan(noHp = "082222222222", nama = "muh yusuf") {
+  expect((await daftar.mintaKodeDaftar(null, fd({ nama, noHp })))?.ok).toBe(true);
+  return daftar.ajukanNoHp(null, fd({ nama, noHp, kode: kodeTerakhir() }));
 }
+const setujui = (noHp: string, id: string) => daftar.setujuiNoHp(noHp, null, fd({ pegawaiId: id }));
 
-describe("daftarkan No. HP", () => {
-  it("kode dikirim ke nomor baru; kode benar → pengajuan; Admin setuju → No. HP tercatat dan lupa password bisa dipakai", async () => {
+describe("daftarkan No. HP (tanpa NIP)", () => {
+  it("nama + nomor → kode ke nomor itu → pengajuan; Admin menautkan ke pegawai → No. HP tercatat dan lupa password bisa dipakai", async () => {
     const r = await ajukan("+62 822-2222-2222");
     expect(r?.ok).toBe(true);
     expect(terkirim[0].target).toBe("082222222222");
     const db = await getDb();
-    const [pg] = await db.select().from(s.pegawai).where(eq(s.pegawai.id, pegawaiId));
-    expect(pg.noHp).toBeNull();
-    expect(await daftarPengajuan(db)).toMatchObject([{ pegawaiId, noHp: "082222222222", nip: "7001" }]);
+    expect(await daftarPengajuan(db)).toMatchObject([{ noHp: "082222222222", nama: "muh yusuf" }]);
 
-    expect(await daftar.setujuiNoHp(pegawaiId)).toMatchObject({ ok: true });
+    expect(await setujui("082222222222", pegawaiId)).toMatchObject({ ok: true });
     const [baru] = await db.select().from(s.pegawai).where(eq(s.pegawai.id, pegawaiId));
     expect(baru.noHp).toBe("082222222222");
     expect(await daftarPengajuan(db)).toHaveLength(0);
-    expect(terkirim.at(-1)).toMatchObject({ target: "082222222222", pesan: expect.stringContaining("sudah terdaftar") });
+    expect(terkirim.at(-1)).toMatchObject({ target: "082222222222", pesan: expect.stringContaining("Lupa password") });
 
     await db.delete(s.rateLimit);
     expect((await lupa.mintaKodeReset(null, fd({ identitas: "082222222222" })))?.ok).toBe(true);
   });
 
+  it("calon hanya pegawai aktif berakun tanpa No. HP; saran nama cocok walau beda tanda baca/urutan sebagian", async () => {
+    const calon = await calonPegawai(await getDb());
+    expect(calon.map((c) => c.nama)).toEqual(["Muh. Yusuf Tanpa HP"]);
+    expect(sarankanPegawai("MUH YUSUF", calon)).toBe(pegawaiId);
+    expect(sarankanPegawai("Budi", calon)).toBeNull();
+    expect(sarankanPegawai("", calon)).toBeNull();
+  });
+
   it("kode salah tidak membuat pengajuan; kode untuk nomor lain tidak berlaku", async () => {
-    await daftar.mintaKodeDaftar(null, fd({ nip: "7001", noHp: "082222222222" }));
+    await daftar.mintaKodeDaftar(null, fd({ nama: "Yusuf", noHp: "082222222222" }));
     const kode = kodeTerakhir();
     const salah = kode === "000000" ? "111111" : "000000";
-    expect(await daftar.ajukanNoHp(null, fd({ nip: "7001", noHp: "082222222222", kode: salah }))).toMatchObject({ ok: false, galat: { kode: "Kode salah." } });
-    const tukar = await daftar.ajukanNoHp(null, fd({ nip: "7001", noHp: "083333333333", kode }));
-    expect(tukar?.ok).toBe(false);
+    expect(await daftar.ajukanNoHp(null, fd({ nama: "Yusuf", noHp: "082222222222", kode: salah }))).toMatchObject({ ok: false, galat: { kode: "Kode salah." } });
+    expect((await daftar.ajukanNoHp(null, fd({ nama: "Yusuf", noHp: "083333333333", kode })))?.ok).toBe(false);
     expect(await daftarPengajuan(await getDb())).toHaveLength(0);
   });
 
-  it("NIP tak terdaftar, akun yang sudah punya No. HP, nomor milik akun lain, dan nomor tidak valid ditolak tanpa mengirim WA", async () => {
-    expect(await daftar.mintaKodeDaftar(null, fd({ nip: "9999", noHp: "082222222222" }))).toMatchObject({ ok: false, galat: { nip: expect.any(String) } });
-    expect(await daftar.mintaKodeDaftar(null, fd({ nip: "7002", noHp: "082222222222" }))).toMatchObject({ ok: false, pesan: expect.stringContaining("0811") });
-    expect(await daftar.mintaKodeDaftar(null, fd({ nip: "7001", noHp: "081111111111" }))).toMatchObject({ ok: false, galat: { noHp: expect.any(String) } });
-    expect(await daftar.mintaKodeDaftar(null, fd({ nip: "7001", noHp: "12345" }))).toMatchObject({ ok: false, galat: { noHp: expect.any(String) } });
+  it("nomor yang sudah terdaftar, nomor tidak valid, dan nama kosong ditolak tanpa mengirim WA", async () => {
+    expect(await daftar.mintaKodeDaftar(null, fd({ nama: "Siapa", noHp: "081111111111" }))).toMatchObject({ ok: false, galat: { noHp: expect.any(String) } });
+    expect(await daftar.mintaKodeDaftar(null, fd({ nama: "Siapa", noHp: "12345" }))).toMatchObject({ ok: false, galat: { noHp: expect.any(String) } });
+    expect(await daftar.mintaKodeDaftar(null, fd({ nama: " ", noHp: "082222222222" }))).toMatchObject({ ok: false, galat: { nama: expect.any(String) } });
     expect(terkirim).toHaveLength(0);
   });
 
-  it("Admin menolak → pengajuan hilang, No. HP tetap kosong; bukan Admin tidak bisa menyetujui", async () => {
+  it("Admin wajib memilih pegawai; pegawai yang sudah punya No. HP / belum berakun tidak bisa dipilih; bukan Admin ditolak", async () => {
     await ajukan();
-    adalahAdmin = false;
-    await expect(daftar.setujuiNoHp(pegawaiId)).rejects.toThrow("redirect");
-    adalahAdmin = true;
-    expect(await daftar.tolakNoHp(pegawaiId)).toMatchObject({ ok: true });
     const db = await getDb();
-    expect(await daftarPengajuan(db)).toHaveLength(0);
-    const [pg] = await db.select().from(s.pegawai).where(eq(s.pegawai.id, pegawaiId));
-    expect(pg.noHp).toBeNull();
-    const [log] = await db.select().from(s.auditLog).where(eq(s.auditLog.aksi, "tolak-no-hp"));
-    expect(log?.entitasId).toBe(pegawaiId);
+    expect(await daftar.setujuiNoHp("082222222222", null, fd({}))).toMatchObject({ ok: false, galat: { pegawaiId: expect.any(String) } });
+    const [punya] = await db.select().from(s.pegawai).where(eq(s.pegawai.nip, "7002"));
+    expect(await setujui("082222222222", punya.id)).toMatchObject({ ok: false, pesan: expect.stringContaining("sudah punya No. HP") });
+    const [tanpaAkun] = await db.select().from(s.pegawai).where(eq(s.pegawai.nip, "7003"));
+    expect(await setujui("082222222222", tanpaAkun.id)).toMatchObject({ ok: false, pesan: expect.stringContaining("belum punya akun") });
+    adalahAdmin = false;
+    await expect(setujui("082222222222", pegawaiId)).rejects.toThrow("redirect");
+    expect(await daftarPengajuan(db)).toHaveLength(1);
   });
 
-  it("persetujuan ditolak bila nomor sudah dipakai pegawai lain sejak diajukan", async () => {
-    await ajukan("084444444444");
+  it("Admin menolak → pengajuan hilang, pemohon diberi tahu", async () => {
+    await ajukan();
+    expect(await daftar.tolakNoHp("082222222222")).toMatchObject({ ok: true });
     const db = await getDb();
-    await db.update(s.pegawai).set({ noHp: "084444444444" }).where(eq(s.pegawai.nip, "7002"));
-    expect(await daftar.setujuiNoHp(pegawaiId)).toMatchObject({ ok: false, pesan: expect.stringContaining("sudah dipakai") });
-    await db.update(s.pegawai).set({ noHp: "081111111111" }).where(eq(s.pegawai.nip, "7002"));
+    expect(await daftarPengajuan(db)).toHaveLength(0);
+    expect(terkirim.at(-1)).toMatchObject({ target: "082222222222", pesan: expect.stringContaining("belum bisa disetujui") });
+    const [pg] = await db.select().from(s.pegawai).where(eq(s.pegawai.id, pegawaiId));
+    expect(pg.noHp).toBeNull();
   });
 });

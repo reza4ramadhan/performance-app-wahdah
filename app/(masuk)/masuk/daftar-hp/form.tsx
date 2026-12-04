@@ -27,7 +27,7 @@ const Pesan = ({ children }: { children: React.ReactNode }) => (
 export function FormDaftarHp() {
   const [status, jalankanKirim, prosesKirim] = useActionState(kirimKode, { hasil: null, pernahTerkirim: false, terkirimPada: 0 });
   const [aju, jalankanAju, prosesAju] = useActionState(ajukanNoHp, null);
-  const [nip, setNip] = useState("");
+  const [nama, setNama] = useState("");
   const [noHp, setNoHp] = useState("");
   const [sekarang, setSekarang] = useState(0);
 
@@ -57,13 +57,24 @@ export function FormDaftarHp() {
       {tahap === "isian" && (
         <>
           <p className="mt-2 text-[15px] text-muted-foreground">
-            Untuk pegawai yang sudah punya akun tetapi No. HP-nya belum terdaftar. Setelah disetujui Admin, Anda bisa masuk dan mereset password dengan No. HP ini.
+            Untuk pegawai yang No. HP-nya belum terdaftar. Admin akan mencocokkan nama Anda dengan data pegawai; setelah disetujui, Anda bisa masuk dengan No. HP ini.
           </p>
           <form action={jalankanKirim} className="mt-8 space-y-4">
             <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-heading">NIP</span>
-              <Input name="nip" inputMode="numeric" autoComplete="username" required value={nip} onChange={(e) => setNip(e.target.value)} aria-invalid={Boolean(galatIsian.nip) || undefined} className="h-12" />
-              {galatIsian.nip && <span className="mt-1 block text-xs font-medium text-destructive">{galatIsian.nip}</span>}
+              <span className="mb-1.5 block text-sm font-medium text-heading">Nama lengkap</span>
+              <Input
+                name="nama"
+                autoComplete="name"
+                autoCapitalize="words"
+                required
+                minLength={3}
+                value={nama}
+                onChange={(e) => setNama(e.target.value)}
+                placeholder="Sesuai data kepegawaian"
+                aria-invalid={Boolean(galatIsian.nama) || undefined}
+                className="h-12"
+              />
+              {galatIsian.nama && <span className="mt-1 block text-xs font-medium text-destructive">{galatIsian.nama}</span>}
             </label>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium text-heading">No. HP WhatsApp</span>
@@ -95,7 +106,7 @@ export function FormDaftarHp() {
             <CircleCheck className="mt-0.5 size-4 shrink-0" /> {kirim?.ok ? kirim.pesan : "Kode sudah dikirim."}
           </p>
           <form action={jalankanAju} className="mt-6 space-y-4">
-            <input type="hidden" name="nip" value={nip} />
+            <input type="hidden" name="nama" value={nama} />
             <input type="hidden" name="noHp" value={noHp} />
             <div className="block">
               <span className="mb-2 block text-sm font-medium text-heading">Kode dari WhatsApp</span>
@@ -108,7 +119,7 @@ export function FormDaftarHp() {
             </Button>
           </form>
           <form action={jalankanKirim} className="mt-4 text-center text-sm">
-            <input type="hidden" name="nip" value={nip} />
+            <input type="hidden" name="nama" value={nama} />
             <input type="hidden" name="noHp" value={noHp} />
             <button type="submit" disabled={sisa > 0 || prosesKirim} className="font-medium text-primary disabled:text-muted-foreground">
               {prosesKirim ? "Mengirim…" : sisa > 0 ? `Kirim ulang kode (${sisa} dtk)` : "Kirim ulang kode"}
@@ -124,7 +135,7 @@ export function FormDaftarHp() {
             <CircleCheck className="mt-0.5 size-4 shrink-0" /> {aju?.ok && aju.pesan}
           </p>
           <p className="mt-4 text-[15px] text-muted-foreground">
-            Setelah disetujui, masuk dengan No. HP {noHp} dan password Anda. Bila lupa password, pilih &ldquo;Lupa password?&rdquo; di halaman masuk.
+            Setelah disetujui, buka &ldquo;Lupa password?&rdquo; di halaman masuk dan masukkan No. HP {noHp} untuk membuat password Anda.
           </p>
           <Button asChild size="lg" className="mt-8 h-12 w-full">
             <Link href="/masuk">Kembali ke halaman masuk</Link>
