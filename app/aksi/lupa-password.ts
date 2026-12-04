@@ -5,7 +5,6 @@
 // nomor tidak bisa ditebak secara massal.
 
 import { and, eq, or } from "drizzle-orm";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { berhasil, gagal, type HasilAksi } from "@/lib/aksi";
@@ -13,12 +12,9 @@ import { catatAudit } from "@/lib/audit";
 import { setelPassword } from "@/lib/auth";
 import { bersihkan as bersihkanBatasLogin } from "@/lib/batas-login";
 import { getDb, schema as s, type Db } from "@/lib/db";
-import { nomor } from "@/lib/nomor";
-import { BERLAKU_MS, bolehKirim, buatKode, catatIp, catatKirim, hapusKode, ipTerbatas, periksaKode } from "@/lib/reset-wa";
+import { nomor, samarkan } from "@/lib/nomor";
+import { BERLAKU_MS, bolehKirim, buatKode, catatIp, catatKirim, hapusKode, ipPeminta, ipTerbatas, periksaKode } from "@/lib/reset-wa";
 import { kirimWA } from "@/lib/wa";
-
-/** 081234567890 → 0812•••••890 */
-const samarkan = (hp: string) => `${hp.slice(0, 4)}${"•".repeat(Math.max(hp.length - 7, 3))}${hp.slice(-3)}`;
 
 async function cariAkun(db: Db, identitas: string) {
   const [a] = await db
@@ -30,11 +26,6 @@ async function cariAkun(db: Db, identitas: string) {
 }
 
 const bacaIdentitas = (fd: FormData) => nomor(String(fd.get("identitas") ?? "")).toLowerCase();
-
-async function ipPeminta() {
-  const h = await headers();
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "lokal";
-}
 
 /** Langkah 1: kirim kode ke WhatsApp. */
 export async function mintaKodeReset(_: HasilAksi | null, fd: FormData): Promise<HasilAksi | null> {
@@ -48,7 +39,7 @@ export async function mintaKodeReset(_: HasilAksi | null, fd: FormData): Promise
     await catatIp(db, ip);
     return gagal("NIP atau No. HP tidak terdaftar. Periksa kembali, atau hubungi Admin.");
   }
-  if (!akun.noHp) return gagal("No. HP Anda belum tercatat di data pegawai. Hubungi Admin Data, Digitalisasi & Monev.");
+  if (!akun.noHp) return gagal("No. HP Anda belum terdaftar. Daftarkan No. HP dulu lewat tautan di bawah, lalu ulangi setelah disetujui Admin.");
   if (!(await bolehKirim(db, akun.userId, ip))) return gagal("Terlalu sering meminta kode. Tunggu sebentar lalu coba lagi.");
 
   const kode = await buatKode(db, akun.userId);

@@ -25,6 +25,12 @@ export default function HalamanMasuk() {
             Lupa password?
           </Link>
         </p>
+        <p className="mt-3 text-center text-sm text-muted-foreground">
+          No. HP belum terdaftar?{" "}
+          <Link href="/masuk/daftar-hp" className="font-medium text-primary">
+            Daftarkan No. HP
+          </Link>
+        </p>
       </div>
     </>
   );

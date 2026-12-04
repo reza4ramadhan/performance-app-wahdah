@@ -80,6 +80,12 @@ export function FormLupa() {
               <MessageCircle className="size-5" /> {prosesKirim ? "Mengirim…" : "Kirim kode lewat WhatsApp"}
             </Button>
           </form>
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            No. HP belum terdaftar?{" "}
+            <Link href="/masuk/daftar-hp" className="font-medium text-primary">
+              Daftarkan No. HP
+            </Link>
+          </p>
         </>
       ) : (
         <>

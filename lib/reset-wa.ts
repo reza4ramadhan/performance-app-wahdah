@@ -1,9 +1,11 @@
-// Kode reset password lewat WhatsApp. Kode disimpan sebagai HMAC di tabel `verification`
+// Kode verifikasi lewat WhatsApp (lupa password, juga pendaftaran No. HP di lib/daftar-hp.ts:
+// "userId" di sini adalah subjek kode, mis. `daftar-hp:<userId>:<noHp>`). Kode disimpan sebagai HMAC di tabel `verification`
 // (milik Better Auth), batas pengiriman dicatat di tabel `rate_limit` seperti lib/batas-login.ts.
 
 import "server-only";
 import { createHmac, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
 import { schema as s, type Db } from "./db";
 
 export const BERLAKU_MS = 5 * 60_000;
@@ -12,6 +14,12 @@ export const JEDA_KIRIM_MS = 60_000;
 const JENDELA_MS = 60 * 60_000;
 export const MAKS_KIRIM_PER_AKUN = 3;
 export const MAKS_KIRIM_PER_IP = 20;
+
+/** IP peminta kode (untuk batas per IP). */
+export async function ipPeminta() {
+  const h = await headers();
+  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "lokal";
+}
 
 const idKode = (userId: string) => `reset-wa:${userId}`;
 const hash = (userId: string, kode: string) =>

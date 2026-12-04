@@ -9,6 +9,7 @@ import { jumlahAntrean } from "./antrean";
 import { ringkasRencana } from "./tim-koordinator";
 import { jumlahTugasMenunggu, jumlahUsulanMenunggu, kondisiTugasPenugasan } from "./tugas";
 import { idKoordinator } from "../akses";
+import { daftarPengajuan } from "../daftar-hp";
 
 /**
  * Hanya menu yang ada di `hrefs` yang dihitung; hasilnya dikunci dengan href menu tersebut.
@@ -46,6 +47,8 @@ export async function jumlahMengantre(sesi: Sesi, hrefs: ReadonlySet<string>, ca
       const n = await Promise.all([jumlahTugasMenunggu(idKoordinator(sesi), tim), jumlahUsulanMenunggu(idKoordinator(sesi), tim)]);
       return n[0] + n[1];
     },
+    // Pengajuan No. HP yang menunggu persetujuan Admin.
+    "/admin/pegawai": async () => (sesi.peran.has("admin") ? (await daftarPengajuan(db)).length : 0),
   };
   const kunci = Object.keys(hitung).filter((h) => hrefs.has(h));
   const nilai = await Promise.all(kunci.map((h) => hitung[h]()));

@@ -88,7 +88,7 @@ describe("lupa password via WhatsApp", () => {
     const tidakAda = await lupa.mintaKodeReset(null, fd({ identitas: "123456" }));
     expect(tidakAda).toMatchObject({ ok: false, pesan: expect.stringMatching(/tidak terdaftar/) });
     const tanpaHp = await lupa.mintaKodeReset(null, fd({ identitas: "9002" }));
-    expect(tanpaHp).toMatchObject({ ok: false, pesan: expect.stringMatching(/belum tercatat/) });
+    expect(tanpaHp).toMatchObject({ ok: false, pesan: expect.stringMatching(/belum terdaftar/) });
     expect(terkirim).toHaveLength(0);
   });
 
