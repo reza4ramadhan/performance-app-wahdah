@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { mintaKodeReset, resetDenganKode } from "@/app/aksi/lupa-password";
 import type { HasilAksi } from "@/lib/aksi";
 import { cn } from "@/lib/utils";
+import { KotakOtp } from "./kotak-otp";
 
 const JEDA_DETIK = 60;
 
@@ -93,21 +94,11 @@ export function FormLupa() {
             }}
           >
             <input type="hidden" name="identitas" value={identitas} />
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-heading">Kode dari WhatsApp</span>
-              <Input
-                name="kode"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="\d{6}"
-                maxLength={6}
-                required
-                placeholder="6 angka"
-                aria-invalid={Boolean(galat.kode) || undefined}
-                className="h-12 text-center font-mono text-xl tracking-[0.4em]"
-              />
+            <div className="block">
+              <span className="mb-2 block text-sm font-medium text-heading">Kode dari WhatsApp</span>
+              <KotakOtp name="kode" salah={Boolean(galat.kode)} />
               {galat.kode && <span className="mt-1 block text-xs font-medium text-destructive">{galat.kode}</span>}
-            </label>
+            </div>
             {(
               [
                 ["baru", "Password baru", baru, setBaru],
@@ -165,7 +156,7 @@ export function FormLupa() {
             {galatKirim && <p className="mt-2 text-xs font-medium text-destructive">{galatKirim}</p>}
           </form>
           <p className="mt-6 text-center text-xs text-muted-foreground">
-            Kode tidak masuk? Mungkin No. HP Anda di data pegawai belum benar. Hubungi Admin Data, Digitalisasi &amp; Monev.
+            Nomor di atas sudah tidak aktif atau bukan milik Anda? Hubungi Admin Data, Digitalisasi &amp; Monev.
           </p>
         </>
       )}

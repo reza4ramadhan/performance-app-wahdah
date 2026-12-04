@@ -11,7 +11,7 @@ export const MAKS_SALAH = 5;
 export const JEDA_KIRIM_MS = 60_000;
 const JENDELA_MS = 60 * 60_000;
 export const MAKS_KIRIM_PER_AKUN = 3;
-export const MAKS_KIRIM_PER_IP = 10;
+export const MAKS_KIRIM_PER_IP = 20;
 
 const idKode = (userId: string) => `reset-wa:${userId}`;
 const hash = (userId: string, kode: string) =>
@@ -23,6 +23,20 @@ async function hitung(db: Db, key: string) {
   return r.count;
 }
 
+const naikkan = async (db: Db, key: string) => {
+  const n = (await hitung(db, key)) + 1;
+  await db
+    .insert(s.rateLimit)
+    .values({ id: key, key, count: n, lastRequest: Date.now() })
+    .onConflictDoUpdate({ target: s.rateLimit.key, set: { count: n, lastRequest: Date.now() } });
+};
+
+/** IP ini sudah melewati batas (kode terkirim + pencarian nomor tak terdaftar) dalam 1 jam? */
+export const ipTerbatas = async (db: Db, ip: string) => (await hitung(db, `reset-wa-ip:${ip}`)) >= MAKS_KIRIM_PER_IP;
+
+/** Catat percobaan dari IP ini (dipakai saat NIP/No. HP tidak terdaftar). */
+export const catatIp = (db: Db, ip: string) => naikkan(db, `reset-wa-ip:${ip}`);
+
 /** Boleh mengirim kode? Membatasi per akun & per IP dalam 1 jam, plus jeda antar-kirim. */
 export async function bolehKirim(db: Db, userId: string, ip: string) {
   const [a, b] = await Promise.all([hitung(db, `reset-wa-akun:${userId}`), hitung(db, `reset-wa-ip:${ip}`)]);
@@ -32,13 +46,8 @@ export async function bolehKirim(db: Db, userId: string, ip: string) {
 }
 
 export async function catatKirim(db: Db, userId: string, ip: string) {
-  for (const key of [`reset-wa-akun:${userId}`, `reset-wa-ip:${ip}`]) {
-    const n = (await hitung(db, key)) + 1;
-    await db
-      .insert(s.rateLimit)
-      .values({ id: key, key, count: n, lastRequest: Date.now() })
-      .onConflictDoUpdate({ target: s.rateLimit.key, set: { count: n, lastRequest: Date.now() } });
-  }
+  await naikkan(db, `reset-wa-akun:${userId}`);
+  await naikkan(db, `reset-wa-ip:${ip}`);
 }
 
 /** Buat kode 6 digit baru (menggantikan kode lama akun ini) dan kembalikan teksnya. */

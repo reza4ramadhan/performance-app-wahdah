@@ -46,7 +46,8 @@ async function passwordBenar(pw: string) {
 beforeAll(async () => {
   const db = await getDb();
   const [p] = await db.insert(s.pegawai).values({ nama: "Lupa", nip: "9001", noHp: "081234567890" }).returning();
-  await db.insert(s.pegawai).values({ nama: "Tanpa HP", nip: "9002" });
+  const [p2] = await db.insert(s.pegawai).values({ nama: "Tanpa HP", nip: "9002" }).returning();
+  await buatAkun({ pegawaiId: p2.id, nama: p2.nama, username: "9002", password: "password-lama" });
   const u = await buatAkun({ pegawaiId: p.id, nama: p.nama, username: "9001", password: "password-lama" });
   userId = u.id;
 });
@@ -83,13 +84,23 @@ describe("lupa password via WhatsApp", () => {
     expect(terkirim).toHaveLength(1);
   });
 
-  it("akun tak dikenal atau tanpa No. HP: jawaban sama, tidak ada pesan terkirim", async () => {
-    const ada = await lupa.mintaKodeReset(null, fd({ identitas: "9001" }));
-    terkirim.length = 0;
+  it("NIP/No. HP tak terdaftar atau tanpa No. HP ditolak; tidak ada pesan terkirim", async () => {
     const tidakAda = await lupa.mintaKodeReset(null, fd({ identitas: "123456" }));
+    expect(tidakAda).toMatchObject({ ok: false, pesan: expect.stringMatching(/tidak terdaftar/) });
     const tanpaHp = await lupa.mintaKodeReset(null, fd({ identitas: "9002" }));
-    expect(tidakAda).toEqual(ada);
-    expect(tanpaHp).toEqual(ada);
+    expect(tanpaHp).toMatchObject({ ok: false, pesan: expect.stringMatching(/belum tercatat/) });
+    expect(terkirim).toHaveLength(0);
+  });
+
+  it("berhasil: pesan menampilkan No. HP yang disamarkan", async () => {
+    const r = await lupa.mintaKodeReset(null, fd({ identitas: "9001" }));
+    expect(r).toMatchObject({ ok: true, pesan: expect.stringContaining("0812•••••890") });
+  });
+
+  it("menebak nomor berulang dari satu IP dibatasi", async () => {
+    for (let i = 0; i < 20; i++) await lupa.mintaKodeReset(null, fd({ identitas: `08000000${String(i).padStart(4, "0")}` }));
+    const r = await lupa.mintaKodeReset(null, fd({ identitas: "9001" }));
+    expect(r).toMatchObject({ ok: false, pesan: expect.stringMatching(/Terlalu banyak/) });
     expect(terkirim).toHaveLength(0);
   });
 

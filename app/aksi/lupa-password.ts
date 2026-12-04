@@ -1,7 +1,8 @@
 "use server";
 
 // Lupa password: kode 6 digit dikirim ke WhatsApp No. HP pegawai, lalu pegawai membuat password baru.
-// Respons langkah 1 sengaja sama untuk akun yang ada maupun tidak, agar NIP/No. HP tidak bisa ditebak.
+// NIP/No. HP yang tidak terdaftar ditolak di langkah 1; percobaan itu dihitung per IP agar daftar
+// nomor tidak bisa ditebak secara massal.
 
 import { and, eq, or } from "drizzle-orm";
 import { headers } from "next/headers";
@@ -13,10 +14,11 @@ import { setelPassword } from "@/lib/auth";
 import { bersihkan as bersihkanBatasLogin } from "@/lib/batas-login";
 import { getDb, schema as s, type Db } from "@/lib/db";
 import { nomor } from "@/lib/nomor";
-import { BERLAKU_MS, bolehKirim, buatKode, catatKirim, hapusKode, periksaKode } from "@/lib/reset-wa";
+import { BERLAKU_MS, bolehKirim, buatKode, catatIp, catatKirim, hapusKode, ipTerbatas, periksaKode } from "@/lib/reset-wa";
 import { kirimWA } from "@/lib/wa";
 
-const PESAN_TERKIRIM = "Jika akun terdaftar, kode 6 digit sudah dikirim ke WhatsApp No. HP yang tercatat.";
+/** 081234567890 → 0812•••••890 */
+const samarkan = (hp: string) => `${hp.slice(0, 4)}${"•".repeat(Math.max(hp.length - 7, 3))}${hp.slice(-3)}`;
 
 async function cariAkun(db: Db, identitas: string) {
   const [a] = await db
@@ -40,9 +42,13 @@ export async function mintaKodeReset(_: HasilAksi | null, fd: FormData): Promise
   if (!identitas) return gagal("Isi NIP atau No. HP.");
   const db = await getDb();
   const ip = await ipPeminta();
+  if (await ipTerbatas(db, ip)) return gagal("Terlalu banyak percobaan. Coba lagi dalam 1 jam.");
   const akun = await cariAkun(db, identitas);
-  // Tanpa akun atau tanpa No. HP: jawaban tetap sama (tidak membocorkan akun mana yang ada).
-  if (!akun?.noHp) return berhasil(PESAN_TERKIRIM);
+  if (!akun) {
+    await catatIp(db, ip);
+    return gagal("NIP atau No. HP tidak terdaftar. Periksa kembali, atau hubungi Admin.");
+  }
+  if (!akun.noHp) return gagal("No. HP Anda belum tercatat di data pegawai. Hubungi Admin Data, Digitalisasi & Monev.");
   if (!(await bolehKirim(db, akun.userId, ip))) return gagal("Terlalu sering meminta kode. Tunggu sebentar lalu coba lagi.");
 
   const kode = await buatKode(db, akun.userId);
@@ -56,7 +62,7 @@ export async function mintaKodeReset(_: HasilAksi | null, fd: FormData): Promise
     return gagal("Kode tidak bisa dikirim lewat WhatsApp saat ini. Coba beberapa menit lagi, atau hubungi Admin.");
   }
   await catatKirim(db, akun.userId, ip);
-  return berhasil(PESAN_TERKIRIM);
+  return berhasil(`Kode 6 digit dikirim ke WhatsApp ${samarkan(akun.noHp)}.`);
 }
 
 const skemaReset = z

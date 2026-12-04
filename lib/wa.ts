@@ -25,11 +25,12 @@ export async function kirimWA(target: string, pesan: string): Promise<boolean> {
       body,
       signal: AbortSignal.timeout(15_000),
     });
-    const json = (await res.json().catch(() => null)) as { status?: boolean; reason?: string } | null;
+    const json = (await res.json().catch(() => null)) as { status?: boolean; reason?: string; id?: unknown; process?: string } | null;
     if (!res.ok || json?.status !== true) {
       console.error("[wa] Fonnte menolak:", res.status, json?.reason ?? "");
       return false;
     }
+    console.info(`[wa] diterima Fonnte → …${target.slice(-4)} (id ${JSON.stringify(json.id ?? null)}, ${json.process ?? "-"})`);
     return true;
   } catch (e) {
     console.error("[wa] gagal menghubungi Fonnte:", (e as Error).message);
