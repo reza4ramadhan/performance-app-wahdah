@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { AKUN_CONTOH, PASSWORD_CONTOH, tampilkanAkunContoh } from "@/lib/akun-contoh";
 import { FormMasuk, PesanDiganti } from "./form";
@@ -19,7 +20,11 @@ export default function HalamanMasuk() {
           <PesanDiganti />
         </Suspense>
         {tampilkanAkunContoh() ? <FormMasuk akunContoh={AKUN_CONTOH} passwordContoh={PASSWORD_CONTOH} /> : <FormMasuk />}
-        <p className="mt-6 text-center text-xs text-muted-foreground">Lupa password? Hubungi Admin Data, Digitalisasi &amp; Monev.</p>
+        <p className="mt-6 text-center text-sm">
+          <Link href="/masuk/lupa" className="font-medium text-primary">
+            Lupa password?
+          </Link>
+        </p>
       </div>
     </>
   );

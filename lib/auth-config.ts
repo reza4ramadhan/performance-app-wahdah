@@ -68,3 +68,11 @@ export async function resetPassword(auth: Auth, userId: string, passwordBaru: st
   await ctx.internalAdapter.updateUser(userId, { harusGantiPassword: true });
   await ctx.internalAdapter.deleteUserSessions(userId);
 }
+
+/** Password baru pilihan pegawai sendiri (lupa password via WA): tidak wajib ganti lagi, sesi lama dicabut. */
+export async function setelPassword(auth: Auth, userId: string, passwordBaru: string) {
+  const ctx = await auth.$context;
+  await ctx.internalAdapter.updatePassword(userId, await ctx.password.hash(passwordBaru));
+  await ctx.internalAdapter.updateUser(userId, { harusGantiPassword: false });
+  await ctx.internalAdapter.deleteUserSessions(userId);
+}
