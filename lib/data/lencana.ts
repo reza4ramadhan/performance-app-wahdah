@@ -48,7 +48,7 @@ export async function jumlahMengantre(sesi: Sesi, hrefs: ReadonlySet<string>, ca
       return n[0] + n[1];
     },
     // Pengajuan No. HP yang menunggu persetujuan Admin.
-    "/admin/pegawai": async () => (sesi.peran.has("admin") ? (await daftarPengajuan(db)).length : 0),
+    "/admin/no-hp": async () => (sesi.peran.has("admin") ? (await daftarPengajuan(db)).length : 0),
   };
   const kunci = Object.keys(hitung).filter((h) => hrefs.has(h));
   const nilai = await Promise.all(kunci.map((h) => hitung[h]()));

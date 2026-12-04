@@ -5,7 +5,7 @@ import type { Sesi } from "./sesi";
 export type NamaIkonMenu =
   | "hari-ini" | "item" | "progres" | "tim" | "akun" | "jurnal" | "belajar" | "tugas" | "usulan" | "k4"
   | "verifikasi" | "kegiatan" | "catatan" | "k3" | "arsip" | "kantor" | "kalibrasi" | "rekap"
-  | "absensi" | "pegawai" | "unit" | "penugasan" | "indikator" | "libur" | "periode" | "aktivitas";
+  | "absensi" | "pegawai" | "no-hp" | "unit" | "penugasan" | "indikator" | "libur" | "periode" | "aktivitas";
 
 /** `lencana`: kunci antrean yang angkanya tampil di menu/tab ini bila berbeda dari `href` (mis. Beranda KSBK ← /verifikasi). */
 export type ItemMenu = { href: string; label: string; ikon: NamaIkonMenu; sub?: string; lencana?: string; pendek?: string };
@@ -125,6 +125,7 @@ export function menuUntuk(sesi: Pick<Sesi, "peran" | "amanah" | "tim">) {
       judul: "Admin",
       item: [
         { href: "/admin/pegawai", label: "Pegawai & akun", ikon: "pegawai" },
+        { href: "/admin/no-hp", label: "Pengajuan No. HP", ikon: "no-hp" },
         { href: "/admin/aktivitas", label: "Aktivitas K1", ikon: "aktivitas" },
         { href: "/admin/unit", label: "Unit", ikon: "unit" },
         { href: "/admin/penugasan", label: "Penugasan", ikon: "penugasan" },

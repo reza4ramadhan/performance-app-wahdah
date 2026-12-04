@@ -10,8 +10,6 @@ import { PilihCari } from "@/components/app/pilih-cari";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { tambahPegawai } from "@/app/aksi/admin";
-import { setujuiNoHp, tolakNoHp } from "@/app/aksi/daftar-hp";
-import { calonPegawai, daftarPengajuan, sarankanPegawai } from "@/lib/daftar-hp";
 import { getDb, schema as s } from "@/lib/db";
 import { kelompokkan } from "@/lib/format";
 import { LABEL_PERAN_SISTEM, OPSI_KANTOR, OPSI_STATUS_KEPEGAWAIAN, PERAN_MANUAL } from "@/lib/ikp/tipe";
@@ -34,53 +32,19 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
   await wajibPeran("admin");
   const q = String((await searchParams).q ?? "").trim();
   const db = await getDb();
-  const [pegawai, peran, pengajuan, calon] = await Promise.all([
+  const [pegawai, peran] = await Promise.all([
     db
       .select()
       .from(s.pegawai)
       .where(q ? or(ilike(s.pegawai.nama, `%${q}%`), ilike(s.pegawai.nip, `%${q}%`), ilike(s.pegawai.noHp, `%${q}%`)) : undefined)
       .orderBy(asc(s.pegawai.nama)),
     db.select().from(s.peranSistem),
-    daftarPengajuan(db),
-    calonPegawai(db),
   ]);
   const peranPer = kelompokkan(peran, (p) => p.pegawaiId);
 
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
       <section className="order-2 lg:order-1">
-        {pengajuan.length > 0 && (
-          <Kartu className="mb-4 border-gold-400/50">
-            <h2 className="text-[15px] font-semibold text-heading">Pengajuan No. HP · {pengajuan.length}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Nomor sudah diverifikasi lewat kode WhatsApp. Pilih pegawai yang sesuai (disarankan dari kecocokan nama) dan pastikan nomor itu memang miliknya: setelah disetujui, nomor ini bisa dipakai untuk masuk dan membuat password.
-            </p>
-            <ul className="mt-3 divide-y divide-border/70">
-              {pengajuan.map((a) => (
-                <li key={a.noHp} className="py-3">
-                  <div className="flex items-center gap-3">
-                    <Avatar nama={a.nama} ukuran="sm" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold text-heading">{a.nama}</span>
-                      <span className="block truncate text-xs text-muted-foreground">
-                        <span className="font-medium text-heading">{a.noHp}</span> · diajukan {a.diajukan.toLocaleDateString("id-ID", { day: "numeric", month: "short" })}
-                      </span>
-                    </span>
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-start gap-2">
-                    <FormAksi aksi={setujuiNoHp.bind(null, a.noHp)} tombol="Setujui" className="flex min-w-0 flex-1 flex-wrap items-start gap-2 [&>button]:mt-0">
-                      <span className="min-w-48 flex-1">
-                        <PilihCari name="pegawaiId" opsi={calon} nilaiAwal={sarankanPegawai(a.nama, calon)} kosong={null} placeholder="Pilih pegawai pemilik nomor" required aria-label={`Pegawai pemilik ${a.noHp}`} />
-                        <Galat nama="pegawaiId" />
-                      </span>
-                    </FormAksi>
-                    <FormAksi aksi={tolakNoHp.bind(null, a.noHp)} tombol="Tolak" varian="outline" className="[&>button]:mt-0" konfirmasi={`Tolak pengajuan ${a.nama} (${a.noHp})?`} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </Kartu>
-        )}
         <Form action="/admin/pegawai" className="relative mb-3">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input name="q" type="search" defaultValue={q} placeholder="Cari nama, NIP, atau No. HP" className="pl-10" aria-label="Cari pegawai" />
