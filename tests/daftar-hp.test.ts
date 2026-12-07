@@ -90,12 +90,20 @@ describe("daftarkan No. HP (tanpa NIP)", () => {
     expect((await lupa.mintaKodeReset(null, fd({ identitas: "082222222222" })))?.ok).toBe(true);
   });
 
-  it("calon hanya pegawai aktif berakun tanpa No. HP; saran nama cocok walau beda tanda baca/urutan sebagian", async () => {
-    const calon = await calonPegawai(await getDb());
-    expect(calon.map((c) => c.nama)).toEqual(["Muh. Yusuf Tanpa HP"]);
+  it("calon = semua pegawai aktif dengan keterangan; saran mengutamakan yang belum punya No. HP (\"Usman\" → \"Usman DS\")", async () => {
+    const db = await getDb();
+    const [nonaktif] = await db.insert(s.pegawai).values({ nama: "Usman Lama", nip: "7009", aktif: false }).returning();
+    const [usman] = await db.insert(s.pegawai).values({ nama: "Usman DS", nip: "7010" }).returning();
+    const calon = await calonPegawai(db);
+    expect(calon.map((c) => c.nama)).toEqual(["Admin", "Belum Punya Akun", "Muh. Yusuf Tanpa HP", "Punya HP", "Usman DS"]);
+    expect(calon.find((c) => c.nama === "Punya HP")?.keterangan).toContain("akan diganti");
+    expect(calon.find((c) => c.nama === "Usman DS")?.keterangan).toContain("belum punya akun");
+    expect(sarankanPegawai("usman", calon)).toBe(usman.id);
     expect(sarankanPegawai("MUH YUSUF", calon)).toBe(pegawaiId);
+    expect(sarankanPegawai("Punya HP", calon)).toBe(calon.find((c) => c.nama === "Punya HP")!.id);
     expect(sarankanPegawai("Budi", calon)).toBeNull();
-    expect(sarankanPegawai("", calon)).toBeNull();
+    await db.delete(s.pegawai).where(eq(s.pegawai.id, usman.id));
+    await db.delete(s.pegawai).where(eq(s.pegawai.id, nonaktif.id));
   });
 
   it("kode salah tidak membuat pengajuan; kode untuk nomor lain tidak berlaku", async () => {
@@ -114,17 +122,36 @@ describe("daftarkan No. HP (tanpa NIP)", () => {
     expect(terkirim).toHaveLength(0);
   });
 
-  it("Admin wajib memilih pegawai; pegawai yang sudah punya No. HP / belum berakun tidak bisa dipilih; bukan Admin ditolak", async () => {
+  it("Admin wajib memilih pegawai; bukan Admin ditolak; pegawai nonaktif tidak bisa dipilih", async () => {
     await ajukan();
     const db = await getDb();
     expect(await daftar.setujuiNoHp("082222222222", null, fd({}))).toMatchObject({ ok: false, galat: { pegawaiId: expect.any(String) } });
-    const [punya] = await db.select().from(s.pegawai).where(eq(s.pegawai.nip, "7002"));
-    expect(await setujui("082222222222", punya.id)).toMatchObject({ ok: false, pesan: expect.stringContaining("sudah punya No. HP") });
-    const [tanpaAkun] = await db.select().from(s.pegawai).where(eq(s.pegawai.nip, "7003"));
-    expect(await setujui("082222222222", tanpaAkun.id)).toMatchObject({ ok: false, pesan: expect.stringContaining("belum punya akun") });
+    const [nonaktif] = await db.insert(s.pegawai).values({ nama: "Nonaktif", nip: "7011", aktif: false }).returning();
+    expect(await setujui("082222222222", nonaktif.id)).toMatchObject({ ok: false, pesan: expect.stringContaining("nonaktif") });
     adalahAdmin = false;
     await expect(setujui("082222222222", pegawaiId)).rejects.toThrow("redirect");
     expect(await daftarPengajuan(db)).toHaveLength(1);
+  });
+
+  it("pegawai yang sudah punya No. HP: nomor lama diganti", async () => {
+    await ajukan("085555555555", "Punya HP");
+    const db = await getDb();
+    const [pg] = await db.select().from(s.pegawai).where(eq(s.pegawai.nip, "7002"));
+    expect(await setujui("085555555555", pg.id)).toMatchObject({ ok: true, pesan: expect.stringContaining("menggantikan 081111111111") });
+    const [baru] = await db.select().from(s.pegawai).where(eq(s.pegawai.id, pg.id));
+    expect(baru.noHp).toBe("085555555555");
+    await db.update(s.pegawai).set({ noHp: "081111111111" }).where(eq(s.pegawai.id, pg.id));
+  });
+
+  it("pegawai tanpa akun: akun dibuat (login NIP) lalu bisa membuat password lewat lupa password", async () => {
+    await ajukan("086666666666", "Belum Punya Akun");
+    const db = await getDb();
+    const [pg] = await db.select().from(s.pegawai).where(eq(s.pegawai.nip, "7003"));
+    expect(await setujui("086666666666", pg.id)).toMatchObject({ ok: true, pesan: expect.stringContaining("akun login juga dibuat") });
+    const [u] = await db.select().from(s.user).where(eq(s.user.pegawaiId, pg.id));
+    expect(u.username).toBe("7003");
+    await db.delete(s.rateLimit);
+    expect((await lupa.mintaKodeReset(null, fd({ identitas: "086666666666" })))?.ok).toBe(true);
   });
 
   it("Admin menolak → pengajuan hilang, pemohon diberi tahu", async () => {

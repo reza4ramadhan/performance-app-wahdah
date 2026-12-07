@@ -29,6 +29,7 @@ async function Isi() {
   await wajibPeran("admin");
   const db = await getDb();
   const [pengajuan, calon] = await Promise.all([daftarPengajuan(db), calonPegawai(db)]);
+  const opsi = calon.map((c) => ({ id: c.id, nama: c.keterangan ? `${c.nama} — ${c.keterangan}` : c.nama }));
 
   if (!pengajuan.length) {
     return (
@@ -41,7 +42,7 @@ async function Isi() {
   return (
     <Kartu className="max-w-2xl">
       <p className="text-sm text-muted-foreground">
-        Pilih pegawai yang sesuai (sudah disarankan dari kecocokan nama) dan pastikan nomor itu memang miliknya sebelum menyetujui. Hanya pegawai aktif yang sudah punya akun dan belum punya No. HP yang bisa dipilih.
+        Pilih pegawai yang sesuai (sudah disarankan dari kecocokan nama) dan pastikan nomor itu memang miliknya sebelum menyetujui. Semua pegawai aktif bisa dipilih: bila pegawai itu sudah punya No. HP, nomor lamanya diganti; bila belum punya akun, akun dibuat otomatis.
       </p>
       <ul className="mt-3 divide-y divide-border/70">
         {pengajuan.map((a) => (
@@ -58,7 +59,7 @@ async function Isi() {
             <div className="mt-2 flex flex-wrap items-start gap-2">
               <FormAksi aksi={setujuiNoHp.bind(null, a.noHp)} tombol="Setujui" className="flex min-w-0 flex-1 flex-wrap items-start gap-2 [&>button]:mt-0">
                 <span className="min-w-48 flex-1">
-                  <PilihCari name="pegawaiId" opsi={calon} nilaiAwal={sarankanPegawai(a.nama, calon)} kosong={null} placeholder="Pilih pegawai pemilik nomor" required aria-label={`Pegawai pemilik ${a.noHp}`} />
+                  <PilihCari name="pegawaiId" opsi={opsi} nilaiAwal={sarankanPegawai(a.nama, calon)} kosong={null} placeholder="Pilih pegawai pemilik nomor" required aria-label={`Pegawai pemilik ${a.noHp}`} />
                   <Galat nama="pegawaiId" />
                 </span>
               </FormAksi>

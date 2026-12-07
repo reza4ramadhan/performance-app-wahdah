@@ -1,16 +1,17 @@
-// Pengajuan No. HP oleh pegawai yang sudah punya akun tetapi No. HP-nya belum tercatat, sehingga
+// Pengajuan No. HP oleh pegawai yang No. HP-nya belum tercatat (atau nomor lamanya tidak aktif), sehingga
 // tidak bisa masuk atau memakai lupa password via WhatsApp. NIP belum disosialisasikan ke pegawai,
 // jadi pegawai cukup mengisi nama lengkap + No. HP. Alur:
 //   1. Pegawai mengisi nama + No. HP → kode 6 digit dikirim ke nomor itu (membuktikan nomor miliknya).
 //   2. Kode benar → pengajuan disimpan (per nomor) dan menunggu Admin.
-//   3. Admin memilih pegawai yang sesuai (disarankan dari kecocokan nama) lalu menyetujui →
-//      No. HP tercatat → pegawai bisa masuk / lupa password dengan No. HP itu.
+//   3. Admin memilih pegawai aktif yang sesuai (disarankan dari kecocokan nama) lalu menyetujui →
+//      No. HP tercatat (menggantikan nomor lama bila ada; akun dibuat bila belum ada) →
+//      pegawai membuat password lewat lupa password dengan No. HP itu.
 // Persetujuan Admin wajib: tanpa itu siapa pun bisa menautkan nomornya ke akun orang lain lalu mereset password.
 // Pengajuan disimpan di tabel `verification` (seperti kode reset) agar tidak perlu tabel baru.
 
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, gt, isNull, like } from "drizzle-orm";
+import { and, asc, eq, gt, like } from "drizzle-orm";
 import { schema as s, type Db } from "./db";
 
 /** Pengajuan yang tidak diproses Admin dalam 14 hari dianggap batal. */
@@ -22,7 +23,7 @@ const idPengajuan = (noHp: string) => `${AWALAN}${noHp}`;
 export const subjekKode = (noHp: string) => `daftar-hp:${noHp}`;
 
 export type Pengajuan = { noHp: string; nama: string; diajukan: Date };
-export type CalonPegawai = { id: string; nama: string };
+export type CalonPegawai = { id: string; nama: string; keterangan?: string; adaHp?: boolean };
 
 /** Huruf kecil, tanpa tanda baca/diakritik/spasi ganda: "Muh.  Yusuf" → "muh yusuf". */
 export const normalNama = (x: string) =>
@@ -58,21 +59,37 @@ export async function daftarPengajuan(db: Db, noHp?: string): Promise<Pengajuan[
   return baris.map((b) => ({ noHp: b.identifier.slice(AWALAN.length), nama: (JSON.parse(b.value) as { nama: string }).nama, diajukan: b.diajukan }));
 }
 
-/** Pegawai aktif yang punya akun tetapi belum punya No. HP: hanya mereka yang bisa ditautkan. */
+/**
+ * Semua pegawai aktif yang bisa ditautkan. Yang belum punya akun dibuatkan akun saat disetujui; yang sudah
+ * punya No. HP (mis. nomor lama yang tidak aktif) nomornya diganti. `keterangan` membantu Admin membedakan.
+ */
 export async function calonPegawai(db: Db): Promise<CalonPegawai[]> {
-  return db
-    .selectDistinct({ id: s.pegawai.id, nama: s.pegawai.nama })
+  const baris = await db
+    .select({ id: s.pegawai.id, nama: s.pegawai.nama, nip: s.pegawai.nip, noHp: s.pegawai.noHp, akun: s.user.id })
     .from(s.pegawai)
-    .innerJoin(s.user, eq(s.user.pegawaiId, s.pegawai.id))
-    .where(and(eq(s.pegawai.aktif, true), isNull(s.pegawai.noHp)))
+    .leftJoin(s.user, eq(s.user.pegawaiId, s.pegawai.id))
+    .where(eq(s.pegawai.aktif, true))
     .orderBy(asc(s.pegawai.nama));
+  const per = new Map<string, CalonPegawai>();
+  for (const b of baris) {
+    if (per.has(b.id)) continue;
+    const ket = [b.nip && `NIP ${b.nip}`, b.noHp ? `No. HP ${b.noHp} akan diganti` : null, !b.akun && "belum punya akun"].filter(Boolean).join(" · ");
+    per.set(b.id, { id: b.id, nama: b.nama, keterangan: ket, adaHp: Boolean(b.noHp) });
+  }
+  return [...per.values()];
 }
 
 /**
  * Tebakan pegawai untuk nama yang diketik: nama sama persis (setelah dinormalkan), atau satu-satunya
- * pegawai yang namanya memuat semua kata yang diketik. Null bila tidak ada / lebih dari satu.
+ * pegawai yang namanya memuat semua kata yang diketik ("Usman" → "Usman DS"). Null bila tidak ada / lebih dari satu.
  */
-export function sarankanPegawai(nama: string, calon: readonly CalonPegawai[]): string | null {
+export function sarankanPegawai(nama: string, semua: readonly CalonPegawai[]): string | null {
+  // Utamakan pegawai yang belum punya No. HP; pegawai lain hanya bila tak ada yang cocok.
+  const tanpaHp = semua.filter((c) => !c.adaHp);
+  return sarankanDari(nama, tanpaHp) ?? (tanpaHp.length === semua.length ? null : sarankanDari(nama, semua));
+}
+
+function sarankanDari(nama: string, calon: readonly CalonPegawai[]): string | null {
   const n = normalNama(nama);
   if (!n) return null;
   const sama = calon.filter((c) => normalNama(c.nama) === n);

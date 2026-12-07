@@ -3,11 +3,13 @@
 // Pendaftaran No. HP untuk akun yang sudah ada (lihat lib/daftar-hp.ts): pegawai mengajukan dari
 // halaman masuk dengan nama + No. HP, Admin menautkan ke pegawai yang sesuai dari menu Pegawai & akun.
 
+import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { berhasil, gagal, type HasilAksi } from "@/lib/aksi";
 import { catatAudit } from "@/lib/audit";
+import { buatAkun } from "@/lib/auth";
 import { daftarPengajuan, hapusPengajuan, simpanPengajuan, subjekKode } from "@/lib/daftar-hp";
 import { getDb, schema as s, type Db } from "@/lib/db";
 import { nomor } from "@/lib/nomor";
@@ -88,7 +90,11 @@ export async function ajukanNoHp(_: HasilAksi | null, fd: FormData): Promise<Has
 const alamatAplikasi = () =>
   process.env.BETTER_AUTH_URL?.trim().replace(/\/+$/, "") || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
 
-/** Admin: tautkan No. HP yang diajukan ke pegawai pilihan (pegawai aktif, punya akun, belum punya No. HP). */
+/**
+ * Admin: tautkan No. HP yang diajukan ke pegawai aktif pilihan. Nomor lama pegawai itu (bila ada) diganti;
+ * bila belum punya akun, akun dibuat dengan password acak yang tidak diketahui siapa pun — pegawai membuat
+ * password sendiri lewat lupa password.
+ */
 export async function setujuiNoHp(noHp: string, _: HasilAksi | null, fd: FormData): Promise<HasilAksi> {
   const sesi = await wajibPeran("admin");
   const pegawaiId = String(fd.get("pegawaiId") ?? "");
@@ -97,13 +103,24 @@ export async function setujuiNoHp(noHp: string, _: HasilAksi | null, fd: FormDat
   const [aju] = await daftarPengajuan(db, noHp);
   if (!aju) return gagal("Pengajuan tidak ditemukan atau sudah kedaluwarsa.");
   if (await nomorTerpakai(db, noHp)) return gagal(`No. HP ${noHp} sudah dipakai akun lain. Tolak pengajuan ini.`);
-  const [pg] = await db
-    .select({ id: s.pegawai.id, nama: s.pegawai.nama, noHp: s.pegawai.noHp, aktif: s.pegawai.aktif })
-    .from(s.pegawai)
-    .innerJoin(s.user, eq(s.user.pegawaiId, s.pegawai.id))
-    .where(eq(s.pegawai.id, pegawaiId));
-  if (!pg || !pg.aktif) return gagal("Pegawai tidak ditemukan, nonaktif, atau belum punya akun.");
-  if (pg.noHp) return gagal(`${pg.nama} sudah punya No. HP (${pg.noHp}). Ubah lewat halaman pegawai bila perlu.`);
+  const [pg] = await db.select().from(s.pegawai).where(eq(s.pegawai.id, pegawaiId));
+  if (!pg || !pg.aktif) return gagal("Pegawai tidak ditemukan atau nonaktif.");
+  const [akun] = await db.select({ id: s.user.id }).from(s.user).where(eq(s.user.pegawaiId, pegawaiId));
+
+  // Pegawai tanpa akun (mis. pembuatan akun dulu gagal): buat akun; password dibuat sendiri lewat lupa password.
+  let akunBaru: string | null = null;
+  if (!akun) {
+    const login = (pg.nip ? nomor(pg.nip) : "") || noHp;
+    const [bentrok] = await db.select({ id: s.user.id }).from(s.user).where(eq(s.user.username, login.toLowerCase()));
+    if (bentrok) return gagal(`Login ${login} sudah dipakai akun lain. Periksa NIP ${pg.nama} di halaman pegawai.`);
+    try {
+      const u = await buatAkun({ pegawaiId: pg.id, nama: pg.nama, username: login, password: randomBytes(24).toString("base64url"), harusGanti: false });
+      akunBaru = u.id;
+    } catch (e) {
+      console.error("[daftar-hp] gagal membuat akun", e);
+      return gagal(`Gagal membuat akun login untuk ${pg.nama}. Coba lagi.`);
+    }
+  }
 
   await db.update(s.pegawai).set({ noHp }).where(eq(s.pegawai.id, pegawaiId));
   await hapusPengajuan(db, noHp);
@@ -112,8 +129,8 @@ export async function setujuiNoHp(noHp: string, _: HasilAksi | null, fd: FormDat
     aksi: "setujui-no-hp",
     entitas: "pegawai",
     entitasId: pegawaiId,
-    sebelum: { noHp: null },
-    sesudah: { noHp, namaDiajukan: aju.nama },
+    sebelum: { noHp: pg.noHp },
+    sesudah: { noHp, namaDiajukan: aju.nama, akunBaru },
   });
   const url = alamatAplikasi();
   await kirimWA(
@@ -121,7 +138,9 @@ export async function setujuiNoHp(noHp: string, _: HasilAksi | null, fd: FormDat
     `${pg.nama}, No. HP Anda sudah terdaftar di IKP Pegawai WI.\n\nUntuk masuk pertama kali, buat password lewat "Lupa password?" di halaman masuk${url ? ` (${url}/masuk/lupa)` : ""} dengan No. HP ini.`,
   );
   refresh();
-  return berhasil(`No. HP ${noHp} dicatat untuk ${pg.nama}.`);
+  return berhasil(
+    `No. HP ${noHp} dicatat untuk ${pg.nama}${pg.noHp ? ` (menggantikan ${pg.noHp})` : ""}${akunBaru ? "; akun login juga dibuat" : ""}.`,
+  );
 }
 
 /** Admin: buang pengajuan (mis. bukan pegawai, atau nomor bukan milik orang yang dimaksud). */
