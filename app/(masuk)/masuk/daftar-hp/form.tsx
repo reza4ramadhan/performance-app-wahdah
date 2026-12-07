@@ -9,13 +9,16 @@ import { ajukanNoHp, mintaKodeDaftar } from "@/app/aksi/daftar-hp";
 import type { HasilAksi } from "@/lib/aksi";
 import { KotakOtp } from "../lupa/kotak-otp";
 
-const JEDA_DETIK = 60;
+/** Jeda setelah tombol kirim kode ditekan, agar OTP WhatsApp tidak di-spam. Sama dengan JEDA_KIRIM_MS di lib/reset-wa.ts. */
+const JEDA_DETIK = 30;
 
-type StatusKirim = { hasil: HasilAksi | null; pernahTerkirim: boolean; terkirimPada: number };
+type StatusKirim = { hasil: HasilAksi | null; pernahTerkirim: boolean; ditekanPada: number };
 
 async function kirimKode(prev: StatusKirim, fd: FormData): Promise<StatusKirim> {
   const hasil = await mintaKodeDaftar(null, fd);
-  return hasil?.ok ? { hasil, pernahTerkirim: true, terkirimPada: Date.now() } : { ...prev, hasil };
+  // Jeda dihitung dari setiap permintaan, berhasil atau gagal; kecuali isian ditolak (tidak ada yang dikirim).
+  const ditekanPada = hasil && !hasil.ok && hasil.galat ? prev.ditekanPada : Date.now();
+  return { hasil, pernahTerkirim: prev.pernahTerkirim || Boolean(hasil?.ok), ditekanPada };
 }
 
 const Pesan = ({ children }: { children: React.ReactNode }) => (
@@ -25,7 +28,7 @@ const Pesan = ({ children }: { children: React.ReactNode }) => (
 );
 
 export function FormDaftarHp() {
-  const [status, jalankanKirim, prosesKirim] = useActionState(kirimKode, { hasil: null, pernahTerkirim: false, terkirimPada: 0 });
+  const [status, jalankanKirim, prosesKirim] = useActionState(kirimKode, { hasil: null, pernahTerkirim: false, ditekanPada: 0 });
   const [aju, jalankanAju, prosesAju] = useActionState(ajukanNoHp, null);
   const [nama, setNama] = useState("");
   const [noHp, setNoHp] = useState("");
@@ -33,16 +36,16 @@ export function FormDaftarHp() {
 
   const kirim = status.hasil;
   const tahap = aju?.ok ? "selesai" : status.pernahTerkirim ? "kode" : "isian";
-  const sisa = Math.max(0, Math.ceil((status.terkirimPada + JEDA_DETIK * 1000 - Math.max(sekarang, status.terkirimPada)) / 1000));
+  const sisa = Math.max(0, Math.ceil((status.ditekanPada + JEDA_DETIK * 1000 - Math.max(sekarang, status.ditekanPada)) / 1000));
   useEffect(() => {
-    if (!status.terkirimPada) return;
+    if (!status.ditekanPada) return;
     const t = setInterval(() => {
       const n = Date.now();
       setSekarang(n);
-      if (n >= status.terkirimPada + JEDA_DETIK * 1000) clearInterval(t);
+      if (n >= status.ditekanPada + JEDA_DETIK * 1000) clearInterval(t);
     }, 1000);
     return () => clearInterval(t);
-  }, [status.terkirimPada]);
+  }, [status.ditekanPada]);
 
   const galatIsian = kirim && !kirim.ok ? (kirim.galat ?? {}) : {};
   const galatKode = aju && !aju.ok ? aju.galat?.kode : undefined;
@@ -93,8 +96,8 @@ export function FormDaftarHp() {
               {galatIsian.noHp && <span className="mt-1 block text-xs font-medium text-destructive">{galatIsian.noHp}</span>}
             </label>
             {kirim && !kirim.ok && !kirim.galat && <Pesan>{kirim.pesan}</Pesan>}
-            <Button type="submit" size="lg" disabled={prosesKirim} className="h-12 w-full">
-              <MessageCircle className="size-5" /> {prosesKirim ? "Mengirim…" : "Kirim kode verifikasi"}
+            <Button type="submit" size="lg" disabled={prosesKirim || sisa > 0} className="h-12 w-full">
+              <MessageCircle className="size-5" /> {prosesKirim ? "Mengirim…" : sisa > 0 ? `Tunggu ${sisa} dtk` : "Kirim kode verifikasi"}
             </Button>
           </form>
         </>

@@ -10,18 +10,21 @@ import type { HasilAksi } from "@/lib/aksi";
 import { cn } from "@/lib/utils";
 import { KotakOtp } from "./kotak-otp";
 
-const JEDA_DETIK = 60;
+/** Jeda setelah tombol kirim kode ditekan, agar OTP WhatsApp tidak di-spam. Sama dengan JEDA_KIRIM_MS di lib/reset-wa.ts. */
+const JEDA_DETIK = 30;
 
-type StatusKirim = { hasil: HasilAksi | null; pernahTerkirim: boolean; terkirimPada: number };
+type StatusKirim = { hasil: HasilAksi | null; pernahTerkirim: boolean; ditekanPada: number };
 
-/** Bungkus aksi kirim: catat apakah kode pernah terkirim (pindah ke langkah 2) dan kapan (jeda kirim ulang). */
+/** Bungkus aksi kirim: catat apakah kode pernah terkirim (pindah ke langkah 2) dan kapan tombol terakhir ditekan (jeda). */
 async function kirimKode(prev: StatusKirim, fd: FormData): Promise<StatusKirim> {
   const hasil = await mintaKodeReset(null, fd);
-  return hasil?.ok ? { hasil, pernahTerkirim: true, terkirimPada: Date.now() } : { ...prev, hasil };
+  // Jeda dihitung dari setiap permintaan, berhasil atau gagal; kecuali isian ditolak (tidak ada yang dikirim).
+  const ditekanPada = hasil && !hasil.ok && hasil.galat ? prev.ditekanPada : Date.now();
+  return { hasil, pernahTerkirim: prev.pernahTerkirim || Boolean(hasil?.ok), ditekanPada };
 }
 
 export function FormLupa() {
-  const [status, jalankanKirim, prosesKirim] = useActionState(kirimKode, { hasil: null, pernahTerkirim: false, terkirimPada: 0 });
+  const [status, jalankanKirim, prosesKirim] = useActionState(kirimKode, { hasil: null, pernahTerkirim: false, ditekanPada: 0 });
   const [reset, jalankanReset, prosesReset] = useActionState(resetDenganKode, null);
   const [identitas, setIdentitas] = useState("");
   const [baru, setBaru] = useState("");
@@ -31,17 +34,17 @@ export function FormLupa() {
 
   const kirim = status.hasil;
   const tahap = status.pernahTerkirim ? "kode" : "identitas";
-  const sisa = Math.max(0, Math.ceil((status.terkirimPada + JEDA_DETIK * 1000 - Math.max(sekarang, status.terkirimPada)) / 1000));
+  const sisa = Math.max(0, Math.ceil((status.ditekanPada + JEDA_DETIK * 1000 - Math.max(sekarang, status.ditekanPada)) / 1000));
   // Detak jam untuk hitung mundur kirim ulang (setState hanya di callback interval).
   useEffect(() => {
-    if (!status.terkirimPada) return;
+    if (!status.ditekanPada) return;
     const t = setInterval(() => {
       const n = Date.now();
       setSekarang(n);
-      if (n >= status.terkirimPada + JEDA_DETIK * 1000) clearInterval(t);
+      if (n >= status.ditekanPada + JEDA_DETIK * 1000) clearInterval(t);
     }, 1000);
     return () => clearInterval(t);
-  }, [status.terkirimPada]);
+  }, [status.ditekanPada]);
 
   const galat = reset && !reset.ok ? (reset.galat ?? {}) : {};
   const cocok = ulang.length > 0 && baru === ulang;
@@ -76,8 +79,8 @@ export function FormLupa() {
                 {galatKirim}
               </p>
             )}
-            <Button type="submit" size="lg" disabled={prosesKirim} className="h-12 w-full">
-              <MessageCircle className="size-5" /> {prosesKirim ? "Mengirim…" : "Kirim kode lewat WhatsApp"}
+            <Button type="submit" size="lg" disabled={prosesKirim || sisa > 0} className="h-12 w-full">
+              <MessageCircle className="size-5" /> {prosesKirim ? "Mengirim…" : sisa > 0 ? `Tunggu ${sisa} dtk` : "Kirim kode lewat WhatsApp"}
             </Button>
           </form>
           <p className="mt-6 text-center text-sm text-muted-foreground">

@@ -10,7 +10,7 @@ import { schema as s, type Db } from "./db";
 
 export const BERLAKU_MS = 5 * 60_000;
 export const MAKS_SALAH = 5;
-export const JEDA_KIRIM_MS = 60_000;
+export const JEDA_KIRIM_MS = 30_000;
 const JENDELA_MS = 60 * 60_000;
 export const MAKS_KIRIM_PER_AKUN = 3;
 export const MAKS_KIRIM_PER_IP = 20;
