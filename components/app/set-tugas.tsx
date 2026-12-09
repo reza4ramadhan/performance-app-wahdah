@@ -17,7 +17,7 @@ import {
 } from "@/app/aksi/set-tugas";
 import { cn } from "@/lib/utils";
 import { FormItemSet, type AwalItemSet } from "./form-rutin";
-import { NAMA_HARI } from "@/lib/waktu";
+import { labelAturan } from "@/lib/set-tugas";
 import { useAksi } from "./use-aksi";
 
 export function SetBaru({ unitId }: { unitId: string }) {
@@ -100,16 +100,15 @@ export function TombolDuplikat({ id }: { id: string }) {
 export function BarisItemSet({
   setId,
   item,
+  hariIni,
 }: {
   setId: string;
   item: AwalItemSet;
+  hariIni: string;
 }) {
   const [buka, setBuka] = useState(false);
   const { proses, jalankan } = useAksi({ galatPertama: true });
-  const frek =
-    item.frekuensi === "harian"
-      ? "Setiap hari kerja"
-      : `Setiap ${NAMA_HARI[item.hari ?? 1]}`;
+  const frek = labelAturan(item, hariIni);
   return (
     <li className="border-b border-border/60 last:border-0">
       <button
@@ -143,6 +142,7 @@ export function BarisItemSet({
           <FormItemSet
             setId={setId}
             awal={item}
+            hariIni={hariIni}
             setelah={() => setBuka(false)}
           />
           <Button
@@ -163,7 +163,7 @@ export function BarisItemSet({
   );
 }
 
-export function TambahItemSet({ setId }: { setId: string }) {
+export function TambahItemSet({ setId, hariIni }: { setId: string; hariIni: string }) {
   const [buka, setBuka] = useState(false);
   if (!buka)
     return (
@@ -177,7 +177,7 @@ export function TambahItemSet({ setId }: { setId: string }) {
     );
   return (
     <div className="rounded-2xl border border-border bg-card p-3.5">
-      <FormItemSet setId={setId} setelah={() => setBuka(false)} />
+      <FormItemSet setId={setId} hariIni={hariIni} setelah={() => setBuka(false)} />
     </div>
   );
 }
@@ -226,13 +226,13 @@ export function PilihSetStaf({
   penugasanId,
   set,
   nilai,
-  pekan,
+  bulan,
   berubah,
 }: {
   penugasanId: string;
   set: { id: string; nama: string }[];
   nilai: string | null;
-  pekan: "ini" | "depan";
+  bulan: "ini" | "depan";
   berubah: boolean;
 }) {
   const [v, setV] = useState(nilai ?? "");
@@ -247,7 +247,7 @@ export function PilihSetStaf({
         setV(e.target.value);
         // Gagal disimpan: kembalikan pilihan agar tampilan sesuai data.
         jalankan(
-          () => aturSetStaf(penugasanId, e.target.value || null, pekan),
+          () => aturSetStaf(penugasanId, e.target.value || null, bulan),
           undefined,
           () => setV(sebelum),
         );

@@ -10,6 +10,7 @@ import { Kartu, Kepala, Kerangka } from "@/components/app/ui";
 import { getDb, schema as s } from "@/lib/db";
 import { pemakaiSet } from "@/lib/data/set-tugas";
 import { wajibSesi } from "@/lib/sesi";
+import { hariIni } from "@/lib/waktu";
 import { pengelolaUnit, punya } from "@/lib/akses";
 
 export const metadata: Metadata = { title: "Ubah set tugas" };
@@ -35,6 +36,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
     db.select().from(s.setTugasItem).where(and(eq(s.setTugasItem.setTugasId, id), eq(s.setTugasItem.aktif, true))).orderBy(asc(s.setTugasItem.jamTenggat), asc(s.setTugasItem.urutan)),
     pemakaiSet(db, id),
   ]);
+  const today = hariIni(sesi.kantor);
 
   return (
     <div className="space-y-4">
@@ -47,11 +49,11 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
         {item.length > 0 && (
           <ul className="overflow-hidden rounded-2xl border border-border bg-card">
             {item.map((i) => (
-              <BarisItemSet key={i.id} setId={id} item={i} />
+              <BarisItemSet key={i.id} setId={id} item={i} hariIni={today} />
             ))}
           </ul>
         )}
-        <TambahItemSet setId={id} />
+        <TambahItemSet setId={id} hariIni={today} />
       </section>
       <p className="rounded-xl bg-muted px-3 py-2.5 text-[12.5px] text-muted-foreground">
         Perubahan berlaku mulai besok{pemakai.length ? ` untuk ${pemakai.length} staf yang memakai set tugas ini` : ""}. Tugas hari ini tidak berubah.

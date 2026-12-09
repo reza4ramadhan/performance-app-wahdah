@@ -251,7 +251,7 @@ export async function putuskanUsulan(ids: string[], keputusan: "setuju" | "tolak
       continue;
     }
     if (u.status !== "diajukan") continue;
-    if (u.setTugasId) {
+    if (u.setTugasId || u.frekuensi === "bulanan" || u.frekuensi === "tertentu") {
       dilewati.push("Usulan tugas rutin diputuskan di menu Usulan (masuk ke Set Tugas).");
       continue;
     }
@@ -269,7 +269,7 @@ export async function putuskanUsulan(ids: string[], keputusan: "setuju" | "tolak
     const k = kantor as Kantor;
     let mulai = u.tanggalMulai;
     while (u.frekuensi !== "sekali" && mulai < hariIni(k)) mulai = tambahHari(mulai, u.frekuensi === "harian" ? 1 : 7);
-    const rencana = { ...u, tanggalMulai: mulai };
+    const rencana = { ...u, frekuensi: u.frekuensi, tanggalMulai: mulai };
     const r = await rencanaJadwal(db, k, rencana);
     if (!("daftar" in r)) {
       dilewati.push(`“${u.judul}”: ${Object.values(r.galat ?? {})[0] ?? r.pesan}`);

@@ -5,7 +5,7 @@ import { and, asc, count, desc, eq, gt, inArray, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getDb, schema as s } from "../db";
 import { labelSisaTugas } from "../ikp/tenggat";
-import type { FrekuensiTugas, StatusTugas } from "../ikp/tipe";
+import type { FrekuensiTersimpan, StatusTugas } from "../ikp/tipe";
 import type { Kantor } from "../waktu";
 
 export type BarisTugas = {
@@ -14,7 +14,7 @@ export type BarisTugas = {
   tugasId: string;
   judul: string;
   uraian: string | null;
-  frekuensi: FrekuensiTugas;
+  frekuensi: FrekuensiTersimpan;
   tenggat: Date;
   status: StatusTugas;
   persen: number;

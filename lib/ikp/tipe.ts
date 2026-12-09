@@ -84,7 +84,10 @@ export const LABEL_STATUS_TUGAS: Record<StatusTugas, string> = {
 export const FREKUENSI_TUGAS = ["sekali", "harian", "pekanan"] as const;
 export type FrekuensiTugas = (typeof FREKUENSI_TUGAS)[number];
 
-export const LABEL_FREKUENSI_TUGAS: Record<FrekuensiTugas, string> = { sekali: "Sekali", harian: "Harian", pekanan: "Pekanan" };
+/** Frekuensi yang tersimpan di tugas_khusus/usulan_tugas: delegasi, plus bulanan/tertentu dari Set Tugas. */
+export type FrekuensiTersimpan = FrekuensiTugas | "bulanan" | "tertentu";
+
+export const LABEL_FREKUENSI_TUGAS: Record<FrekuensiTersimpan, string> = { sekali: "Sekali", harian: "Harian", pekanan: "Pekanan", bulanan: "Bulanan", tertentu: "Tanggal tertentu" };
 
 export const STATUS_PERIODE =["berjalan", "verifikasi", "kalibrasi", "sementara", "disahkan"] as const;
 export type StatusPeriode = (typeof STATUS_PERIODE)[number];

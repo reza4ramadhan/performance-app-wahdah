@@ -46,8 +46,8 @@ function konteks(): KonteksK1 {
       { id: "g3", unitId: "b1", tanggal: "2026-10-26", perluSpp: false, perluSpb: false, dibuatPada: w("2026-10-07"), penanggungJawabId: "B" },
     ],
     item: [
-      // SBK-1 A: Jumat→Senin (1 HK ✓), Senin→Rabu (2 HK ✗), hari sama ✓, masih terbuka.
-      item({ penugasanId: "pA", indikatorKode: "SBK-1", ...setuju("2026-10-16", "2026-10-19", "2026-10-20") }),
+      // SBK-1 A: Sabtu→Senin (1 HK ✓, Minggu dilewati), Senin→Rabu (2 HK ✗), hari sama ✓, masih terbuka.
+      item({ penugasanId: "pA", indikatorKode: "SBK-1", ...setuju("2026-10-17", "2026-10-19", "2026-10-20") }),
       item({ penugasanId: "pA", indikatorKode: "SBK-1", ...setuju("2026-10-19", "2026-10-21", "2026-10-23") }),
       item({ penugasanId: "pA", indikatorKode: "SBK-1", ...setuju("2026-10-21", "2026-10-21") }),
       item({ penugasanId: "pA", indikatorKode: "SBK-1", masuk: w("2026-10-21") }),
@@ -60,8 +60,8 @@ function konteks(): KonteksK1 {
       item({ penugasanId: "pA", indikatorKode: "SBK-3", kegiatanId: "g2", data: { ke: "2" } }),
       // SBK-4 A: dibuat 15 Okt (≤ H-3), siap 22 Okt ✓.
       item({ penugasanId: "pA", indikatorKode: "SBK-4", kegiatanId: "g1", ...setuju("2026-10-15", "2026-10-22"), dibuatPada: w("2026-10-15") }),
-      // SBK-5 B: arsip g0 (batas 3 HK setelah 7 Okt = 12 Okt) ✓ dan ✗; arsip tanpa kegiatan 2 HK ✓.
-      item({ penugasanId: "pB", indikatorKode: "SBK-5", kegiatanId: "g0", ...setuju("2026-10-08", "2026-10-12") }),
+      // SBK-5 B: arsip g0 (batas 3 HK setelah 7 Okt = Sabtu 10 Okt) ✓ dan ✗; arsip tanpa kegiatan 2 HK ✓.
+      item({ penugasanId: "pB", indikatorKode: "SBK-5", kegiatanId: "g0", ...setuju("2026-10-08", "2026-10-10") }),
       item({ penugasanId: "pB", indikatorKode: "SBK-5", kegiatanId: "g0", ...setuju("2026-10-08", "2026-10-13") }),
       item({ penugasanId: "pB", indikatorKode: "SBK-5", ...setuju("2026-10-13", "2026-10-15") }),
     ],
@@ -104,7 +104,7 @@ describe("skor indikator", () => {
 describe("K1 Staf Bidang Kerja: Kegiatan SKUO + Surat", () => {
   const h = hitungK1(konteks());
 
-  it("SBK-1: tenggat 1 hari kerja melewati akhir pekan; item terbuka tetap dihitung di target", () => {
+  it("SBK-1: tenggat 1 hari kerja melewati hari Minggu; item terbuka tetap dihitung di target", () => {
     expect(ind(h, "pA", "SBK-1")).toMatchObject({ target: 4, realisasi: 2, volumeKecil: false });
     expect(ind(h, "pA", "SBK-1").skor).toBeCloseTo((0.5 / 0.9) * 100);
   });
@@ -289,7 +289,7 @@ describe("jadwal tugas khusus", () => {
   it("sekali = satu tanggal; harian = tiap hari kerja; pekanan = tiap 7 hari", () => {
     const libur = new Set(["2026-10-22"]);
     expect(tanggalJadwal("sekali", "2026-10-21", "2026-10-30", libur)).toEqual(["2026-10-21"]);
-    expect(tanggalJadwal("harian", "2026-10-21", "2026-10-26", libur)).toEqual(["2026-10-21", "2026-10-23", "2026-10-26"]);
+    expect(tanggalJadwal("harian", "2026-10-21", "2026-10-26", libur)).toEqual(["2026-10-21", "2026-10-23", "2026-10-24", "2026-10-26"]);
     expect(tanggalJadwal("pekanan", "2026-10-07", "2026-10-28", libur)).toEqual(["2026-10-07", "2026-10-14", "2026-10-21", "2026-10-28"]);
   });
 });

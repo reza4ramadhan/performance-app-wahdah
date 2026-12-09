@@ -130,7 +130,7 @@ export async function TugasRutin({
             </span>
             <span className="block truncate text-xs text-white/70">
               {setId
-                ? `Set tugas aktif pekan ini · ${unitNama}`
+                ? `Set tugas aktif bulan ini · ${unitNama}`
                 : `Koordinator mengatur set tugas Anda · ${unitNama}`}
             </span>
           </span>

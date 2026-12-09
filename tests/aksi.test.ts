@@ -7,7 +7,7 @@ import path from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { PeranSistem } from "@/lib/ikp/tipe";
 import type { Sesi } from "@/lib/sesi";
-import { geserHariKerja, hariIni, periodeBerikut, periodeDari, tambahHari } from "@/lib/waktu";
+import { geserHariKerja, hariIni, periodeBerikut, periodeDari, tambahHari, tanggalLokal } from "@/lib/waktu";
 
 process.env.IKP_PGLITE_DIR = mkdtempSync(path.join(tmpdir(), "ikp-uji-"));
 
@@ -750,6 +750,53 @@ describe("Set Tugas & Atur Tugas Staf (rombak v2)", () => {
     const item = await db.select().from(s.setTugasItem).where(and(eq(s.setTugasItem.setTugasId, id.setPagi), eq(s.setTugasItem.judul, "Cek APAR")));
     expect(item).toMatchObject([{ frekuensi: "pekanan", hari: 5, jamTenggat: "11:00" }]);
   });
+
+  it("sebulan sekali dan tanggal tertentu: jadwal hanya di tanggalnya; tanggal dibatasi besok s.d. 12 bulan", async () => {
+    const { simpanItemSet } = await st();
+    koordRutin();
+    const lusa = tambahHari(today, 2);
+    const tgl = Number(besok.slice(8));
+    expect((await simpanItemSet(id.setPagi, null, null, fd({ judul: "Rekap bulanan", frekuensi: "bulanan", jamTenggat: "10:00" }))).ok).toBe(false); // tanggal wajib
+    expect(await simpanItemSet(id.setPagi, null, null, fd({ judul: "Rekap bulanan", frekuensi: "bulanan", tanggalBulan: String(tgl), jamTenggat: "10:00" }))).toMatchObject({ ok: true });
+    expect((await simpanItemSet(id.setPagi, null, null, fd({ judul: "Rapat", frekuensi: "tertentu", tanggal: today, jamTenggat: "09:00" }))).ok).toBe(false); // hanya mulai besok
+    expect((await simpanItemSet(id.setPagi, null, null, fd({ judul: "Rapat", frekuensi: "tertentu", tanggal: tambahHari(today, 400), jamTenggat: "09:00" }))).ok).toBe(false); // > 12 bulan
+    expect(await simpanItemSet(id.setPagi, null, null, fd({ judul: "Rapat", frekuensi: "tertentu", tanggal: `${lusa},${besok}`, jamTenggat: "09:00" }))).toMatchObject({ ok: true });
+    const db = await getDb();
+    const [rapat] = await db.select().from(s.setTugasItem).where(and(eq(s.setTugasItem.setTugasId, id.setPagi), eq(s.setTugasItem.judul, "Rapat")));
+    expect(rapat.tanggalTertentu).toEqual([besok, lusa]);
+    const j = await jadwalSk();
+    const tanggal = (judul: string) => j.filter((x) => x.judul === judul).map((x) => tanggalLokal(x.j.tenggat, "makassar")).sort();
+    expect(tanggal("Rekap bulanan")).toEqual([besok]);
+    expect(tanggal("Rapat")).toEqual([besok, lusa]);
+  });
+
+  it("usulan tanggal tertentu ikut tersalin saat disetujui", async () => {
+    const { ajukanUsulanRutin, putuskanUsulanRutin } = await st();
+    sebagai("sk", [], [{ id: pn.sk, peranKerja: "SK", unitId: id.unitSk, koordinatorId: id.koord }]);
+    const d = tambahHari(today, 5);
+    expect(await ajukanUsulanRutin(null, fd({ penugasanId: pn.sk, judul: "Bersih gudang", setTugasId: id.setPagi, frekuensi: "tertentu", tanggal: d, jamTenggat: "14:00", alasan: "Gudang penuh debu" }))).toMatchObject({ ok: true });
+    const db = await getDb();
+    const [u] = await db.select().from(s.usulanTugas).where(eq(s.usulanTugas.judul, "Bersih gudang"));
+    koordRutin();
+    expect(await putuskanUsulanRutin(u.id, "setuju", { setTugasId: id.setPagi })).toMatchObject({ ok: true });
+    const item = await db.select().from(s.setTugasItem).where(eq(s.setTugasItem.judul, "Bersih gudang"));
+    expect(item).toMatchObject([{ frekuensi: "tertentu", tanggalTertentu: [d] }]);
+  });
+
+  it("bulan depan: susunan mulai tanggal 1 bulan depan; bulan ini tetap", async () => {
+    const { aturSetStaf, simpanSetTugas } = await st();
+    koordRutin();
+    const r = await simpanSetTugas(null, id.unitSk, "Keamanan shift malam");
+    const malam = (r as { id: string }).id;
+    expect(await aturSetStaf(pn.sk, malam, "depan")).toMatchObject({ ok: true });
+    const db = await getDb();
+    const pasang = await db.select().from(s.setTugasStaf).where(eq(s.setTugasStaf.penugasanId, pn.sk));
+    const { setBerlaku } = await import("@/lib/set-tugas");
+    const awalDepan = `${periodeBerikut(periodeDari(today))}-01`;
+    expect(setBerlaku(pasang, awalDepan)).toBe(malam);
+    expect(setBerlaku(pasang, tambahHari(awalDepan, 20))).toBe(malam);
+    expect(setBerlaku(pasang, tambahHari(awalDepan, -1))).toBe(id.setPagi);
+  });
 });
 
 describe("cron pengingat & notifikasi (rombak v2)", () => {
@@ -835,7 +882,7 @@ describe("aktivitas K1", () => {
     const r = await aktivitasK1("2020-03-02", "2020-03-08");
     const x = r.pegawai.filter((p) => p.bidang.some((b) => b.id === bidang.id));
     expect(x.map((p) => p.nama)).toEqual(["Aktif Satu", "Pasif Satu"]);
-    expect(x[0]).toMatchObject({ item: 2, tugas: 1, jurnal: 1, hariAktif: 3, hariKerja: 5, bidang: [{ id: bidang.id, nama: "Bidang Aktivitas" }] });
+    expect(x[0]).toMatchObject({ item: 2, tugas: 1, jurnal: 1, hariAktif: 3, hariKerja: 6, bidang: [{ id: bidang.id, nama: "Bidang Aktivitas" }] });
     expect(x[1]).toMatchObject({ item: 0, tugas: 0, jurnal: 0, hariAktif: 0 });
     expect(r.bidang.find((b) => b.id === bidang.id)).toMatchObject({ pegawai: 2, aktif: 1, item: 2, tugas: 1, jurnal: 1 });
 

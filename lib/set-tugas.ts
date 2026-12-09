@@ -1,29 +1,77 @@
-// Set Tugas (docs/rombak-v2/03 & 05): jadwal tugas rutin harian dari susunan Atur Tugas Staf per pekan.
+// Set Tugas (docs/rombak-v2/03 & 05): jadwal tugas rutin dari susunan Atur Tugas Staf per bulan.
 // Fungsi murni; lib/data/set-tugas.ts memuat data, memanggil ini, lalu menulis tugas_khusus_jadwal.
 
-import { hariDalamPekan, isHariKerja, tambahHari, rentangTanggal, seninPekan } from "./waktu";
+import { hariDalamPekan, isHariKerja, labelTanggal, NAMA_HARI, periodeBerikut, periodeDari, rentangPeriode, tambahHari, rentangTanggal } from "./waktu";
 
-export type ItemRutin = { id: string; frekuensi: "harian" | "pekanan"; hari: number | null; jamTenggat: string; aktif: boolean };
-export type Pemasangan = { setTugasId: string | null; pekanMulai: string; dibuatPada: Date };
+export const FREKUENSI_RUTIN = ["harian", "pekanan", "bulanan", "tertentu"] as const;
+export type FrekuensiRutin = (typeof FREKUENSI_RUTIN)[number];
+
+/** Aturan jadwal satu tugas rutin. */
+export type AturanRutin = { frekuensi: FrekuensiRutin; hari: number | null; tanggalBulan: number | null; tanggalTertentu: readonly string[] | null };
+export type ItemRutin = AturanRutin & { id: string; jamTenggat: string; aktif: boolean };
+export type Pemasangan = { setTugasId: string | null; berlakuMulai: string; dibuatPada: Date };
+
+/** Tanggal tertentu paling jauh 12 bulan dari hari ini. */
+export function batasTanggalTertentu(hariIni: string) {
+  const per = periodeBerikut(periodeDari(hariIni), 12);
+  const akhir = rentangPeriode(per).akhir;
+  const t = `${per}-${hariIni.slice(8)}`;
+  return t > akhir ? akhir : t;
+}
+
+/** Apakah tugas dengan aturan ini jatuh pada `tanggal`. Bulanan & tertentu tetap di tanggalnya walau libur. */
+export function jatuhPada(a: AturanRutin, tanggal: string, libur: ReadonlySet<string>): boolean {
+  switch (a.frekuensi) {
+    case "harian":
+      return isHariKerja(tanggal, libur);
+    case "pekanan":
+      return hariDalamPekan(tanggal) === a.hari;
+    case "bulanan": {
+      if (a.tanggalBulan === null) return false;
+      const akhir = Number(rentangPeriode(periodeDari(tanggal)).akhir.slice(8));
+      return Number(tanggal.slice(8)) === Math.min(a.tanggalBulan, akhir);
+    }
+    case "tertentu":
+      return !!a.tanggalTertentu?.includes(tanggal);
+  }
+}
+
+/** Keterangan jadwal untuk daftar, mis. "Setiap Senin", "Sebulan sekali · tanggal 25", "3 tanggal · berikutnya 15 Jan 2027". */
+export function labelAturan(a: AturanRutin, hariIni?: string): string {
+  switch (a.frekuensi) {
+    case "harian":
+      return "Setiap hari kerja";
+    case "pekanan":
+      return `Setiap ${NAMA_HARI[a.hari ?? 1]}`;
+    case "bulanan":
+      return `Sebulan sekali · tanggal ${a.tanggalBulan ?? "?"}`;
+    case "tertentu": {
+      const semua = [...(a.tanggalTertentu ?? [])].sort();
+      const depan = hariIni ? semua.filter((t) => t > hariIni) : semua;
+      if (!semua.length) return "Tanggal tertentu";
+      if (!depan.length) return `${semua.length} tanggal · semua sudah lewat`;
+      return `${semua.length} tanggal · berikutnya ${labelTanggal(depan[0], true)}`;
+    }
+  }
+}
 export type JadwalRutin = { itemId: string; setTugasId: string; /** hari tugas */ tanggal: string; /** tanggal tenggat (bisa esok hari untuk shift malam) */ tenggat: string; jam: string };
 
 
 /**
- * Set Tugas yang berlaku pada `tanggal`: baris Atur Tugas Staf terbaru dengan pekan mulai ≤ Senin pekan itu
- * (auto carry-over). Dua baris untuk pekan yang sama: yang dibuat terakhir menang.
+ * Set Tugas yang berlaku pada `tanggal`: baris Atur Tugas Staf dengan tanggal mulai terbaru yang ≤ tanggal itu
+ * (auto carry-over). Dua baris dengan tanggal mulai sama: yang dibuat terakhir menang.
  */
 export function setBerlaku(pasang: readonly Pemasangan[], tanggal: string): string | null {
-  const senin = seninPekan(tanggal);
   let pilih: Pemasangan | null = null;
   for (const p of pasang) {
-    if (p.pekanMulai > senin) continue;
-    if (!pilih || p.pekanMulai > pilih.pekanMulai || (p.pekanMulai === pilih.pekanMulai && p.dibuatPada > pilih.dibuatPada)) pilih = p;
+    if (p.berlakuMulai > tanggal) continue;
+    if (!pilih || p.berlakuMulai > pilih.berlakuMulai || (p.berlakuMulai === pilih.berlakuMulai && p.dibuatPada > pilih.dibuatPada)) pilih = p;
   }
   return pilih?.setTugasId ?? null;
 }
 
 /**
- * Jadwal rutin satu staf untuk rentang [dari, sampai]. Harian = setiap hari kerja; pekanan = pada hari yang dipilih.
+ * Jadwal rutin satu staf untuk rentang [dari, sampai] (aturan per frekuensi: `jatuhPada`).
  * `gantiHari` per set (aturan Admin): tugas berjam < jam itu bertenggat pada hari berikutnya (shift malam).
  */
 export function jadwalRutin(p: {
@@ -41,8 +89,7 @@ export function jadwalRutin(p: {
     const batas = p.gantiHari?.get(set) ?? null;
     for (const i of p.item.get(set) ?? []) {
       if (!i.aktif) continue;
-      const jatuh = i.frekuensi === "harian" ? isHariKerja(d, p.libur) : hariDalamPekan(d) === i.hari;
-      if (!jatuh) continue;
+      if (!jatuhPada(i, d, p.libur)) continue;
       hasil.push({ itemId: i.id, setTugasId: set, tanggal: d, tenggat: batas && i.jamTenggat < batas ? tambahHari(d, 1) : d, jam: i.jamTenggat });
     }
   }
@@ -51,3 +98,13 @@ export function jadwalRutin(p: {
 
 /** Ujung jadwal yang disiapkan: Minggu pekan depan (agar pratinjau Besok dan susunan pekan depan sudah terbit). */
 export const ujungJadwal = (hariIni: string) => tambahHari(rentangTanggal("pekan", hariIni).akhir, 7);
+
+/**
+ * Atur Tugas Staf per bulan. Bulan ini: berlaku mulai besok (tugas hari ini yang sudah terbit tidak berubah);
+ * bulan depan: mulai tanggal 1. `akhir` = tanggal terakhir bulan itu.
+ */
+export function rentangPasang(bulan: "ini" | "depan", hariIni: string) {
+  const periode = bulan === "ini" ? periodeDari(hariIni) : periodeBerikut(periodeDari(hariIni));
+  const { awal, akhir } = rentangPeriode(periode);
+  return { periode, mulai: bulan === "ini" ? tambahHari(hariIni, 1) : awal, akhir };
+}

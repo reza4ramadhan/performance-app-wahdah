@@ -36,27 +36,29 @@ describe("zona waktu kantor", () => {
 });
 
 describe("hari kerja", () => {
-  it("Sabtu, Minggu, dan hari libur bukan hari kerja", () => {
-    expect(isHariKerja("2026-10-17", LIBUR)).toBe(false);
+  it("hari kerja Senin–Sabtu: Minggu dan hari libur bukan hari kerja", () => {
+    expect(isHariKerja("2026-10-17", LIBUR)).toBe(true);
     expect(isHariKerja("2026-10-18", LIBUR)).toBe(false);
     expect(isHariKerja("2026-10-20", LIBUR)).toBe(false);
     expect(isHariKerja("2026-10-19", LIBUR)).toBe(true);
   });
 
-  it("hariKerjaAntara: hari sama 0, melewati akhir pekan dan libur", () => {
+  it("hariKerjaAntara: hari sama 0, melewati Minggu dan libur", () => {
     expect(hariKerjaAntara("2026-10-16", "2026-10-16", LIBUR)).toBe(0);
-    expect(hariKerjaAntara("2026-10-16", "2026-10-19", LIBUR)).toBe(1); // Jumat → Senin
+    expect(hariKerjaAntara("2026-10-16", "2026-10-19", LIBUR)).toBe(2); // Jumat → Senin (Sabtu dihitung)
+    expect(hariKerjaAntara("2026-10-17", "2026-10-19", LIBUR)).toBe(1); // Sabtu → Senin
     expect(hariKerjaAntara("2026-10-19", "2026-10-21", LIBUR)).toBe(1); // Selasa libur
     expect(hariKerjaAntara("2026-10-21", "2026-10-19", LIBUR)).toBe(-1);
   });
 
   it("geserHariKerja maju dan mundur", () => {
-    expect(geserHariKerja("2026-10-16", 1, LIBUR)).toBe("2026-10-19");
-    expect(geserHariKerja("2026-10-21", -2, LIBUR)).toBe("2026-10-16");
+    expect(geserHariKerja("2026-10-16", 1, LIBUR)).toBe("2026-10-17");
+    expect(geserHariKerja("2026-10-17", 1, LIBUR)).toBe("2026-10-19");
+    expect(geserHariKerja("2026-10-21", -2, LIBUR)).toBe("2026-10-17");
   });
 
   it("hari kerja dalam periode, opsional dibatasi tanggal", () => {
-    expect(hariKerjaPeriode("2026-10", LIBUR)).toHaveLength(21); // 22 hari kerja − 1 libur
+    expect(hariKerjaPeriode("2026-10", LIBUR)).toHaveLength(26); // 31 hari − 4 Minggu − 1 libur
     expect(hariKerjaPeriode("2026-10", LIBUR, "2026-10-02")).toEqual(["2026-10-01", "2026-10-02"]);
   });
 
@@ -89,16 +91,16 @@ describe("periode", () => {
 
 describe("tenggat item", () => {
   const L = new Set<string>();
-  it("SBK-1 masuk Jumat → tenggat Senin; SBK-2a H-3 hari kerja sebelum kegiatan", () => {
-    expect(tenggatItem({ indikatorKode: "SBK-1", tglMasuk: keUtc("2026-10-16", "makassar", "09:00"), periodeId: "2026-10" }, null, 1, L, "makassar")).toEqual({ tanggal: "2026-10-19" });
+  it("SBK-1 masuk Sabtu → tenggat Senin; SBK-2a H-3 hari kerja sebelum kegiatan", () => {
+    expect(tenggatItem({ indikatorKode: "SBK-1", tglMasuk: keUtc("2026-10-17", "makassar", "09:00"), periodeId: "2026-10" }, null, 1, L, "makassar")).toEqual({ tanggal: "2026-10-19" });
     expect(tenggatItem({ indikatorKode: "SBK-2a", tglMasuk: new Date(), periodeId: "2026-10" }, "2026-10-23", 3, L, "makassar")).toEqual({ tanggal: "2026-10-20" });
   });
   it("label sisa", () => {
     expect(labelSisa("2026-10-21", "2026-10-21", L).teks).toBe("Tenggat hari ini");
     expect(labelSisa("2026-10-22", "2026-10-21", L).teks).toBe("Tenggat besok");
-    expect(labelSisa("2026-10-26", "2026-10-21", L).teks).toBe("3 hari kerja lagi");
+    expect(labelSisa("2026-10-26", "2026-10-21", L).teks).toBe("4 hari kerja lagi");
     expect(labelSisa("2026-10-19", "2026-10-21", L)).toEqual({ teks: "Lewat 2 hari kerja", nada: "flame", pokok: "Lewat 2", rincian: "hari kerja" });
-    expect(labelSisa("2026-10-26", "2026-10-21", L)).toMatchObject({ pokok: "3", rincian: "hari kerja" });
+    expect(labelSisa("2026-10-26", "2026-10-21", L)).toMatchObject({ pokok: "4", rincian: "hari kerja" });
   });
 });
 

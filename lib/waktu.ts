@@ -45,9 +45,9 @@ export const selisihHari = (dari: string, sampai: string) => Math.round((keDateU
 /** 0 = Minggu … 6 = Sabtu */
 export const hariDalamPekan = (tgl: string) => keDateUtc(tgl).getUTCDay();
 
+/** Hari kerja = Senin–Sabtu, kecuali hari libur. */
 export function isHariKerja(tgl: string, libur: ReadonlySet<string>) {
-  const h = hariDalamPekan(tgl);
-  return h !== 0 && h !== 6 && !libur.has(tgl);
+  return hariDalamPekan(tgl) !== 0 && !libur.has(tgl);
 }
 
 /**

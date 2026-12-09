@@ -284,7 +284,8 @@ export const tugasKhusus = pgTable(
     penugasanId: text("penugasan_id").notNull().references(() => penugasan.id, { onDelete: "cascade" }),
     judul: text("judul").notNull(),
     uraian: text("uraian"),
-    frekuensi: text("frekuensi", { enum: ["sekali", "harian", "pekanan"] }).notNull(),
+    /** sekali/harian/pekanan = delegasi; tugas induk rutin dari Set Tugas memakai frekuensi itemnya (juga bulanan/tertentu). */
+    frekuensi: text("frekuensi", { enum: ["sekali", "harian", "pekanan", "bulanan", "tertentu"] }).notNull(),
     tanggalMulai: date("tanggal_mulai").notNull(),
     /** Sama dengan tanggal mulai untuk tugas sekali. */
     tanggalAkhir: date("tanggal_akhir").notNull(),
@@ -332,7 +333,8 @@ export const usulanTugas = pgTable(
     kelompok: text("kelompok").notNull(),
     judul: text("judul").notNull(),
     uraian: text("uraian"),
-    frekuensi: text("frekuensi", { enum: ["sekali", "harian", "pekanan"] }).notNull(),
+    /** sekali/harian/pekanan = usulan delegasi; usulan rutin (ke Set Tugas) juga bisa bulanan/tertentu. */
+    frekuensi: text("frekuensi", { enum: ["sekali", "harian", "pekanan", "bulanan", "tertentu"] }).notNull(),
     tanggalMulai: date("tanggal_mulai").notNull(),
     tanggalAkhir: date("tanggal_akhir").notNull(),
     jamTenggat: text("jam_tenggat").notNull(),
@@ -346,6 +348,10 @@ export const usulanTugas = pgTable(
     setTugasId: text("set_tugas_id"),
     /** Frekuensi pekanan: hari (0 = Minggu … 6 = Sabtu). */
     hari: integer("hari"),
+    /** Usulan rutin bulanan: tanggal 1–31. */
+    tanggalBulan: integer("tanggal_bulan"),
+    /** Usulan rutin tanggal tertentu: daftar tanggal "YYYY-MM-DD". */
+    tanggalTertentu: date("tanggal_tertentu").array(),
     dibuatPada: dibuat(),
   },
   (t) => [index("usulan_tugas_penugasan_idx").on(t.penugasanId, t.status)],
@@ -396,10 +402,18 @@ export const setTugasItem = pgTable(
     setTugasId: text("set_tugas_id").notNull().references(() => setTugas.id, { onDelete: "cascade" }),
     judul: text("judul").notNull(),
     uraian: text("uraian"),
-    /** harian = setiap hari kerja; pekanan = sepekan sekali pada `hari`. */
-    frekuensi: text("frekuensi", { enum: ["harian", "pekanan"] }).notNull(),
+    /**
+     * harian = setiap hari kerja; pekanan = sepekan sekali pada `hari`; bulanan = sebulan sekali pada `tanggal_bulan`
+     * (bulan yang lebih pendek memakai tanggal terakhirnya); tertentu = pada tanggal-tanggal `tanggal_tertentu`.
+     * Bulanan dan tertentu tetap jatuh di tanggalnya walau hari libur.
+     */
+    frekuensi: text("frekuensi", { enum: ["harian", "pekanan", "bulanan", "tertentu"] }).notNull(),
     /** 0 = Minggu … 6 = Sabtu (pekanan). */
     hari: integer("hari"),
+    /** 1–31 (bulanan). */
+    tanggalBulan: integer("tanggal_bulan"),
+    /** "YYYY-MM-DD", paling jauh 12 bulan ke depan saat disimpan (tertentu). */
+    tanggalTertentu: date("tanggal_tertentu").array(),
     /** "HH:MM" zona kantor staf. */
     jamTenggat: text("jam_tenggat").notNull(),
     linkWajib: boolean("link_wajib").notNull().default(false),
@@ -414,8 +428,9 @@ export const setTugasItem = pgTable(
 );
 
 /**
- * Atur Tugas Staf per pekan: baris terbaru per penugasan dengan `pekan_mulai` ≤ Senin pekan itu berlaku, jadi
- * susunan pekan lalu otomatis berlanjut tanpa menyalin data. `set_tugas_id` null = tanpa set.
+ * Atur Tugas Staf per bulan: pada sebuah tanggal berlaku baris dengan `berlaku_mulai` terbaru yang ≤ tanggal itu, jadi
+ * susunan bulan lalu otomatis berlanjut tanpa menyalin data. "Bulan depan" = tanggal 1 bulan depan; "bulan ini" =
+ * besok. Baris lama (sebelum per bulan) berisi Senin pekan. `set_tugas_id` null = tanpa set.
  */
 export const setTugasStaf = pgTable(
   "set_tugas_staf",
@@ -423,12 +438,12 @@ export const setTugasStaf = pgTable(
     id: id(),
     penugasanId: text("penugasan_id").notNull().references(() => penugasan.id, { onDelete: "cascade" }),
     setTugasId: text("set_tugas_id").references(() => setTugas.id, { onDelete: "set null" }),
-    /** Senin (YYYY-MM-DD). */
-    pekanMulai: date("pekan_mulai").notNull(),
+    /** Tanggal mulai berlaku (YYYY-MM-DD). Kolom bernama pekan_mulai dari masa pemasangan per pekan. */
+    berlakuMulai: date("pekan_mulai").notNull(),
     dibuatOleh: text("dibuat_oleh").references(() => pegawai.id),
     dibuatPada: dibuat(),
   },
-  (t) => [index("set_tugas_staf_pn_idx").on(t.penugasanId, t.pekanMulai)],
+  (t) => [index("set_tugas_staf_pn_idx").on(t.penugasanId, t.berlakuMulai)],
 );
 
 /** Izin, sakit, cuti per tanggal (diunggah Admin). Tugas rutin pada tanggal ini keluar dari target SK-TK. */

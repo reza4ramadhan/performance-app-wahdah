@@ -11,7 +11,7 @@ import { pastikanRutin } from "@/lib/data/set-tugas";
 import { daftarTugas, kondisiTugasPenugasan } from "@/lib/data/tugas";
 import { setBerlaku } from "@/lib/set-tugas";
 import { wajibSesi } from "@/lib/sesi";
-import { hariIni, jamLokal, keUtc, labelTanggal, labelTanggalPanjang, tambahHari, seninPekan } from "@/lib/waktu";
+import { hariIni, jamLokal, keUtc, labelTanggal, labelTanggalPanjang, periodeBerikut, periodeDari, tambahHari } from "@/lib/waktu";
 
 export const metadata: Metadata = { title: "Tugas besok" };
 
@@ -37,8 +37,8 @@ async function Isi() {
     pnIds.length ? db.select().from(s.setTugasStaf).where(inArray(s.setTugasStaf.penugasanId, pnIds)) : Promise.resolve([]),
   ]);
   const setBesok = setBerlaku(pasang, besok);
-  const seninDepan = tambahHari(seninPekan(today), 7);
-  const setDepan = setBerlaku(pasang, seninDepan);
+  const bulanDepan = `${periodeBerikut(periodeDari(today))}-01`;
+  const setDepan = setBerlaku(pasang, bulanDepan);
   const ids = [setBesok, setDepan].filter((x): x is string => !!x);
   const nama = new Map((ids.length ? await db.select({ id: s.setTugas.id, nama: s.setTugas.nama }).from(s.setTugas).where(inArray(s.setTugas.id, ids)) : []).map((x) => [x.id, x.nama]));
   const rutin = tugas.filter((t) => t.setTugasItemId);
@@ -84,7 +84,7 @@ async function Isi() {
       )}
       {setDepan && setDepan !== setBesok && (
         <p className="text-[12.5px] text-muted-foreground">
-          Pekan depan ({labelTanggal(seninDepan)}–{labelTanggal(tambahHari(seninDepan, 6))}), set tugas: <strong className="text-heading">{nama.get(setDepan)}</strong>
+          Mulai {labelTanggal(bulanDepan, true)}, set tugas: <strong className="text-heading">{nama.get(setDepan)}</strong>
         </p>
       )}
       <Link href="/tugas/usulan" className="flex min-h-12 items-center justify-center rounded-xl border border-dashed border-muted-foreground/40 text-sm font-semibold text-primary">

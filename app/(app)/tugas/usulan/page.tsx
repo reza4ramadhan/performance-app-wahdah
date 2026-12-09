@@ -60,7 +60,7 @@ async function Isi() {
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
       <Kartu className="lg:sticky lg:top-8 lg:order-2">
         {set.length ? (
-          <FormUsulanRutin penugasanId={pn.id} koordinator={ko[0]?.nama ?? "koordinator"} set={set.map((x) => ({ id: x.id, nama: x.nama, n: item.filter((i) => i.setTugasId === x.id).length, aktif: x.id === aktif }))} />
+          <FormUsulanRutin penugasanId={pn.id} koordinator={ko[0]?.nama ?? "koordinator"} set={set.map((x) => ({ id: x.id, nama: x.nama, n: item.filter((i) => i.setTugasId === x.id).length, aktif: x.id === aktif }))} hariIni={today} />
         ) : (
           <p className="text-sm text-muted-foreground">Unit Anda belum punya set tugas. Koordinator membuatnya lebih dulu.</p>
         )}

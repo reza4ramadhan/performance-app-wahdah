@@ -106,6 +106,13 @@
       "when": 1796787321292,
       "tag": "0014_super_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796804999707,
+      "tag": "0015_set_tugas_bulanan",
+      "breakpoints": true
     }
   ]
 }

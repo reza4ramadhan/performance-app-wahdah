@@ -168,3 +168,13 @@ Migrasi `drizzle/0012_rencana_rpka.sql`: `kegiatan.kode_rencana` (kunci anti-gan
 - **Jadwal** koordinator: bagian "Belum dijadwalkan" — Tetapkan tanggal → langsung Jalan dan checklist terbit ke PJ (plot Manage tim), atau Batalkan dengan alasan. Rencana belum dijadwalkan tidak masuk hitungan konfirmasi bulanan maupun pengingat.
 
 Keputusan pemilik (27 Nov 2026): masukan = PDF SIMAK; kegiatan rutin = satu per bulan; 1 Januari = belum dijadwalkan.
+
+### Set Tugas: frekuensi bulanan & tanggal tertentu, pemasangan per bulan, hari kerja Senin–Sabtu (9 Des 2026)
+
+Migrasi `drizzle/0015_set_tugas_bulanan.sql` (hanya menambah kolom): `tanggal_bulan` dan `tanggal_tertentu` (date[]) di `set_tugas_item` dan `usulan_tugas`. Prototipe: artifact 7w131KKCFVDhNixamZdofR.
+
+- **Frekuensi Set Tugas**: Setiap hari kerja, Sepekan sekali, **Sebulan sekali** (tanggal 1–31; bulan yang lebih pendek memakai tanggal terakhirnya), **Tanggal tertentu** (pilih di kalender, besok sampai 12 bulan ke depan). Bulanan dan tanggal tertentu tetap jatuh di tanggalnya walau hari Minggu/libur. Usulan tugas rutin staf memakai pilihan yang sama. Aturan di [lib/set-tugas.ts](../../lib/set-tugas.ts) (`jatuhPada`, `labelAturan`).
+- **Atur Tugas Staf per bulan** (Bulan ini / Bulan depan). Kolom `set_tugas_staf.pekan_mulai` tetap, dibaca sebagai `berlakuMulai`: bulan ini = besok, bulan depan = tanggal 1. Berlaku baris dengan tanggal mulai terbaru ≤ tanggal itu, jadi baris lama per pekan tetap terbaca. Menyimpan untuk sebuah bulan menghapus rencana yang lebih lambat di bulan yang sama.
+- **Hari kerja = Senin–Sabtu di seluruh aplikasi** (`isHariKerja`): ikut mengubah target & tenggat IKP (SBK, "N hari kerja"), jendela akhir bulan, tugas harian rutin, dan pengingat cron, termasuk periode yang sedang berjalan.
+
+Keputusan pemilik (9 Des 2026): bulanan cukup berdasarkan tanggal; jatuh di hari libur tetap di tanggal itu; tanggal tertentu dibatasi 12 bulan; set tugas dipasang per bulan; usulan staf boleh memakai frekuensi baru; hari kerja Senin–Sabtu.

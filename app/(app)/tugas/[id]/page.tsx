@@ -15,6 +15,7 @@ import { LABEL_STATUS_TUGAS } from "@/lib/ikp/tipe";
 import { wajibSesi } from "@/lib/sesi";
 import { cn } from "@/lib/utils";
 import { hariDalamPekan, hariIni, jamLokal, keUtc, labelTanggal, tambahHari, tanggalLokal, rentangTanggal, NAMA_HARI } from "@/lib/waktu";
+import { labelAturan } from "@/lib/set-tugas";
 
 export const metadata: Metadata = { title: "Detail tugas" };
 
@@ -56,7 +57,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
   ]);
   const buka = t.status === "belum" || t.status === "dikerjakan" || t.status === "ditolak";
   const status = buka ? (t.lewat ? `Terlambat · tenggat ${labelTanggal(tgl)} ${jam}` : `Belum selesai · tenggat ${tgl === today ? "hari ini" : labelTanggal(tgl)} ${jam}`) : LABEL_STATUS_TUGAS[t.status];
-  const jenis = t.setTugasItemId ? `Rutin · ${item?.frekuensi === "pekanan" && item.hari !== null ? `setiap ${NAMA_HARI[item.hari]}` : "setiap hari kerja"}` : "Delegasi · sekali";
+  const jenis = t.setTugasItemId ? `Rutin · ${item ? labelAturan(item, today) : "Setiap hari kerja"}` : "Delegasi · sekali";
 
   return (
     <div className="space-y-4">
