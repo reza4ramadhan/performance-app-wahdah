@@ -8,6 +8,7 @@ import { and, count, eq, gte, inArray, lt, lte } from "drizzle-orm";
 import { periodeKonfirmasi, pesanMenunggu, pesanPengingat, pesanRencana } from "@/lib/notifikasi";
 import { getDb, schema as s } from "@/lib/db";
 import { kondisiPenugasanBerlaku, liburPerKantor, paramIndikator, periodeAtauBaru } from "@/lib/data/ikp";
+import { pemeliharaanAktif } from "@/lib/pemeliharaan";
 import { kirimPush } from "@/lib/push";
 import { hariIni, hariKerjaAntara, isHariKerja, keUtc, periodeBerikut, periodeDari, rentangPeriode, tambahHari, tanggalLokal, type Kantor } from "@/lib/waktu";
 
@@ -22,6 +23,10 @@ export async function POST(req: Request, ctx: RouteContext<"/api/cron/[tugas]">)
   if (!sah(req)) return Response.json({ galat: "Tidak berhak" }, { status: 401 });
   const { tugas } = await ctx.params;
   const url = new URL(req.url);
+  // Saat pemeliharaan, jangan kirim pengingat push yang mengajak membuka aplikasi yang sedang ditutup.
+  if (pemeliharaanAktif() && (tugas.startsWith("pengingat") || tugas === "tenggat")) {
+    return Response.json({ dilewati: true, alasan: "Mode pemeliharaan" });
+  }
   try {
     if (tugas === "pengingat") return Response.json(await pengingatHarian(url.searchParams.get("kantor") === "jakarta" ? "jakarta" : "makassar"));
     // Vercel Schedules (vercel.json) memanggil path tanpa query: kantor ada di nama tugas.
