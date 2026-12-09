@@ -609,6 +609,23 @@ describe("rangkap jabatan", () => {
     sebagai("kepala", ["kepala", "koordinator"]);
     expect(await k4.periksaK4(row.id, true)).toMatchObject({ ok: true });
   });
+
+  it("WaKa/Admin hanya menolak K4 yang ada dan sudah diperiksa atasan", async () => {
+    const db = await getDb();
+    const [row] = await db
+      .insert(s.k4Pengajuan)
+      .values({ periodeId: P, judul: "Inovasi belum diperiksa", tingkatUsulan: "I", linkBukti: "https://drive.google.com/k4b", penugasanId: pn.sbkR, diajukanOleh: id.koord2 })
+      .returning();
+    await db.insert(s.k4Pengusul).values({ k4Id: row.id, pegawaiId: id.koord2 });
+    sebagai("sekr", ["admin"]);
+    expect(await k4.tolakK4Waka("tidak-ada", "alasan")).toMatchObject({ ok: false });
+    expect(await k4.tolakK4Waka(row.id, "terlalu dini")).toMatchObject({ ok: false, pesan: "Pengajuan belum diperiksa atasan." });
+    expect((await db.select().from(s.k4Pengajuan).where(eq(s.k4Pengajuan.id, row.id)))[0].status).toBe("diajukan");
+    sebagai("kepala", ["kepala", "koordinator"]);
+    expect(await k4.periksaK4(row.id, true)).toMatchObject({ ok: true });
+    sebagai("sekr", ["admin"]);
+    expect(await k4.tolakK4Waka(row.id, "belum memenuhi syarat")).toMatchObject({ ok: true });
+  });
 });
 
 describe("koordinator A–M (rombak v2)", () => {

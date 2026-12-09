@@ -8,9 +8,10 @@ import { TombolAksi } from "@/components/app/tombol-aksi";
 import { Avatar, Kartu, Kepala, Kerangka, Lencana, LencanaPredikat, tabel } from "@/components/app/ui";
 import { buttonVariants } from "@/components/ui/button";
 import { ubahStatusPeriode } from "@/app/aksi/periode";
-import { punya } from "@/lib/akses";
+import { bolehKelolaPeriode, punya } from "@/lib/akses";
 import { getDb, schema as s } from "@/lib/db";
 import { hasilPeriode } from "@/lib/data/ikp";
+import { pengunciSementara } from "@/lib/data/kunci";
 import { unitPenugasan } from "@/lib/ikp/hitung";
 import { angka } from "@/lib/format";
 import { LABEL_STATUS_PERIODE, STATUS_PERIODE } from "@/lib/ikp/tipe";
@@ -46,13 +47,14 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
   const idx = STATUS_PERIODE.indexOf(status);
 
   const sekr = punya(sesi, "admin");
-  const kepala = punya(sesi, "kepala");
+  // Aturan yang sama dengan server (ubahStatusPeriode): Kepala, atau Admin selain yang mengunci (saling periksa).
+  const sahkan = status === "sementara" ? bolehKelolaPeriode(sesi, "sahkan", { pengunci: await pengunciSementara(db, periode) }) : null;
   const tombol = [
     status === "berjalan" && sekr && { langkah: "verifikasi", label: "Mulai masa verifikasi", Ikon: Lock },
     status === "verifikasi" && sekr && { langkah: "kalibrasi", label: "Tutup verifikasi → kalibrasi K3", Ikon: Lock },
     status === "kalibrasi" && sekr && { langkah: "sementara", label: "Hitung & kunci IKP sementara", Ikon: Lock },
     status === "sementara" && sekr && { langkah: "buka", label: "Buka kembali (kalibrasi)", Ikon: LockOpen },
-    status === "sementara" && kepala && { langkah: "disahkan", label: "Sahkan IKP akhir", Ikon: ShieldCheck },
+    sahkan?.boleh && { langkah: "disahkan", label: "Sahkan IKP akhir", Ikon: ShieldCheck },
   ].filter((x) => !!x);
 
   return (
@@ -91,6 +93,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
               <t.Ikon className="size-4" /> {t.label}
             </TombolAksi>
           ))}
+          {sekr && sahkan && !sahkan.boleh && <p className="w-full text-xs text-muted-foreground">{sahkan.alasan}</p>}
           <a href={`/api/ekspor/jurnal?periode=${periode}`} className={buttonVariants({ variant: "ghost" })}>
             <Download className="size-4" /> Rekap jurnal
           </a>

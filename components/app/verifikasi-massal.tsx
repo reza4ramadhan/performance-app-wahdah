@@ -16,7 +16,9 @@ export type ItemAntrean = { id: string; judul: string; pemilik: string; kode: st
  */
 export function VerifikasiMassal({ items, sebaris = false, tanpaPemilik = false }: { items: ItemAntrean[]; sebaris?: boolean; tanpaPemilik?: boolean }) {
   const [pilih, setPilih] = useState<Set<string>>(new Set());
-  const semua = pilih.size === items.length && items.length > 0;
+  // Hanya id yang masih ada di daftar: setelah diputus dan halaman disegarkan, item itu keluar dari pilihan.
+  const terpilih = items.filter((i) => pilih.has(i.id)).map((i) => i.id);
+  const semua = terpilih.length === items.length && items.length > 0;
   const ubah = (id: string) =>
     setPilih((p) => {
       const n = new Set(p);
@@ -58,15 +60,15 @@ export function VerifikasiMassal({ items, sebaris = false, tanpaPemilik = false 
           </li>
         ))}
       </ul>
-      {pilih.size > 0 && sebaris && (
+      {terpilih.length > 0 && sebaris && (
         <div className="mt-3 rounded-2xl border border-primary/30 bg-primary/5 p-3">
-          <PutusanItem ids={[...pilih]} />
+          <PutusanItem ids={terpilih} />
         </div>
       )}
-      {pilih.size > 0 && !sebaris && (
+      {terpilih.length > 0 && !sebaris && (
         <div className="fixed inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-30 px-4 lg:bottom-6 lg:left-64">
           <div className="mx-auto max-w-2xl rounded-2xl border border-border bg-card p-3 shadow-xl">
-            <PutusanItem ids={[...pilih]} />
+            <PutusanItem ids={terpilih} />
           </div>
         </div>
       )}

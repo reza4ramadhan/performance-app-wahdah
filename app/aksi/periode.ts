@@ -1,6 +1,6 @@
 "use server";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { bolehKelolaPeriode, bolehProsesIkpPegawai, punya } from "@/lib/akses";
 import { berhasil, gagal, type HasilAksi } from "@/lib/aksi";
@@ -8,7 +8,7 @@ import { catatAudit } from "@/lib/audit";
 import { getDb, schema as s } from "@/lib/db";
 import { periodeAtauBaru } from "@/lib/data/ikp";
 import { sahkanK4Periode } from "@/lib/data/k4";
-import { tulisSnapshot } from "@/lib/data/kunci";
+import { pengunciSementara, tulisSnapshot } from "@/lib/data/kunci";
 import { LABEL_STATUS_PERIODE, type StatusPeriode } from "@/lib/ikp/tipe";
 import { wajibSesi } from "@/lib/sesi";
 
@@ -59,17 +59,6 @@ export async function ubahStatusPeriode(periodeId: string, langkah: keyof typeof
   await catatAudit(db, { aktorId: sesi.pegawaiId, aksi: `status-${l.ke}`, entitas: "periode", entitasId: periodeId, sebelum: { status: p.status }, sesudah: { status: l.ke } });
   refresh();
   return berhasil(`Periode sekarang: ${LABEL_STATUS_PERIODE[l.ke]}.`);
-}
-
-/** Pegawai yang terakhir mengunci IKP sementara periode ini (dari audit log). */
-async function pengunciSementara(db: Awaited<ReturnType<typeof getDb>>, periodeId: string) {
-  const [r] = await db
-    .select({ aktorId: s.auditLog.aktorId })
-    .from(s.auditLog)
-    .where(and(eq(s.auditLog.entitas, "periode"), eq(s.auditLog.entitasId, periodeId), eq(s.auditLog.aksi, "kunci-sementara")))
-    .orderBy(desc(s.auditLog.waktu))
-    .limit(1);
-  return r?.aktorId ?? null;
 }
 
 /** Kalibrasi K3: WaKa/Kepala Kantor mengembalikan penilaian ke penilai dengan catatan. */

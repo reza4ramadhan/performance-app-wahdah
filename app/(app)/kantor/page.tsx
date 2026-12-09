@@ -5,6 +5,7 @@ import { BadgeCheck, CalendarCheck2, ChartColumn, FileSpreadsheet, Lightbulb, Sc
 import { Batang, BarisTautan, JudulBagian, Kartu, Kepala, Kerangka, Lencana, Statistik, tabel } from "@/components/app/ui";
 import { ringkasanKantor } from "@/lib/data/kantor";
 import { angka, persenBulat } from "@/lib/format";
+import { punya } from "@/lib/akses";
 import { wajibPeran } from "@/lib/sesi";
 import { hariKerjaAntara, labelPeriode, labelTanggalPanjang, tanggalLokal } from "@/lib/waktu";
 
@@ -142,7 +143,8 @@ async function Isi() {
 
           <Kartu className="p-2">
             <BarisTautan href="/kantor/rekap" ikon={FileSpreadsheet} nada="brand" judul="Rekap & pengesahan IKP" />
-            <BarisTautan href="/kantor/kalibrasi" ikon={Scale} nada="gold" judul="Kalibrasi K3" />
+            {/* Kalibrasi K3 hanya untuk WaKa/Kepala (halamannya menolak Admin). */}
+            {punya(sesi, "waka", "kepala") && <BarisTautan href="/kantor/kalibrasi" ikon={Scale} nada="gold" judul="Kalibrasi K3" />}
             <BarisTautan href="/kantor/k4" ikon={Lightbulb} nada="ink" judul="Penetapan K4" />
             <BarisTautan href="/verifikasi" ikon={Users} nada="mint" judul="Antrean verifikasi saya" />
           </Kartu>

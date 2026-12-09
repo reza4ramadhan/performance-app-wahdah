@@ -7,6 +7,7 @@ import { setujuiNoHp, tolakNoHp } from "@/app/aksi/daftar-hp";
 import { calonPegawai, daftarPengajuan, sarankanPegawai } from "@/lib/daftar-hp";
 import { getDb } from "@/lib/db";
 import { wajibPeran } from "@/lib/sesi";
+import { labelTanggal, tanggalLokal } from "@/lib/waktu";
 
 export const metadata: Metadata = { title: "Pengajuan No. HP" };
 
@@ -26,7 +27,7 @@ export default function HalamanPengajuanNoHp() {
 }
 
 async function Isi() {
-  await wajibPeran("admin");
+  const sesi = await wajibPeran("admin");
   const db = await getDb();
   const [pengajuan, calon] = await Promise.all([daftarPengajuan(db), calonPegawai(db)]);
   const opsi = calon.map((c) => ({ id: c.id, nama: c.keterangan ? `${c.nama} — ${c.keterangan}` : c.nama }));
@@ -52,7 +53,7 @@ async function Isi() {
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold text-heading">{a.nama}</span>
                 <span className="block truncate text-xs text-muted-foreground">
-                  <span className="font-medium text-heading">{a.noHp}</span> · diajukan {a.diajukan.toLocaleDateString("id-ID", { day: "numeric", month: "short" })}
+                  <span className="font-medium text-heading">{a.noHp}</span> · diajukan {labelTanggal(tanggalLokal(a.diajukan, sesi.kantor))}
                 </span>
               </span>
             </div>

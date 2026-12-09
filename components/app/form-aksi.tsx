@@ -2,7 +2,7 @@
 
 // Form dengan Server Action + useActionState; menampilkan pesan dan galat per field.
 
-import { createContext, use, useActionState, useEffect } from "react";
+import { createContext, use, useActionState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { HasilAksi } from "@/lib/aksi";
@@ -39,13 +39,19 @@ export function FormAksi({
   pesanTetap?: boolean;
 }) {
   const [hasil, jalankan, proses] = useActionState(aksi, null);
+  // Callback dari pemanggil sering dibuat ulang tiap render; simpan di ref agar efek hanya jalan saat hasil baru
+  // (bukan tiap render ulang, yang memunculkan toast ganda dan mengosongkan isian berikutnya).
+  const sesudah = useRef(setelahBerhasil);
+  useEffect(() => {
+    sesudah.current = setelahBerhasil;
+  });
   useEffect(() => {
     if (!hasil) return;
     if (hasil.ok) {
       if (toastBerhasil) toast.success(hasil.pesan);
-      setelahBerhasil?.();
+      sesudah.current?.();
     } else if (!hasil.galat) toast.error(hasil.pesan);
-  }, [hasil, toastBerhasil, setelahBerhasil]);
+  }, [hasil, toastBerhasil]);
 
   return (
     <KonteksGalat value={hasil && !hasil.ok ? (hasil.galat ?? {}) : {}}>

@@ -104,13 +104,16 @@ export async function tolakK4Waka(id: string, catatan: string): Promise<HasilAks
   const sesi = await wajibPeran("waka", "admin");
   if (!catatan.trim()) return gagal("Tulis alasan penolakan.");
   const db = await getDb();
+  // Sama dengan tetapkanK4: WaKa hanya memutus pengajuan yang sudah diperiksa atasan langsung.
+  const [k4] = await db.select().from(s.k4Pengajuan).where(eq(s.k4Pengajuan.id, id));
+  if (!k4 || (k4.status !== "diperiksa" && k4.status !== "ditetapkan")) return gagal("Pengajuan belum diperiksa atasan.");
   const pengusul = await db.select({ id: s.k4Pengusul.pegawaiId }).from(s.k4Pengusul).where(eq(s.k4Pengusul.k4Id, id));
   for (const p of pengusul) {
     const b = bolehProsesIkpPegawai(sesi, p.id);
     if (!b.boleh) return gagal(b.alasan);
   }
   await db.update(s.k4Pengajuan).set({ status: "ditolak", catatan: catatan.trim() }).where(and(eq(s.k4Pengajuan.id, id), ne(s.k4Pengajuan.status, "disahkan")));
-  await catatAudit(db, { aktorId: sesi.pegawaiId, aksi: "tolak", entitas: "k4", entitasId: id, alasan: catatan });
+  await catatAudit(db, { aktorId: sesi.pegawaiId, aksi: "tolak", entitas: "k4", entitasId: id, sebelum: k4, alasan: catatan });
   refresh();
   return berhasil("Pengajuan ditolak.");
 }

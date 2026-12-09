@@ -8,9 +8,11 @@ import { berhasil, gagal, type HasilAksi } from "@/lib/aksi";
 import { getAuth } from "@/lib/auth";
 import { bersihkan, catatGagal, terkunci } from "@/lib/batas-login";
 import { getDb, schema as s } from "@/lib/db";
+import { nomor } from "@/lib/nomor";
 import { bacaSesi } from "@/lib/sesi";
 
-const bersihkanNomor = (x: string) => x.trim().replace(/[\s.-]/g, "").replace(/^\+62/, "0").toLowerCase();
+// Normalisasi sama dengan reset password (lupa-password.ts), sehingga kunci batas login yang dibersihkan reset cocok.
+const bersihkanNomor = (x: string) => nomor(x).toLowerCase();
 
 /** Login dengan NIP atau No. HP + password. */
 export async function masuk(_: HasilAksi | null, fd: FormData): Promise<HasilAksi | null> {

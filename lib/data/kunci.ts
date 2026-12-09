@@ -1,7 +1,7 @@
 // Snapshot IKP saat periode dikunci (sementara) dan disahkan (akhir). Bukan Server Action.
 
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { schema as s, type Db } from "../db";
 import { hitungIkp } from "../ikp/hitung";
 import type { StatusPeriode } from "../ikp/tipe";
@@ -30,4 +30,15 @@ export async function tulisSnapshot(db: Db, periode: string, versi: "sementara" 
       );
   });
   return hasil;
+}
+
+/** Pegawai yang terakhir mengunci IKP sementara periode ini (dari audit log). */
+export async function pengunciSementara(db: Db, periodeId: string) {
+  const [r] = await db
+    .select({ aktorId: s.auditLog.aktorId })
+    .from(s.auditLog)
+    .where(and(eq(s.auditLog.entitas, "periode"), eq(s.auditLog.entitasId, periodeId), eq(s.auditLog.aksi, "kunci-sementara")))
+    .orderBy(desc(s.auditLog.waktu))
+    .limit(1);
+  return r?.aktorId ?? null;
 }
