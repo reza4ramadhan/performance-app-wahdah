@@ -6,9 +6,6 @@ import { labelPeriode, labelTanggal, periodeBerikut, periodeDari } from "./waktu
 
 export type Pesan = { title: string; body: string; url: string; tag: string };
 
-/** Jam pengingat harian (waktu setempat). Jadwal cron di README mengikuti angka ini. */
-export const JAM_PENGINGAT = "15:00";
-
 export type KeadaanHarian = {
   /** Pola kerja staf: administrasi (SBK), rutin (SK), atau bukan staf (koordinator saja). */
   pola: "administrasi" | "rutin" | null;

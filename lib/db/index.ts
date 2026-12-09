@@ -1,5 +1,5 @@
 // Koneksi basis data untuk aplikasi.
-// - Produksi (Cloudways): DATABASE_URL = connection string Neon *pooled*. Driver WebSocket mendukung transaksi.
+// - Produksi (Vercel): DATABASE_URL = connection string Neon *pooled*. Driver WebSocket mendukung transaksi.
 // - Pengembangan lokal tanpa DATABASE_URL: PGlite (PostgreSQL tertanam) di ./data/pglite, migrasi otomatis.
 
 import "server-only";

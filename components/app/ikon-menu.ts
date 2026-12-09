@@ -2,7 +2,6 @@
 
 import {
   Activity,
-  Archive,
   BadgeCheck,
   BookOpen,
   Building2,
@@ -46,7 +45,6 @@ export const IKON_MENU: Record<NamaIkonMenu, LucideIcon> = {
   kegiatan: CalendarDays,
   catatan: MessageSquareText,
   k3: Star,
-  arsip: Archive,
   kantor: Gauge,
   kalibrasi: Scale,
   rekap: FileSpreadsheet,

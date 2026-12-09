@@ -9,35 +9,22 @@ import { PARAMETER } from "@/lib/ikp/tipe";
 import type { Sesi } from "@/lib/sesi";
 import { labelTanggalPanjang } from "@/lib/waktu";
 
-/**
- * Sapaan, tanggal, avatar, dan pesan dari redirect.
- * `ringkas`: tanggal di atas nama, tanpa salam (Beranda KSBK).
- */
-export function SapaanHariIni({ sesi, hariIni, sp, ringkas = false }: { sesi: Sesi; hariIni: string; sp: Record<string, string | string[] | undefined>; ringkas?: boolean }) {
+/** Sapaan, tanggal, avatar, dan pesan dari redirect. */
+export function SapaanHariIni({ sesi, hariIni, sp }: { sesi: Sesi; hariIni: string; sp: Record<string, string | string[] | undefined> }) {
   const namaPanggil = sesi.nama.replace(/^(Ust\.|Ustadz|Ustadzah)\s+/i, "").split(" ")[0];
   return (
     <>
-      <header className={ringkas ? "mb-4 flex items-center justify-between gap-3" : "mb-5 flex items-start justify-between gap-3"}>
+      <header className="mb-5 flex items-start justify-between gap-3">
         <div>
-          {ringkas ? (
-            <>
-              <p className="text-[13px] text-muted-foreground">{labelTanggalPanjang(hariIni).replace(/ \d{4}$/, "")}</p>
-              <h1 className="text-[26px] leading-tight font-extrabold tracking-tight text-heading">{namaPanggil}</h1>
-            </>
-          ) : (
-            <>
-              <p className="text-sm text-muted-foreground">Assalamu&apos;alaikum,</p>
-              <h1 className="text-2xl font-bold tracking-tight text-heading">{namaPanggil}</h1>
-              <p className="mt-0.5 text-xs text-muted-foreground">{labelTanggalPanjang(hariIni)}</p>
-            </>
-          )}
+          <p className="text-sm text-muted-foreground">Assalamu&apos;alaikum,</p>
+          <h1 className="text-2xl font-bold tracking-tight text-heading">{namaPanggil}</h1>
+          <p className="mt-0.5 text-xs text-muted-foreground">{labelTanggalPanjang(hariIni)}</p>
         </div>
         <Link href="/akun" aria-label="Akun">
           <Avatar nama={sesi.nama} ukuran="lg" className="ring-2 ring-card shadow-sm" />
         </Link>
       </header>
 
-      {sp.password === "diganti" && <p className="mb-4 rounded-xl bg-mint-500/12 px-4 py-3 text-sm font-medium text-mint-700 dark:text-mint-100">Password berhasil diganti.</p>}
       {sp.akses === "ditolak" && <p className="mb-4 rounded-xl bg-flame-500/10 px-4 py-3 text-sm font-medium text-flame-700 dark:text-flame-100">Halaman itu tidak tersedia untuk peran Anda.</p>}
     </>
   );

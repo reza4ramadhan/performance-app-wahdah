@@ -6,7 +6,6 @@ import { Scale } from "lucide-react";
 import { ChipFilter } from "@/components/app/filter";
 import { KembalikanK3 } from "@/components/app/kembalikan-k3";
 import { Batang, JudulBagian, Kartu, Kepala, Kerangka, Kosong, Lencana } from "@/components/app/ui";
-import { punya } from "@/lib/akses";
 import { getDb, schema as s } from "@/lib/db";
 import { hitungK3 } from "@/lib/ikp/hitung";
 import { rataRata } from "@/lib/ikp/k1";
@@ -42,7 +41,6 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
     .innerJoin(s.pegawai, eq(s.pegawai.id, s.penilaianK3.pegawaiId))
     .innerJoin(penilai, eq(penilai.id, s.penilaianK3.penilaiId))
     .where(and(eq(s.penilaianK3.periodeId, periode), inArray(s.penilaianK3.status, ["dikirim", "dikembalikan", "draf"])));
-  const bisaKembalikan = punya(sesi, "waka", "kepala");
 
   const dikirim = rows.filter((r) => r.k.status === "dikirim");
   const perPenilai = [...kelompokkan(dikirim, (r) => r.penilai)].map(([nama, xs]) => {
@@ -109,7 +107,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
                         <Lencana nada="gold">{LABEL_NILAI_K3[n]}</Lencana> {r.k.contoh[n] ?? <em className="text-flame-600">tanpa contoh</em>}
                       </p>
                     ))}
-                    {bisaKembalikan && r.pegawaiId !== sesi.pegawaiId && (
+                    {r.pegawaiId !== sesi.pegawaiId && (
                       <div className="mt-2 flex">
                         <KembalikanK3 id={r.k.id} />
                       </div>

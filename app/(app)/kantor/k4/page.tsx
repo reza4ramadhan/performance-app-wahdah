@@ -26,9 +26,8 @@ async function Isi() {
   const sesi = await wajibPeran("waka", "kepala", "admin");
   const db = await getDb();
   const rows = await db
-    .select({ k: s.k4Pengajuan, nama: s.pegawai.nama })
+    .select({ k: s.k4Pengajuan })
     .from(s.k4Pengajuan)
-    .innerJoin(s.pegawai, eq(s.pegawai.id, s.k4Pengajuan.diajukanOleh))
     .where(inArray(s.k4Pengajuan.status, ["diperiksa", "ditetapkan"]))
     .orderBy(desc(s.k4Pengajuan.dibuatPada));
   const ids = rows.map((r) => r.k.id);

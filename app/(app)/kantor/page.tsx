@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { BadgeCheck, CalendarCheck2, ChartColumn, FileSpreadsheet, Lightbulb, Scale, TriangleAlert, Users } from "lucide-react";
 import { Batang, BarisTautan, JudulBagian, Kartu, Kepala, Kerangka, Lencana, Statistik, tabel } from "@/components/app/ui";
@@ -148,11 +147,6 @@ async function Isi() {
             <BarisTautan href="/kantor/k4" ikon={Lightbulb} nada="ink" judul="Penetapan K4" />
             <BarisTautan href="/verifikasi" ikon={Users} nada="mint" judul="Antrean verifikasi saya" />
           </Kartu>
-          <p className="text-center text-xs text-muted-foreground">
-            <Link href="/kantor/rekap" className="text-primary">
-              Unduh rekap Excel
-            </Link>
-          </p>
         </aside>
       </div>
     </>

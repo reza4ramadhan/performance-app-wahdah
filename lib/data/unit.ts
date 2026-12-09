@@ -5,8 +5,6 @@ import "server-only";
 import { schema as s, type Db } from "../db";
 import { bidangDari, wakaDari } from "../unit";
 
-export { bidangDari, wakaDari };
-
 export async function petaBidang(db: Db) {
   return bidangDari(await db.select({ id: s.unit.id, jenis: s.unit.jenis, indukId: s.unit.indukId }).from(s.unit));
 }

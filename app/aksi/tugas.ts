@@ -1,8 +1,8 @@
 "use server";
 
-// Tugas khusus: koordinator penugasan memberi tugas ber-tenggat; staf memperbarui progres;
-// pemberi tugas memverifikasi yang ditandai selesai. Staf Khusus juga bisa mengusulkan tugas; usulan yang
-// disetujui atasannya otomatis menjadi tugas khusus.
+// Tugas khusus: koordinator mendelegasikan tugas ber-tenggat; staf memperbarui progres; pemberi tugas
+// memverifikasi yang ditandai selesai. Usulan tugas lama (tanpa set tugas) masih bisa dibatalkan/diputuskan di sini;
+// usulan baru masuk lewat set tugas (app/aksi/set-tugas.ts).
 
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { refresh } from "next/cache";
@@ -12,8 +12,8 @@ import { catatAudit } from "@/lib/audit";
 import { periodeTerbuka } from "@/lib/data/batas";
 import { kondisiPenugasanBerlaku, liburPerKantor } from "@/lib/data/ikp";
 import { getDb, schema as s, type Db } from "@/lib/db";
-import { FREKUENSI_TUGAS, type FrekuensiTugas } from "@/lib/ikp/tipe";
-import { MAKS_JADWAL, MAKS_SEKALIGUS, pecahDaftarJudul, tanggalJadwal } from "@/lib/ikp/tugas";
+import type { FrekuensiTugas } from "@/lib/ikp/tipe";
+import { MAKS_JADWAL, tanggalJadwal } from "@/lib/ikp/tugas";
 import { koordinatorAtauWakil } from "@/lib/akses";
 import { beritahu } from "@/lib/push";
 import { wajibSesi } from "@/lib/sesi";
@@ -32,39 +32,7 @@ async function statusPeriode(periodeIds: string[]) {
 
 // ── Pemberi tugas ─────────────────────────────────────────────────────────────
 
-const isianTugas = {
-  uraian: z.string().trim().max(1000).optional(),
-  frekuensi: z.enum(FREKUENSI_TUGAS, "Pilih frekuensi."),
-  tanggalMulai: tanggal,
-  tanggalAkhir: z.string().optional(),
-  jamTenggat: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Isi jam tenggat."),
-};
 const judulTugas = z.string().trim().min(3, "Isi judul tugas.").max(200);
-
-/** Tugas berulang wajib punya tanggal berakhir yang tidak mendahului tanggal mulai. */
-const denganRentang = <T extends z.ZodType<{ frekuensi: FrekuensiTugas; tanggalMulai: string; tanggalAkhir?: string }>>(skema: T) =>
-  skema
-    .refine((x) => x.frekuensi === "sekali" || /^\d{4}-\d{2}-\d{2}$/.test(x.tanggalAkhir ?? ""), { path: ["tanggalAkhir"], message: "Isi tanggal berakhir untuk tugas berulang." })
-    .refine((x) => x.frekuensi === "sekali" || x.tanggalAkhir! >= x.tanggalMulai, { path: ["tanggalAkhir"], message: "Tanggal berakhir tidak boleh sebelum tanggal mulai." });
-
-/** Satu per satu (judul + uraian) atau sekaligus banyak (satu baris satu judul, uraian tidak dipakai). */
-const isianJudul = { cara: z.enum(["satu", "banyak"]).default("satu"), judul: z.string().optional(), daftarJudul: z.string().optional() };
-
-const skemaTugas = denganRentang(z.object({ penugasanId: z.string().min(1, "Pilih staf."), ...isianJudul, ...isianTugas }));
-
-/** Judul-judul dari isian satu per satu atau sekaligus banyak, atau galat pada field yang sesuai. */
-function daftarJudulDari(x: { cara: "satu" | "banyak"; judul?: string; daftarJudul?: string }): { judul: string[] } | Extract<HasilAksi, { ok: false }> {
-  const kolom = x.cara === "satu" ? "judul" : "daftarJudul";
-  const salah = (pesan: string) => ({ ok: false as const, pesan: "Periksa isian tugas.", galat: { [kolom]: pesan } });
-  const judul = x.cara === "satu" ? [x.judul?.trim() ?? ""].filter(Boolean) : pecahDaftarJudul(x.daftarJudul ?? "");
-  if (!judul.length) return salah(x.cara === "satu" ? "Isi judul tugas." : "Tulis minimal satu tugas, satu per baris.");
-  if (judul.length > MAKS_SEKALIGUS) return salah(`Maksimal ${MAKS_SEKALIGUS} tugas sekali kirim.`);
-  for (const j of judul) {
-    const cek = judulTugas.safeParse(j);
-    if (!cek.success) return salah(x.cara === "satu" ? cek.error.issues[0].message : `“${j}”: judul harus 3–200 karakter.`);
-  }
-  return { judul };
-}
 
 type RencanaTugas = { judul: string; uraian?: string | null; frekuensi: FrekuensiTugas; tanggalMulai: string; tanggalAkhir?: string; jamTenggat: string; linkWajib?: boolean };
 
@@ -91,35 +59,6 @@ async function simpanTugas(db: Db | Tx, penugasanId: string, kantor: Kantor, x: 
   await db.insert(s.tugasKhususJadwal).values(daftar.map((d) => ({ tugasId: t.id, periodeId: periodeDari(d), tenggat: keUtc(d, kantor, x.jamTenggat) })));
   await catatAudit(db, { aktorId: oleh, aksi: "buat", entitas: "tugas_khusus", entitasId: t.id, sesudah: { ...t, jadwal: daftar.length } });
   return t;
-}
-
-export async function simpanTugasKhusus(_: HasilAksi | null, fd: FormData): Promise<HasilAksi> {
-  const sesi = await wajibSesi();
-  const p = skemaTugas.safeParse(Object.fromEntries(fd));
-  if (!p.success) return gagal("Periksa isian tugas.", galatDari(p.error));
-  const x = p.data;
-
-  const db = await getDb();
-  const [pn] = await db
-    .select({ pn: s.penugasan, kantor: s.pegawai.kantor })
-    .from(s.penugasan)
-    .innerJoin(s.pegawai, eq(s.pegawai.id, s.penugasan.pegawaiId))
-    .where(and(eq(s.penugasan.id, x.penugasanId), kondisiPenugasanBerlaku(periodeDari(hariIni(sesi.kantor)))));
-  if (!pn || !koordinatorAtauWakil(sesi, pn.pn.koordinatorId) || pn.pn.pegawaiId === sesi.pegawaiId || !["SBK", "SK"].includes(pn.pn.peranKerja))
-    return gagal("Periksa staf.", { penugasanId: "Tugas khusus hanya bisa diberikan kepada SBK atau Staf Khusus yang Anda koordinasikan." });
-
-  const j = daftarJudulDari(x);
-  if (!("judul" in j)) return j;
-  const kantor = pn.kantor as Kantor;
-  const r = await rencanaJadwal(db, kantor, x);
-  if (!("daftar" in r)) return r;
-  // Sekaligus banyak: semua tugas tersimpan atau tidak sama sekali.
-  await db.transaction(async (tx) => {
-    for (const judul of j.judul) await simpanTugas(tx, pn.pn.id, kantor, { ...x, judul, uraian: x.cara === "satu" ? x.uraian : null }, r.daftar, sesi.pegawaiId);
-  });
-  refresh();
-  const jadwal = r.daftar.length > 1 ? ` dengan ${r.daftar.length} jadwal${j.judul.length > 1 ? " masing-masing" : ""}` : "";
-  return berhasil(j.judul.length > 1 ? `${j.judul.length} tugas tersimpan${jadwal}.` : `Tugas tersimpan${jadwal}.`);
 }
 
 const skemaDelegasi = z.object({
@@ -269,48 +208,6 @@ export async function perbaruiTugas(jadwalId: string, input: unknown): Promise<H
 }
 
 // ── Usulan tugas (Staf Khusus) ────────────────────────────────────────────────
-
-const skemaUsulan = denganRentang(
-  z.object({ penugasanId: z.string().min(1), ...isianJudul, ...isianTugas }),
-);
-
-/** Staf Khusus mengusulkan satu tugas, atau banyak tugas sekaligus dengan frekuensi dan tenggat yang sama. */
-export async function ajukanUsulanTugas(_: HasilAksi | null, fd: FormData): Promise<HasilAksi> {
-  const sesi = await wajibSesi();
-  const p = skemaUsulan.safeParse(Object.fromEntries(fd));
-  if (!p.success) return gagal("Periksa isian usulan.", galatDari(p.error));
-  const x = p.data;
-  const pn = sesi.penugasan.find((q) => q.id === x.penugasanId && q.peranKerja === "SK");
-  if (!pn) return gagal("Usulan tugas hanya untuk amanah Staf Khusus.");
-  if (!pn.koordinatorId || pn.koordinatorId === sesi.pegawaiId) return gagal("Amanah ini belum punya atasan yang bisa menyetujui usulan. Hubungi Admin.");
-
-  const j = daftarJudulDari(x);
-  if (!("judul" in j)) return { ...j, pesan: "Periksa isian usulan." };
-  const daftarJudul = j.judul;
-
-  const db = await getDb();
-  const r = await rencanaJadwal(db, sesi.kantor, x);
-  if (!("daftar" in r)) return r;
-  const kelompok = crypto.randomUUID();
-  const rows = await db
-    .insert(s.usulanTugas)
-    .values(
-      daftarJudul.map((judul) => ({
-        penugasanId: pn.id,
-        kelompok,
-        judul,
-        uraian: x.cara === "satu" ? x.uraian || null : null,
-        frekuensi: x.frekuensi,
-        tanggalMulai: x.tanggalMulai,
-        tanggalAkhir: x.frekuensi === "sekali" ? x.tanggalMulai : x.tanggalAkhir!,
-        jamTenggat: x.jamTenggat,
-      })),
-    )
-    .returning({ id: s.usulanTugas.id });
-  await catatAudit(db, { aktorId: sesi.pegawaiId, aksi: "ajukan", entitas: "usulan_tugas", entitasId: kelompok, sesudah: { judul: daftarJudul, frekuensi: x.frekuensi, jumlah: rows.length } });
-  refresh();
-  return berhasil(rows.length > 1 ? `${rows.length} usulan tugas terkirim ke atasan.` : "Usulan tugas terkirim ke atasan.");
-}
 
 /** Staf menarik usulan yang belum diputuskan. */
 export async function batalkanUsulan(usulanId: string): Promise<HasilAksi> {

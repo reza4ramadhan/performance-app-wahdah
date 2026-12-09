@@ -4,11 +4,11 @@ import type { Sesi } from "./sesi";
 
 export type NamaIkonMenu =
   | "hari-ini" | "item" | "progres" | "tim" | "akun" | "jurnal" | "belajar" | "tugas" | "usulan" | "k4"
-  | "verifikasi" | "kegiatan" | "catatan" | "k3" | "arsip" | "kantor" | "kalibrasi" | "rekap"
+  | "verifikasi" | "kegiatan" | "catatan" | "k3" | "kantor" | "kalibrasi" | "rekap"
   | "absensi" | "pegawai" | "no-hp" | "unit" | "penugasan" | "indikator" | "libur" | "periode" | "aktivitas";
 
 /** `lencana`: kunci antrean yang angkanya tampil di menu/tab ini bila berbeda dari `href` (mis. Beranda KSBK ← /verifikasi). */
-export type ItemMenu = { href: string; label: string; ikon: NamaIkonMenu; sub?: string; lencana?: string; pendek?: string };
+export type ItemMenu = { href: string; label: string; ikon: NamaIkonMenu; lencana?: string };
 export type GrupMenu = { judul: string; item: ItemMenu[] };
 export type TabBawah = { href: string; label: string; ikon: NamaIkonMenu; lencana?: string };
 
@@ -35,7 +35,7 @@ export const TIM_KOORDINATOR_RUTIN: ItemMenu[] = [
 /** Segmen Tim (tab Tugas) koordinator unit administrasi A–M. */
 export const TIM_KOORDINATOR: ItemMenu[] = [
   { href: "/tim/verifikasi", label: "Verifikasi", ikon: "verifikasi", lencana: "/verifikasi" },
-  { href: "/tim/kegiatan", label: "Jadwal", ikon: "kegiatan", sub: "Konfirmasi rencana" },
+  { href: "/tim/kegiatan", label: "Jadwal", ikon: "kegiatan" },
   { href: "/tim/tugas", label: "Delegasi", ikon: "tugas" },
   { href: "/tim/plot", label: "Manage tim", ikon: "tim" },
 ];
@@ -146,9 +146,9 @@ export function menuUntuk(sesi: Pick<Sesi, "peran" | "amanah" | "tim">) {
   const kelola = grup.length > 1;
   const labelKelola = adaTim || ksbk || pimpin ? "Tim" : "Kelola";
   /**
-   * Navigasi bawah ponsel. KSBK: lima menu utama dalam bilah mengambang, tanpa tombol + Catat dan tanpa tab Akun
-   * (Akun lewat foto profil di Beranda). Lainnya: Tugas untuk Staf Khusus, Item untuk yang lain, + Catat di
-   * tengah, dan tab Tim/Kelola bila punya peran selain pegawai biasa.
+   * Navigasi bawah ponsel. KSBK: menu utama koordinator, tanpa tombol + Catat. Staf (SBK/SK): Tugas · Jurnal ·
+   * Progres · Akun. Lainnya (pimpinan, fungsi): Item, + Catat di tengah, dan tab Tim/Kelola bila punya peran
+   * selain pegawai biasa.
    */
   const tabBawah: TabBawah[] = ksbk
     ? UTAMA_KOORDINATOR
@@ -161,13 +161,13 @@ export function menuUntuk(sesi: Pick<Sesi, "peran" | "amanah" | "tim">) {
         ]
       : [
         { href: "/", label: "Hari Ini", ikon: "hari-ini" },
-        sk ? { href: "/tugas", label: "Tugas", ikon: "tugas" } : { href: "/item", label: "Item", ikon: "item" },
+        { href: "/item", label: "Item", ikon: "item" },
         { href: "/progres", label: "Progres", ikon: "progres" },
         ...(kelola ? [{ href: "/tim", label: labelKelola, ikon: "tim" as const }] : []),
         { href: "/akun", label: "Akun", ikon: "akun" },
       ];
   // Staf: + Catat berupa tombol melayang di tab Tugas (bukan di tengah navigasi).
-  return { grup, kelola, labelKelola, tabBawah, catat: !ksbk && !staf, mengambang: false };
+  return { grup, kelola, labelKelola, tabBawah, catat: !ksbk && !staf };
 }
 
 /** Semua href menu dan tab (termasuk kunci `lencana`): dasar untuk menghitung lencana antrean. */

@@ -96,7 +96,6 @@ export const LABEL_NILAI_K3: Record<NilaiK3, string> = {
 export type SkorK3 = Record<NilaiK3, number>;
 
 export type Predikat = "Sangat Baik" | "Baik" | "Cukup" | "Perlu Perbaikan" | "Kurang";
-export const DAFTAR_PREDIKAT: Predikat[] = ["Sangat Baik", "Baik", "Cukup", "Perlu Perbaikan", "Kurang"];
 
 export function predikatDari(ikpAkhir: number): Predikat {
   if (ikpAkhir >= 90) return "Sangat Baik";

@@ -106,7 +106,8 @@ export function Avatar({ nama, ukuran = "md", className }: { nama: string; ukura
 }
 
 /** Cincin kemajuan seperti "Daily Progress" di referensi. Angka selalu tertulis di tengah. */
-export function Cincin({ nilai, label, ukuran = 88, tebal = 9 }: { nilai: number | null; label?: string; ukuran?: number; tebal?: number }) {
+export function Cincin({ nilai, label, ukuran = 88 }: { nilai: number | null; label?: string; ukuran?: number }) {
+  const tebal = 9;
   const r = (ukuran - tebal) / 2;
   const keliling = 2 * Math.PI * r;
   const pct = nilai === null ? 0 : Math.max(0, Math.min(100, nilai));

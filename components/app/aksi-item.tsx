@@ -106,7 +106,7 @@ function TombolHapusItem({ id }: { id: string }) {
 }
 
 /** Verifikator: setujui atau tolak dengan alasan. */
-export function PutusanItem({ ids, ringkas = false }: { ids: string[]; ringkas?: boolean }) {
+export function PutusanItem({ ids }: { ids: string[] }) {
   const [tolak, setTolak] = useState(false);
   const [alasan, setAlasan] = useState("");
   const [proses, mulai] = useTransition();
@@ -145,10 +145,10 @@ export function PutusanItem({ ids, ringkas = false }: { ids: string[]; ringkas?:
 
   return (
     <div className="flex gap-2">
-      <Button className={ringkas ? "" : "flex-1"} disabled={proses || !ids.length} onClick={() => kirim("setuju")}>
+      <Button className="flex-1" disabled={proses || !ids.length} onClick={() => kirim("setuju")}>
         <Check className="size-4" /> Setujui {ids.length > 1 ? `${ids.length} item` : ""}
       </Button>
-      <Button variant="outline" className={ringkas ? "" : "flex-1"} disabled={proses || !ids.length} onClick={() => setTolak(true)}>
+      <Button variant="outline" className="flex-1" disabled={proses || !ids.length} onClick={() => setTolak(true)}>
         <X className="size-4" /> Tolak
       </Button>
     </div>

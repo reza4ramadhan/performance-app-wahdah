@@ -8,7 +8,7 @@ import { PilihCari } from "@/components/app/pilih-cari";
 import { TombolMasukSebagai } from "@/components/app/masuk-sebagai";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { bukaKunciEdit, buatAkunPegawai, resetPasswordForm, ubahPegawai } from "@/app/aksi/admin";
+import { bukaKunciEdit, buatAkunPegawai, resetPasswordPegawai, ubahPegawai } from "@/app/aksi/admin";
 import { getDb, schema as s } from "@/lib/db";
 import { LABEL_PERAN_KERJA, LABEL_PERAN_SISTEM, OPSI_KANTOR, OPSI_STATUS_KEPEGAWAIAN, PERAN_MANUAL } from "@/lib/ikp/tipe";
 import { wajibPeran } from "@/lib/sesi";
@@ -111,7 +111,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
             <Kartu>
               <h2 className="text-[15px] font-semibold text-heading">Reset password</h2>
               <p className="mt-1 text-sm text-muted-foreground">Membuat password sementara dan mengeluarkan semua sesi. Sampaikan langsung ke pegawai.</p>
-              <FormAksi aksi={resetPasswordForm.bind(null, id)} tombol="Buat password sementara" varian="outline" pesanTetap toastBerhasil={false} konfirmasi={`Reset password ${pg.nama}?`} />
+              <FormAksi aksi={resetPasswordPegawai.bind(null, id)} tombol="Buat password sementara" varian="outline" pesanTetap toastBerhasil={false} konfirmasi={`Reset password ${pg.nama}?`} />
             </Kartu>
           )}
 

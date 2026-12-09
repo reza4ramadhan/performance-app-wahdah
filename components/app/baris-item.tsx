@@ -38,13 +38,13 @@ function KolomTenggat({ sisa, status }: { sisa: SisaTenggat | null; status: Stat
 }
 
 /** Baris item: ikon status, judul, pemilik/kode/kegiatan, alasan tolak, dan kolom tenggat. Item lewat tenggat atau ditolak diberi rona merah. */
-export function KartuItem({ item, pemilik = false, href }: { item: BarisItem; pemilik?: boolean; href?: string }) {
+export function KartuItem({ item, pemilik = false }: { item: BarisItem; pemilik?: boolean }) {
   const { Ikon, warna } = IKON_STATUS[item.status];
   const perhatian = item.lewat || item.status === "ditolak";
   const kegiatan = item.kegiatanNama && !item.judul.includes(item.kegiatanNama) ? item.kegiatanNama : null;
   return (
     <Link
-      href={href ?? `/item/${item.id}`}
+      href={`/item/${item.id}`}
       className={cn(
         "flex items-start gap-3 rounded-2xl border bg-card px-3.5 py-3 outline-none transition active:scale-[0.99] motion-reduce:active:scale-100",
         "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",

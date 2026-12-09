@@ -1,24 +1,20 @@
 "use client";
 
-// Tugas khusus: kartu jadwal, pembaruan status oleh staf, form tugas baru, putusan pemberi tugas,
-// serta usulan tugas dari Staf Khusus.
+// Tugas khusus: kartu jadwal, pembaruan status oleh staf, putusan pemberi tugas, serta kartu usulan tugas.
 
 import { useLayoutEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronRight, ExternalLink, ListChecks, ListPlus, Pencil, Trash2, X } from "lucide-react";
+import { Check, ChevronRight, ExternalLink, Pencil, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ajukanUsulanTugas, batalkanUsulan, perbaruiTugas, putuskanUsulan, simpanTugasKhusus, verifikasiTugas } from "@/app/aksi/tugas";
+import { batalkanUsulan, perbaruiTugas, putuskanUsulan, verifikasiTugas } from "@/app/aksi/tugas";
 import type { HasilAksi } from "@/lib/aksi";
 import type { BarisTugas, BarisUsulan } from "@/lib/data/tugas";
-import { MAKS_SEKALIGUS, pecahDaftarJudul, tanggalJadwal } from "@/lib/ikp/tugas";
-import { FREKUENSI_TUGAS, LABEL_FREKUENSI_TUGAS, LABEL_STATUS_TUGAS, type FrekuensiTugas, type StatusTugas } from "@/lib/ikp/tipe";
-import { cn } from "@/lib/utils";
-import { isHariKerja, jamLokal, labelTanggal, labelTanggalPanjang, LABEL_ZONA, tambahHari, tanggalLokal } from "@/lib/waktu";
-import { FormAksi, Galat } from "./form-aksi";
-import { Chip, Kolom, kelasTeks } from "./kolom";
+import { LABEL_FREKUENSI_TUGAS, LABEL_STATUS_TUGAS, type StatusTugas } from "@/lib/ikp/tipe";
+import { jamLokal, labelTanggal, LABEL_ZONA, tanggalLokal } from "@/lib/waktu";
+import { Kolom, kelasTeks } from "./kolom";
 import { TombolAksi } from "./tombol-aksi";
 import { Batang, Lencana, type Nada } from "./ui";
 import { PilihCari } from "./pilih-cari";
@@ -28,7 +24,7 @@ const NADA_STATUS: Record<StatusTugas, Nada> = { belum: "netral", dikerjakan: "b
 const labelTenggat = (t: BarisTugas) => `${labelTanggal(tanggalLokal(t.tenggat, t.kantor))}, ${jamLokal(t.tenggat, t.kantor)} ${LABEL_ZONA[t.kantor]}`;
 
 /** Satu jadwal tugas khusus. Staf bisa memperbarui; pemberi tugas bisa memverifikasi. */
-export function KartuTugas({ tugas: t, sebagai, tampilStaf = false }: { tugas: BarisTugas; sebagai: "staf" | "pemberi"; tampilStaf?: boolean }) {
+export function KartuTugas({ tugas: t, sebagai }: { tugas: BarisTugas; sebagai: "staf" | "pemberi" }) {
   const [buka, setBuka] = useState(false);
   // Halaman disimpan <Activity> saat pindah menu; tutup form agar tidak terbuka sendiri ketika kembali.
   useLayoutEffect(() => () => setBuka(false), []);
@@ -42,7 +38,7 @@ export function KartuTugas({ tugas: t, sebagai, tampilStaf = false }: { tugas: B
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-semibold text-heading">{t.judul}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {tampilStaf ? `${t.stafNama} · ` : sebagai === "staf" ? `dari ${t.pemberiNama} · ` : ""}
+            {sebagai === "staf" ? `dari ${t.pemberiNama} · ` : ""}
             {LABEL_FREKUENSI_TUGAS[t.frekuensi]} · tenggat {labelTenggat(t)}
           </p>
         </div>
@@ -204,245 +200,7 @@ export function PutusanTugas({
   );
 }
 
-/** Form tugas baru untuk koordinator: satu per satu atau sekaligus banyak untuk satu staf. Tugas berulang butuh tanggal berakhir. */
-export function FormTugasBaru({ staf, hariIni }: { staf: { id: string; label: string }[]; hariIni: string }) {
-  const [cara, setCara] = useState<CaraIsi>("satu");
-  const [frekuensi, setFrekuensi] = useState<FrekuensiTugas>("sekali");
-  const [daftar, setDaftar] = useState("");
-  const [putaran, setPutaran] = useState(0);
-  const n = pecahDaftarJudul(daftar).length;
-  return (
-    <div className="mt-3 space-y-4">
-      <PilihCara cara={cara} setCara={setCara} />
-      <FormAksi
-        key={`${cara}-${putaran}`}
-        aksi={simpanTugasKhusus}
-        tombol={cara === "banyak" && n > 1 ? `Berikan ${n} tugas` : "Berikan tugas"}
-        tombolPenuh
-        className="space-y-3"
-        setelahBerhasil={() => {
-          setDaftar("");
-          setPutaran((x) => x + 1);
-        }}
-      >
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-heading">Staf</span>
-          <PilihCari
-            name="penugasanId"
-            opsi={staf.map((p) => ({ id: p.id, nama: p.label }))}
-            nilaiAwal={staf.length === 1 ? staf[0].id : ""}
-            kosong={null}
-            placeholder="Pilih staf…"
-            required
-          />
-          <Galat nama="penugasanId" />
-        </label>
-        <IsianJudul
-          cara={cara}
-          daftar={daftar}
-          setDaftar={setDaftar}
-          kata="diberikan"
-          contohJudul="mis. Menyiapkan bahan rapat pimpinan"
-          contohUraian="Arahan singkat, hasil yang diharapkan"
-          contohDaftar={"Satu baris satu tugas, mis.\nMenyiapkan bahan rapat pimpinan\nMerekap undangan kegiatan\nMengarsipkan notulensi rapat"}
-        />
-        <IsianJadwal frekuensi={frekuensi} setFrekuensi={setFrekuensi} hariIni={hariIni} />
-      </FormAksi>
-    </div>
-  );
-}
-
-type CaraIsi = "satu" | "banyak";
-
-/** Pilihan cara mengisi: satu per satu atau sekaligus banyak. */
-function PilihCara({ cara, setCara }: { cara: CaraIsi; setCara: (c: CaraIsi) => void }) {
-  return (
-    <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="radiogroup" aria-label="Cara mengisi">
-      {(
-        [
-          ["satu", "Satu per satu", ListPlus],
-          ["banyak", "Sekaligus banyak", ListChecks],
-        ] as const
-      ).map(([c, label, Ikon]) => (
-        <button
-          key={c}
-          type="button"
-          role="radio"
-          aria-checked={cara === c}
-          onClick={() => setCara(c)}
-          className={cn(
-            "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition",
-            cara === c ? "bg-card text-heading shadow-sm" : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          <Ikon className="size-4" /> {label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** Judul + uraian (satu per satu) atau daftar judul dengan pratinjau (sekaligus banyak). */
-function IsianJudul({
-  cara,
-  daftar,
-  setDaftar,
-  kata,
-  contohJudul,
-  contohUraian,
-  contohDaftar,
-}: {
-  cara: CaraIsi;
-  daftar: string;
-  setDaftar: (v: string) => void;
-  /** "diberikan" / "diajukan" pada pratinjau. */
-  kata: string;
-  contohJudul: string;
-  contohUraian: string;
-  contohDaftar: string;
-}) {
-  const judul = pecahDaftarJudul(daftar);
-  if (cara === "satu")
-    return (
-      <>
-        <input type="hidden" name="cara" value="satu" />
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-heading">Judul tugas</span>
-          <Input name="judul" required placeholder={contohJudul} />
-          <Galat nama="judul" />
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-heading">Uraian (opsional)</span>
-          <textarea name="uraian" rows={2} className={kelasTeks} placeholder={contohUraian} />
-        </label>
-      </>
-    );
-  return (
-    <>
-      <input type="hidden" name="cara" value="banyak" />
-      <label className="block">
-        <span className="mb-1.5 block text-sm font-medium text-heading">Daftar tugas</span>
-        <textarea name="daftarJudul" rows={6} value={daftar} onChange={(e) => setDaftar(e.target.value)} className={kelasTeks} placeholder={contohDaftar} />
-        <Galat nama="daftarJudul" />
-        <span className="mt-1 block text-xs text-muted-foreground">
-          Bisa ditempel dari catatan; nomor dan tanda butir di awal baris dibuang otomatis. Maks. {MAKS_SEKALIGUS} tugas. Frekuensi dan tenggat di bawah berlaku untuk semua.
-        </span>
-      </label>
-      {judul.length > 0 && (
-        <div className="rounded-xl border border-border/70 bg-muted/40 p-3">
-          <p className={cn("text-xs font-semibold", judul.length > MAKS_SEKALIGUS ? "text-destructive" : "text-muted-foreground")}>
-            {judul.length} tugas akan {kata}
-            {judul.length > MAKS_SEKALIGUS ? ` (maks. ${MAKS_SEKALIGUS})` : ""}
-          </p>
-          <ol className="mt-1.5 max-h-48 list-decimal space-y-0.5 overflow-y-auto pl-5 text-sm text-heading">
-            {judul.map((j) => (
-              <li key={j}>{j}</li>
-            ))}
-          </ol>
-        </div>
-      )}
-    </>
-  );
-}
-
-/** Frekuensi, tanggal, dan jam tenggat; dipakai form tugas baru dan form usulan. Pratinjau jadwal mencegah salah bulan. */
-function IsianJadwal({ frekuensi, setFrekuensi, hariIni }: { frekuensi: FrekuensiTugas; setFrekuensi: (f: FrekuensiTugas) => void; hariIni: string }) {
-  const [mulai, setMulai] = useState(hariIni);
-  const [akhir, setAkhir] = useState("");
-  // Hari libur hanya diketahui server; pratinjau harian sudah melewati Sabtu–Minggu.
-  const jadwal = mulai && (frekuensi === "sekali" || (akhir && akhir >= mulai)) ? tanggalJadwal(frekuensi, mulai, frekuensi === "sekali" ? mulai : akhir, new Set()) : [];
-  const jauh = mulai > tambahHari(hariIni, 31);
-  const akhirPekan = frekuensi !== "harian" && jadwal.length > 0 && !isHariKerja(jadwal[0], new Set());
-  return (
-    <>
-      <div>
-        <span className="mb-1.5 block text-sm font-medium text-heading">Frekuensi</span>
-        <input type="hidden" name="frekuensi" value={frekuensi} />
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Frekuensi">
-          {FREKUENSI_TUGAS.map((f) => (
-            <Chip key={f} aktif={frekuensi === f} onClick={() => setFrekuensi(f)} role="radio" aria-checked={frekuensi === f}>
-              {LABEL_FREKUENSI_TUGAS[f]}
-            </Chip>
-          ))}
-        </div>
-      </div>
-      <div className={cn("grid gap-3", frekuensi === "sekali" ? "grid-cols-2" : "grid-cols-3")}>
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-heading">{frekuensi === "sekali" ? "Tenggat" : "Mulai"}</span>
-          <Input name="tanggalMulai" type="date" required min={hariIni} value={mulai} onChange={(e) => setMulai(e.target.value)} />
-          <Galat nama="tanggalMulai" />
-        </label>
-        {frekuensi !== "sekali" && (
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-heading">Sampai</span>
-            <Input name="tanggalAkhir" type="date" required min={mulai || hariIni} value={akhir} onChange={(e) => setAkhir(e.target.value)} />
-            <Galat nama="tanggalAkhir" />
-          </label>
-        )}
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-heading">Jam</span>
-          <Input name="jamTenggat" type="time" required defaultValue="16:00" />
-          <Galat nama="jamTenggat" />
-        </label>
-      </div>
-      {frekuensi !== "sekali" && (
-        <p className="text-xs text-muted-foreground">
-          {frekuensi === "harian" ? "Satu jadwal tiap hari kerja dalam rentang ini." : "Satu jadwal tiap 7 hari sejak tanggal mulai."} Tiap jadwal dinilai dan diverifikasi sendiri.
-        </p>
-      )}
-      {jadwal.length > 0 && (
-        <p role="status" className={cn("rounded-xl px-3.5 py-2.5 text-xs", jauh || akhirPekan ? "bg-gold-400/20 text-gold-700 dark:text-gold-100" : "bg-muted text-muted-foreground")}>
-          <span className="font-semibold">
-            {jadwal.length} jadwal{frekuensi === "harian" && jadwal.length > 1 ? " (dikurangi hari libur)" : ""}
-          </span>
-          {" · "}
-          {jadwal.length === 1 ? labelTanggalPanjang(jadwal[0]) : `${labelTanggalPanjang(jadwal[0])} s.d. ${labelTanggalPanjang(jadwal.at(-1)!)}`}
-          {jauh && <span className="mt-1 block font-medium">Tanggal mulai lebih dari sebulan lagi. Pastikan bulannya benar.</span>}
-          {akhirPekan && <span className="mt-1 block font-medium">Jadwal pertama jatuh pada akhir pekan.</span>}
-        </p>
-      )}
-    </>
-  );
-}
-
 // ── Usulan tugas (Staf Khusus) ────────────────────────────────────────────────
-
-/** Staf Khusus mengusulkan tugas: satu per satu (dengan uraian) atau sekaligus banyak (satu baris satu tugas). */
-export function FormUsulanTugas({ penugasanId, hariIni }: { penugasanId: string; hariIni: string }) {
-  const [cara, setCara] = useState<CaraIsi>("satu");
-  const [frekuensi, setFrekuensi] = useState<FrekuensiTugas>("sekali");
-  const [daftar, setDaftar] = useState("");
-  const [putaran, setPutaran] = useState(0);
-  const n = pecahDaftarJudul(daftar).length;
-  return (
-    <div className="space-y-4">
-      <PilihCara cara={cara} setCara={setCara} />
-      <FormAksi
-        key={`${cara}-${putaran}`}
-        aksi={ajukanUsulanTugas}
-        tombol={cara === "banyak" && n > 1 ? `Ajukan ${n} tugas` : "Ajukan ke atasan"}
-        tombolPenuh
-        className="space-y-3"
-        setelahBerhasil={() => {
-          setDaftar("");
-          setPutaran((x) => x + 1);
-        }}
-      >
-        <input type="hidden" name="penugasanId" value={penugasanId} />
-        <IsianJudul
-          cara={cara}
-          daftar={daftar}
-          setDaftar={setDaftar}
-          kata="diajukan"
-          contohJudul="mis. Patroli keamanan gedung"
-          contohUraian="Apa yang dikerjakan dan hasil yang diharapkan"
-          contohDaftar={"Satu baris satu tugas, mis.\nPatroli keamanan gedung\nCek CCTV dan rekaman\nLaporan serah terima piket"}
-        />
-        <IsianJadwal frekuensi={frekuensi} setFrekuensi={setFrekuensi} hariIni={hariIni} />
-      </FormAksi>
-    </div>
-  );
-}
 
 const NADA_USULAN: Record<BarisUsulan["status"], Nada> = { diajukan: "gold", disetujui: "mint", ditolak: "flame" };
 const LABEL_USULAN: Record<BarisUsulan["status"], string> = { diajukan: "Menunggu persetujuan", disetujui: "Disetujui", ditolak: "Ditolak" };

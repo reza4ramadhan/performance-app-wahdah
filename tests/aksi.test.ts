@@ -353,22 +353,18 @@ describe("kegiatan SKUO & item otomatis", () => {
 
 describe("tugas khusus", () => {
   const pnStafTugas = () => ({ id: pn.staf, peranKerja: "SBK" as const, unitId: id.unit, koordinatorId: id.koord });
-  const isi = (o: Record<string, string> = {}) => ({ penugasanId: pn.staf, judul: "Menyiapkan bahan rapat", frekuensi: "sekali", tanggalMulai: today, jamTenggat: "23:59", ...o });
 
-  it("hanya koordinator penugasan yang bisa memberi tugas; tugas berulang membuat satu jadwal per hari kerja", async () => {
-    sebagai("koord2", ["koordinator"]);
-    expect(await tugas.simpanTugasKhusus(null, fd(isi()))).toMatchObject({ ok: false, galat: { penugasanId: expect.any(String) } });
-    sebagai("koord", ["koordinator"]);
-    expect(await tugas.simpanTugasKhusus(null, fd(isi({ frekuensi: "harian" })))).toMatchObject({ ok: false, galat: { tanggalAkhir: expect.any(String) } });
-    expect(await tugas.simpanTugasKhusus(null, fd(isi({ tanggalMulai: tambahHari(today, -1) })))).toMatchObject({ ok: false, galat: { tanggalMulai: expect.any(String) } });
-    expect(await tugas.simpanTugasKhusus(null, fd(isi()))).toMatchObject({ ok: true });
-    const akhir = tambahHari(today, 9);
-    expect(await tugas.simpanTugasKhusus(null, fd(isi({ judul: "Patroli arsip", frekuensi: "harian", tanggalAkhir: akhir })))).toMatchObject({ ok: true });
-
+  // Tugas lama (sebelum delegasi rombak v2) dari koordinator; jadwalnya dibuat seperti simpanTugas.
+  beforeAll(async () => {
     const db = await getDb();
-    const [harian] = await db.select().from(s.tugasKhusus).where(eq(s.tugasKhusus.judul, "Patroli arsip"));
-    const jadwal = await db.select().from(s.tugasKhususJadwal).where(eq(s.tugasKhususJadwal.tugasId, harian.id));
-    expect(jadwal).toHaveLength(tanggalJadwal("harian", today, akhir, new Set()).length);
+    const { keUtc } = await import("@/lib/waktu");
+    const buat = async (judul: string, frekuensi: "sekali" | "harian", tanggalAkhir: string) => {
+      const [t] = await db.insert(s.tugasKhusus).values({ penugasanId: pn.staf, judul, frekuensi, tanggalMulai: today, tanggalAkhir, jamTenggat: "23:59", dibuatOleh: id.koord }).returning();
+      const daftar = tanggalJadwal(frekuensi, today, tanggalAkhir, new Set());
+      await db.insert(s.tugasKhususJadwal).values(daftar.map((d) => ({ tugasId: t.id, periodeId: periodeDari(d), tenggat: keUtc(d, "makassar", "23:59") })));
+    };
+    await buat("Menyiapkan bahan rapat", "sekali", today);
+    await buat("Patroli arsip", "harian", tambahHari(today, 9));
   });
 
   it("staf: sementara dikerjakan wajib persentase; selesai diajukan ke pemberi tugas", async () => {
@@ -407,35 +403,12 @@ describe("tugas khusus", () => {
     expect(await tugas.hapusTugasKhusus(sekali.id)).toMatchObject({ ok: true });
     expect(await db.select().from(s.tugasKhususJadwal).where(and(eq(s.tugasKhususJadwal.tugasId, sekali.id), eq(s.tugasKhususJadwal.status, "disetujui")))).toHaveLength(1);
   });
-
-  it("koordinator bisa memberi banyak tugas sekaligus; satu baris salah membatalkan semuanya", async () => {
-    const db = await getDb();
-    const milikStaf2 = async () => db.select().from(s.tugasKhusus).where(eq(s.tugasKhusus.penugasanId, pn.staf2));
-    const akhir = tambahHari(today, 9);
-    const banyak = (daftarJudul: string) => isi({ penugasanId: pn.staf2, cara: "banyak", judul: "", daftarJudul, frekuensi: "harian", tanggalAkhir: akhir });
-
-    sebagai("koord2", ["koordinator"]);
-    expect((await tugas.simpanTugasKhusus(null, fd(banyak("Rekap undangan\nArsip notulensi")))).ok).toBe(false);
-    sebagai("koord", ["koordinator"]);
-    expect(await tugas.simpanTugasKhusus(null, fd(banyak("Rekap undangan\nab")))).toMatchObject({ ok: false, galat: { daftarJudul: expect.stringContaining("ab") } });
-    expect(await tugas.simpanTugasKhusus(null, fd(banyak(Array.from({ length: 31 }, (_, i) => `Tugas ke-${i + 1}`).join("\n"))))).toMatchObject({ ok: false, galat: { daftarJudul: expect.any(String) } });
-    expect(await milikStaf2()).toHaveLength(0);
-
-    const n = tanggalJadwal("harian", today, akhir, new Set()).length;
-    expect(await tugas.simpanTugasKhusus(null, fd(banyak("1. Rekap undangan\n2. Arsip notulensi\n- Rekap undangan\n3. Cek inventaris")))).toMatchObject({
-      ok: true,
-      pesan: `3 tugas tersimpan dengan ${n} jadwal masing-masing.`,
-    });
-    const tk = await milikStaf2();
-    expect(tk.map((t) => t.judul).sort()).toEqual(["Arsip notulensi", "Cek inventaris", "Rekap undangan"]);
-    expect(tk.every((t) => t.dibuatOleh === id.koord && t.frekuensi === "harian" && t.uraian === null)).toBe(true);
-    expect(await db.select().from(s.tugasKhususJadwal).where(inArray(s.tugasKhususJadwal.tugasId, tk.map((t) => t.id)))).toHaveLength(3 * n);
-  });
 });
 
 describe("usulan tugas Staf Khusus", () => {
   const pnSk = () => ({ id: pn.sk, peranKerja: "SK" as const, unitId: id.unitSk, koordinatorId: id.koord });
-  const isi = (o: Record<string, string> = {}) => ({ penugasanId: pn.sk, cara: "satu", judul: "Patroli keamanan gedung", frekuensi: "sekali", tanggalMulai: today, jamTenggat: "23:59", ...o });
+  type Usulan = typeof s.usulanTugas.$inferInsert;
+  const usulan = (o: Partial<Usulan> & { judul: string }): Usulan => ({ penugasanId: pn.sk, kelompok: crypto.randomUUID(), frekuensi: "sekali", tanggalMulai: today, tanggalAkhir: o.tanggalMulai ?? today, jamTenggat: "23:59", ...o });
   const usulanSk = async () => (await getDb()).select().from(s.usulanTugas).where(eq(s.usulanTugas.penugasanId, pn.sk));
 
   beforeAll(async () => {
@@ -446,27 +419,12 @@ describe("usulan tugas Staf Khusus", () => {
     id.sk = p.id;
     id.unitSk = u.id;
     pn.sk = x.id;
-  });
-
-  it("hanya amanah Staf Khusus yang bisa mengusulkan; satu per satu atau sekaligus banyak", async () => {
-    sebagai("staf", [], [{ id: pn.staf, peranKerja: "SBK", unitId: id.unit, koordinatorId: id.koord }]);
-    expect((await tugas.ajukanUsulanTugas(null, fd(isi({ penugasanId: pn.staf })))).ok).toBe(false);
-
-    sebagai("sk", [], [pnSk()]);
-    expect(await tugas.ajukanUsulanTugas(null, fd(isi({ tanggalMulai: tambahHari(today, -1) })))).toMatchObject({ ok: false, galat: { tanggalMulai: expect.any(String) } });
-    expect(await tugas.ajukanUsulanTugas(null, fd(isi({ cara: "banyak", judul: "", daftarJudul: " \n " })))).toMatchObject({ ok: false, galat: { daftarJudul: expect.any(String) } });
-    expect(await tugas.ajukanUsulanTugas(null, fd(isi({ cara: "banyak", daftarJudul: "Patroli\nab" })))).toMatchObject({ ok: false, galat: { daftarJudul: expect.stringContaining("ab") } });
-    expect(await tugas.ajukanUsulanTugas(null, fd(isi({ uraian: "Keliling gedung pagi dan sore" })))).toMatchObject({ ok: true });
-
+    // Usulan lama (tanpa set tugas): satu tugas sekali + dua tugas harian yang dikirim sekaligus.
     const akhir = tambahHari(today, 9);
-    const banyak = isi({ cara: "banyak", judul: "", daftarJudul: "1. Cek CCTV\n2. Laporan piket\n- Cek CCTV", frekuensi: "harian", tanggalAkhir: akhir });
-    expect(await tugas.ajukanUsulanTugas(null, fd(banyak))).toMatchObject({ ok: true, pesan: "2 usulan tugas terkirim ke atasan." });
-
-    const rows = await usulanSk();
-    expect(rows.map((u) => u.judul).sort()).toEqual(["Cek CCTV", "Laporan piket", "Patroli keamanan gedung"]);
-    const kiriman = rows.filter((u) => u.frekuensi === "harian");
-    expect(new Set(kiriman.map((u) => u.kelompok)).size).toBe(1);
-    expect(kiriman[0]).toMatchObject({ status: "diajukan", tanggalAkhir: akhir, uraian: null });
+    await db.insert(s.usulanTugas).values([
+      usulan({ judul: "Patroli keamanan gedung", uraian: "Keliling gedung pagi dan sore" }),
+      ...["Cek CCTV", "Laporan piket"].map((judul) => usulan({ judul, frekuensi: "harian", tanggalAkhir: akhir, kelompok: "kelompok-harian" })),
+    ]);
   });
 
   it("hanya atasan yang memutuskan; usulan disetujui otomatis masuk daftar tugas dengan atasan sebagai pemberi tugas", async () => {
@@ -513,8 +471,7 @@ describe("usulan tugas Staf Khusus", () => {
 
     // Usulan yang disetujui untuk bulan-bulan berikutnya tetap tampil di daftar tugas staf.
     const jauh = tambahHari(today, 60);
-    sebagai("sk", [], [pnSk()]);
-    expect(await tugas.ajukanUsulanTugas(null, fd(isi({ judul: "Rekap absensi dosen", frekuensi: "pekanan", tanggalMulai: jauh, tanggalAkhir: tambahHari(jauh, 14) })))).toMatchObject({ ok: true });
+    await db.insert(s.usulanTugas).values(usulan({ judul: "Rekap absensi dosen", frekuensi: "pekanan", tanggalMulai: jauh, tanggalAkhir: tambahHari(jauh, 14) }));
     const [rekap] = (await usulanSk()).filter((u) => u.judul === "Rekap absensi dosen");
     sebagai("koord", ["koordinator"]);
     expect(await tugas.putuskanUsulan([rekap.id], "setuju")).toMatchObject({ ok: true });
@@ -524,8 +481,8 @@ describe("usulan tugas Staf Khusus", () => {
   });
 
   it("staf hanya bisa membatalkan usulan yang belum diputuskan", async () => {
+    await (await getDb()).insert(s.usulanTugas).values(usulan({ judul: "Usulan yang dibatalkan" }));
     sebagai("sk", [], [pnSk()]);
-    expect(await tugas.ajukanUsulanTugas(null, fd(isi({ judul: "Usulan yang dibatalkan" })))).toMatchObject({ ok: true });
     const rows = await usulanSk();
     const baru = rows.find((u) => u.judul === "Usulan yang dibatalkan")!;
     const diputus = rows.find((u) => u.status === "ditolak")!;

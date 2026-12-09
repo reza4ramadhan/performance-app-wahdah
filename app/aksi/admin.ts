@@ -393,8 +393,3 @@ export async function buatPeriode(id: string): Promise<HasilAksi> {
   refresh();
   return berhasil("Periode dibuat.");
 }
-
-/** Versi form untuk FormAksi (pesan password sementara tetap tampil). */
-export async function resetPasswordForm(pegawaiId: string): Promise<HasilAksi> {
-  return resetPasswordPegawai(pegawaiId);
-}

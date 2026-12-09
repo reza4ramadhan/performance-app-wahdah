@@ -35,7 +35,7 @@ npm run lint
 
 ## Deploy ke Vercel
 
-Aplikasi berjalan di Vercel (Next.js, runtime Node.js). Basis data di Neon lewat integrasi Vercel Marketplace, yang mengisi `DATABASE_URL` dan `DATABASE_URL_UNPOOLED` otomatis. `ecosystem.config.cjs` hanya untuk server PM2 lama dan tidak dipakai di Vercel.
+Aplikasi berjalan di Vercel (Next.js, runtime Node.js). Basis data di Neon lewat integrasi Vercel Marketplace, yang mengisi `DATABASE_URL` dan `DATABASE_URL_UNPOOLED` otomatis.
 
 ### 1. Variabel lingkungan
 

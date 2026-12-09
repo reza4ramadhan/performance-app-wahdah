@@ -14,7 +14,6 @@ import { Kartu } from "./ui";
 
 const Label = ({ children }: { children: React.ReactNode }) => <span className="mb-1.5 block text-sm font-medium text-heading">{children}</span>;
 
-type Unit = { id: string; nama: string };
 type IsiJurnal = { uraian: string; durasiMenit: number | null; link: string | null };
 
 /** Pilihan durasi (rombak v2): 15 mnt, 30 mnt, 1 jam, 2 jam, atau isian lain (menit). Nilai dikirim lewat `name`. */
@@ -102,7 +101,7 @@ function IsianTanggal({ tanggal, minTanggal, maksTanggal }: { tanggal: string; m
   );
 }
 
-export function FormJurnalCepat({ tanggal, minTanggal }: { tanggal: string; unit?: Unit[]; minTanggal?: string }) {
+export function FormJurnalCepat({ tanggal, minTanggal }: { tanggal: string; minTanggal?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   return (
     <div ref={ref}>
@@ -118,7 +117,7 @@ export function FormJurnalCepat({ tanggal, minTanggal }: { tanggal: string; unit
  * Jurnal kerja format isi sekaligus (rombak v2, mockup Adm-6): beberapa entri dalam satu form, tiap entri uraian +
  * durasi + link opsional. Setelah tersimpan form dikosongkan kembali ke satu baris.
  */
-export function FormJurnalSekaligus({ tanggal, minTanggal }: { tanggal: string; unit?: Unit[]; minTanggal?: string }) {
+export function FormJurnalSekaligus({ tanggal, minTanggal }: { tanggal: string; minTanggal?: string }) {
   const urut = useRef(1);
   const [baris, setBaris] = useState([{ k: 0 }]);
   // Form dipasang ulang setelah berhasil agar isian dan jumlah baris kembali bersih.
@@ -161,7 +160,7 @@ export function FormJurnalSekaligus({ tanggal, minTanggal }: { tanggal: string; 
 }
 
 /** Baris jurnal milik sendiri: tombol ubah dan hapus selama masih dalam jendela edit. */
-export function BarisJurnalSaya({ jurnal, tanggal, minTanggal, maksTanggal, children }: { jurnal: IsiJurnal & { id: string }; tanggal: string; unit?: Unit[]; minTanggal: string; maksTanggal: string; children: React.ReactNode }) {
+export function BarisJurnalSaya({ jurnal, tanggal, minTanggal, maksTanggal, children }: { jurnal: IsiJurnal & { id: string }; tanggal: string; minTanggal: string; maksTanggal: string; children: React.ReactNode }) {
   const [ubah, setUbah] = useState(false);
   const tutup = useCallback(() => setUbah(false), []);
   if (!ubah)

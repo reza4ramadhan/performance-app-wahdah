@@ -27,7 +27,6 @@ Daftar ini dibuat dari `package.json` dan versi yang terpasang di `node_modules`
 | web-push | ^3.6.7 | 3.6.7 | Notifikasi push (VAPID) |
 | exceljs | ^4.4.0 | 4.4.0 | Ekspor/impor Excel |
 | unpdf | ^2.2.3 | 2.2.3 | Membaca PDF RPKA (impor rencana) |
-| @vercel/speed-insights | ^2.1.0 | 2.1.0 | Metrik performa di Vercel |
 | radix-ui | ^1.8.1 | 1.8.1 | Komponen UI dasar |
 | shadcn | ^4.22.1 | 4.23.1 | Komponen UI (shadcn/ui) |
 | class-variance-authority | ^0.7.1 | 0.7.1 | Varian kelas komponen |

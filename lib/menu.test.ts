@@ -20,7 +20,7 @@ describe("lencana navigasi bawah", () => {
     for (const p of ["SBK", "SK"] as const) {
       const m = menuUntuk(sesi(p));
       expect(m.tabBawah.map((t) => t.label)).toEqual(["Tugas", "Jurnal", "Progres", "Akun"]);
-      expect(m).toMatchObject({ catat: false, mengambang: false });
+      expect(m).toMatchObject({ catat: false });
     }
     expect(menuUntuk(sesi("SK")).grup[0].item.map((i) => i.href)).toContain("/tugas/usulan");
     expect(menuUntuk(sesi("SBK")).grup[0].item.map((i) => i.href)).not.toContain("/tugas/usulan");
@@ -46,7 +46,7 @@ describe("menu KSBK", () => {
 
   it("4 tab sama dengan staf, tanpa + Catat di navigasi", () => {
     expect(m.tabBawah.map((t) => t.label)).toEqual(["Tugas", "Jurnal", "Progres", "Akun"]);
-    expect(m).toMatchObject({ catat: false, mengambang: false });
+    expect(m).toMatchObject({ catat: false });
   });
 
   it("sidebar: Utama lalu Tim (Verifikasi, Jadwal, Delegasi, Manage tim)", () => {
