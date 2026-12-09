@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { kelompokkanTugasSaya, rentangPekan, unitPendek, type BarisTugasSaya } from "./tugas-saya";
+import { kelompokkanTugasSaya, unitPendek, type BarisTugasSaya } from "./tugas-saya";
+import { rentangTanggal } from "./waktu";
 
 const b = (id: string, o: Partial<BarisTugasSaya> = {}): BarisTugasSaya => ({
   id,
@@ -25,9 +26,9 @@ describe("Tugas · Saya", () => {
   const sejak = new Date("2026-11-22T16:00:00Z");
 
   it("rentang pekan Senin–Minggu", () => {
-    expect(rentangPekan(hari)).toEqual({ awal: "2026-11-23", akhir: "2026-11-29" });
-    expect(rentangPekan("2026-11-29")).toEqual({ awal: "2026-11-23", akhir: "2026-11-29" });
-    expect(rentangPekan("2026-11-23").awal).toBe("2026-11-23");
+    expect(rentangTanggal("pekan", hari)).toEqual({ awal: "2026-11-23", akhir: "2026-11-29" });
+    expect(rentangTanggal("pekan", "2026-11-29")).toEqual({ awal: "2026-11-23", akhir: "2026-11-29" });
+    expect(rentangTanggal("pekan", "2026-11-23").awal).toBe("2026-11-23");
   });
 
   it("dikelompokkan: diperbaiki, terlambat, hari ini, pekan ini, nanti, pending dana, selesai minggu ini", () => {

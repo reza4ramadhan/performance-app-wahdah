@@ -3,7 +3,8 @@
 import { and, count, eq, gte, inArray, lte } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { bolehNilaiK3 } from "@/lib/akses";
+import { galatDari, zPeriode, zTanggal } from "@/lib/skema";
+import { bolehNilaiK3, pengelolaUnit } from "@/lib/akses";
 import { berhasil, gagal, type HasilAksi } from "@/lib/aksi";
 import { catatAudit } from "@/lib/audit";
 import { getDb, schema as s } from "@/lib/db";
@@ -11,18 +12,14 @@ import { penugasanDinilai } from "@/lib/data/k3";
 import { buatItemOtomatis, itemBelumDisentuh, pjKegiatan } from "@/lib/data/kegiatan";
 import { stafBidang } from "@/lib/data/tim";
 import { unitDalamBidang } from "@/lib/data/unit";
-import { NILAI_K3, type SkorK3 } from "@/lib/ikp/tipe";
-import { wajibSesi, type Sesi } from "@/lib/sesi";
+import { NILAI_K3, type SkorK3, periodeDikunci, periodeTerbuka, STATUS_ITEM_TERBUKA } from "@/lib/ikp/tipe";
+import { wajibSesi } from "@/lib/sesi";
 import { bulanBerikutnya } from "@/lib/kegiatan-wajib";
 import { beritahu } from "@/lib/push";
 import { plotBerlaku } from "@/lib/plot";
 import { hariIni, labelPeriode, labelTanggal, periodeBerikut, periodeDari, rentangPeriode } from "@/lib/waktu";
 
-const galatDari = (e: z.ZodError) => Object.fromEntries(e.issues.map((i) => [String(i.path[0]), i.message]));
-const tanggal = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Isi tanggal.");
-
-/** KSBK (atau Admin) untuk unit ini. */
-const pengelolaUnit = (sesi: Sesi, unitId: string) => sesi.peran.has("admin") || sesi.penugasan.some((p) => p.peranKerja === "KSBK" && p.unitId === unitId);
+const tanggal = zTanggal();
 
 async function periodeStatus(periode: string) {
   const db = await getDb();
@@ -49,7 +46,7 @@ export async function simpanKegiatan(_: HasilAksi | null, fd: FormData): Promise
   if (!p.success) return gagal("Periksa isian kegiatan.", galatDari(p.error));
   if (!pengelolaUnit(sesi, p.data.unitId)) return gagal("Hanya KSBK bidang ini yang bisa menginput kegiatan.");
   const periode = periodeDari(p.data.tanggal);
-  if (["sementara", "disahkan"].includes(await periodeStatus(periode))) return gagal("Periode kegiatan itu sudah dikunci.");
+  if (periodeDikunci(await periodeStatus(periode))) return gagal("Periode kegiatan itu sudah dikunci.");
 
   const db = await getDb();
   if (p.data.skuoId === p.data.unitId || !(await unitDalamBidang(db, p.data.unitId)).includes(p.data.skuoId))
@@ -109,7 +106,7 @@ export async function ubahStatusKegiatan(id: string, input: unknown): Promise<Ha
   if (k.belumDijadwalkan) {
     if (x.status === "jalan" || x.status === "tunda") return gagal("Tetapkan tanggalnya dulu.", { tanggal: "Pilih tanggal kegiatan." });
     if (x.status === "geser") {
-      if (["sementara", "disahkan"].includes(await periodeStatus(periodeDari(x.tanggal)))) return gagal("Periode kegiatan itu sudah dikunci.");
+      if (periodeDikunci(await periodeStatus(periodeDari(x.tanggal)))) return gagal("Periode kegiatan itu sudah dikunci.");
       const pj = k.penanggungJawabId ?? (k.skuoId ? await pjKegiatan(db, k.unitId, k.skuoId, x.tanggal) : null);
       const [baru] = await db.update(s.kegiatan).set({ tanggal: x.tanggal, tanggalRencana: null, belumDijadwalkan: false, status: "jalan", penanggungJawabId: pj }).where(eq(s.kegiatan.id, id)).returning();
       const n = await buatItemOtomatis(db, [baru], sesi.pegawaiId);
@@ -121,7 +118,7 @@ export async function ubahStatusKegiatan(id: string, input: unknown): Promise<Ha
   }
   const tanggalBaru = x.status === "geser" ? x.tanggal : k.tanggal;
   for (const per of new Set([periodeDari(k.tanggal), periodeDari(tanggalBaru)]))
-    if (["sementara", "disahkan"].includes(await periodeStatus(per))) return gagal("Periode kegiatan itu sudah dikunci.");
+    if (periodeDikunci(await periodeStatus(per))) return gagal("Periode kegiatan itu sudah dikunci.");
   if (x.status === "geser" && x.tanggal === k.tanggal) return gagal("Pilih tanggal baru.", { tanggal: "Tanggal baru sama dengan tanggal semula." });
 
   const sesudah = {
@@ -134,7 +131,7 @@ export async function ubahStatusKegiatan(id: string, input: unknown): Promise<Ha
   let pesan = "Status tersimpan.";
   if (x.status === "geser") {
     // Item kegiatan ikut pindah periode bila tanggalnya pindah bulan.
-    await db.update(s.item).set({ periodeId: periodeDari(tanggalBaru) }).where(and(eq(s.item.kegiatanId, id), inArray(s.item.status, ["terbuka", "ditolak"])));
+    await db.update(s.item).set({ periodeId: periodeDari(tanggalBaru) }).where(and(eq(s.item.kegiatanId, id), inArray(s.item.status, [...STATUS_ITEM_TERBUKA])));
   }
   if (x.status === "jalan" || x.status === "geser") {
     const n = await buatItemOtomatis(db, [baru], sesi.pegawaiId);
@@ -300,7 +297,7 @@ export async function simpanK3(_: HasilAksi | null, fd: FormData): Promise<Hasil
   const boleh = bolehNilaiK3(sesi, pegawaiId, amanah.map((p) => p.penilaiId));
   if (!boleh.boleh) return gagal(boleh.alasan);
   const st = await periodeStatus(periodeId);
-  if (st === "sementara" || st === "disahkan") return gagal("Periode sudah dikunci.");
+  if (periodeDikunci(st)) return gagal("Periode sudah dikunci.");
 
   const { awal, akhir } = rentangPeriode(periodeId);
   const [log] = await db.select({ n: count() }).from(s.pengembanganDiri).where(and(eq(s.pengembanganDiri.pegawaiId, pegawaiId), gte(s.pengembanganDiri.tanggal, awal), lte(s.pengembanganDiri.tanggal, akhir)));
@@ -338,7 +335,7 @@ export async function simpanK3(_: HasilAksi | null, fd: FormData): Promise<Hasil
 const skemaUji = z
   .object({
     unitId: z.string().min(1),
-    periodeId: z.string().regex(/^\d{4}-\d{2}$/),
+    periodeId: zPeriode(),
     jumlahDiuji: z.coerce.number().int().min(10, "Minimal 10 dokumen diuji."),
     jumlahSesuai: z.coerce.number().int().min(0),
     catatan: z.string().trim().max(500).optional(),
@@ -350,7 +347,7 @@ export async function simpanUjiPetik(_: HasilAksi | null, fd: FormData): Promise
   const p = skemaUji.safeParse(Object.fromEntries(fd));
   if (!p.success) return gagal("Periksa isian.", galatDari(p.error));
   if (!pengelolaUnit(sesi, p.data.unitId)) return gagal("Hanya KSBK bidang ini yang bisa mengisi uji petik.");
-  if (["kalibrasi", "sementara", "disahkan"].includes(await periodeStatus(p.data.periodeId))) return gagal("Periode sudah melewati batas verifikasi.");
+  if (!periodeTerbuka(await periodeStatus(p.data.periodeId))) return gagal("Periode sudah melewati batas verifikasi.");
   const db = await getDb();
   await db
     .insert(s.ujiPetikArsip)

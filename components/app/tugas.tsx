@@ -5,12 +5,11 @@
 import { useLayoutEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronRight, ExternalLink, Pencil, Trash2, X } from "lucide-react";
+import { ChevronRight, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { batalkanUsulan, perbaruiTugas, putuskanUsulan, verifikasiTugas } from "@/app/aksi/tugas";
-import type { HasilAksi } from "@/lib/aksi";
 import type { BarisTugas, BarisUsulan } from "@/lib/data/tugas";
 import { LABEL_FREKUENSI_TUGAS, LABEL_STATUS_TUGAS, type StatusTugas } from "@/lib/ikp/tipe";
 import { jamLokal, labelTanggal, LABEL_ZONA, tanggalLokal } from "@/lib/waktu";
@@ -18,6 +17,7 @@ import { Kolom, kelasTeks } from "./kolom";
 import { TombolAksi } from "./tombol-aksi";
 import { Batang, Lencana, type Nada } from "./ui";
 import { PilihCari } from "./pilih-cari";
+import { Putusan, type AksiPutusan } from "./putusan";
 
 const NADA_STATUS: Record<StatusTugas, Nada> = { belum: "netral", dikerjakan: "brand", diajukan: "gold", disetujui: "mint", ditolak: "flame" };
 
@@ -148,56 +148,8 @@ function UbahStatusTugas({ tugas: t, tutup }: { tugas: BarisTugas; tutup: () => 
 }
 
 /** Pemberi tugas: setujui atau tolak dengan alasan. Dipakai juga untuk usulan tugas (`aksi={putuskanUsulan}`). */
-export function PutusanTugas({
-  ids,
-  aksi = verifikasiTugas,
-  labelSetuju = "Setujui",
-  labelTolak = "Tolak",
-}: {
-  ids: string[];
-  aksi?: (ids: string[], keputusan: "setuju" | "tolak", alasan?: string) => Promise<HasilAksi>;
-  labelSetuju?: string;
-  labelTolak?: string;
-}) {
-  const [tolak, setTolak] = useState(false);
-  const [alasan, setAlasan] = useState("");
-  const [proses, mulai] = useTransition();
-  const router = useRouter();
-  const kirim = (k: "setuju" | "tolak") =>
-    mulai(async () => {
-      const r = await aksi(ids, k, alasan);
-      if (!r.ok) return void toast.error(r.pesan);
-      toast.success(r.pesan);
-      setTolak(false);
-      setAlasan("");
-      router.refresh();
-    });
-
-  if (tolak)
-    return (
-      <div className="space-y-2">
-        <textarea autoFocus value={alasan} onChange={(e) => setAlasan(e.target.value)} rows={2} placeholder="Alasan penolakan, mis. hasil belum sesuai arahan" className={kelasTeks} aria-label="Alasan penolakan" />
-        <div className="flex gap-2">
-          <Button variant="destructive" className="flex-1" disabled={proses || !alasan.trim()} onClick={() => kirim("tolak")}>
-            Tolak
-          </Button>
-          <Button variant="outline" onClick={() => setTolak(false)}>
-            Batal
-          </Button>
-        </div>
-      </div>
-    );
-
-  return (
-    <div className="flex gap-2">
-      <Button className="flex-1" disabled={proses} onClick={() => kirim("setuju")}>
-        <Check className="size-4" /> {labelSetuju}
-      </Button>
-      <Button variant="outline" className="flex-1" disabled={proses} onClick={() => setTolak(true)}>
-        <X className="size-4" /> {labelTolak}
-      </Button>
-    </div>
-  );
+export function PutusanTugas({ ids, aksi = verifikasiTugas, labelSetuju, labelTolak }: { ids: string[]; aksi?: AksiPutusan; labelSetuju?: string; labelTolak?: string }) {
+  return <Putusan ids={ids} aksi={aksi} labelSetuju={labelSetuju} labelTolak={labelTolak} contohAlasan="Alasan penolakan, mis. hasil belum sesuai arahan" />;
 }
 
 // ── Usulan tugas (Staf Khusus) ────────────────────────────────────────────────

@@ -5,10 +5,11 @@ import "server-only";
 import { and, gte, inArray, lte, or } from "drizzle-orm";
 import { schema as s } from "../db";
 import type { Sesi } from "../sesi";
-import { rentangPekan, type BarisTugasSaya } from "../tugas-saya";
-import { hariIni, jamLokal, keUtc, tambahHari, tanggalLokal } from "../waktu";
+import { type BarisTugasSaya } from "../tugas-saya";
+import { hariIni, jamLokal, keUtc, tambahHari, tanggalLokal, rentangTanggal } from "../waktu";
 import { daftarItem, kondisiItemPenugasan, type BarisItem } from "./item";
 import { daftarTugas, kondisiTugasPenugasan } from "./tugas";
+import { STATUS_ITEM_TERBUKA, STATUS_TUGAS_TERBUKA, itemKeluarTarget } from "../ikp/tipe";
 
 /** Apa yang harus dilakukan untuk satu item, dalam kata kerja. */
 export function aksiItem(i: Pick<BarisItem, "indikatorKode" | "data" | "judul">): string {
@@ -35,27 +36,25 @@ const STATUS_TUGAS = { belum: "buka", dikerjakan: "buka", ditolak: "ditolak", di
 
 export async function muatTugasSaya(sesi: Sesi) {
   const today = hariIni(sesi.kantor);
-  const sejak = keUtc(rentangPekan(today).awal, sesi.kantor);
+  const sejak = keUtc(rentangTanggal("pekan", today).awal, sesi.kantor);
   const pn = sesi.penugasan.filter((p) => p.peranKerja === "SBK" || p.peranKerja === "SK");
   const unitPn = new Map(pn.map((p) => [p.id, { unitId: p.unitId, unitNama: p.unitNama }]));
   const pnIds = pn.map((p) => p.id);
 
   const [item, delegasi] = await Promise.all([
-    daftarItem(and(kondisiItemPenugasan(pnIds), or(inArray(s.item.status, ["terbuka", "ditolak"]), gte(s.item.diajukanPada, sejak))), { kantor: sesi.kantor, batas: 300 }),
+    daftarItem(and(kondisiItemPenugasan(pnIds), or(inArray(s.item.status, [...STATUS_ITEM_TERBUKA]), gte(s.item.diajukanPada, sejak))), { kantor: sesi.kantor, batas: 300 }),
     daftarTugas(
       and(
         kondisiTugasPenugasan(pnIds),
-        or(inArray(s.tugasKhususJadwal.status, ["belum", "dikerjakan", "ditolak"]), gte(s.tugasKhususJadwal.selesaiPada, sejak)),
+        or(inArray(s.tugasKhususJadwal.status, [...STATUS_TUGAS_TERBUKA]), gte(s.tugasKhususJadwal.selesaiPada, sejak)),
         lte(s.tugasKhususJadwal.tenggat, keUtc(tambahHari(today, 60), sesi.kantor)),
       ),
       300,
     ),
   ]);
 
-  // Checklist kegiatan yang ditunda/batal dan belum dikerjakan tidak lagi menjadi tugas.
-  const keluar = (i: BarisItem) => !!i.kegiatanStatus && !["jalan", "geser"].includes(i.kegiatanStatus) && (i.status === "terbuka" || i.status === "ditolak");
   const baris: BarisTugasSaya[] = [
-    ...item.filter((i) => !keluar(i)).map((i) => ({
+    ...item.filter((i) => !itemKeluarTarget(i)).map((i) => ({
       id: i.id,
       jenis: "item" as const,
       judul: aksiItem(i),

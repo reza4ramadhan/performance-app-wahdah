@@ -4,18 +4,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { CircleCheck } from "lucide-react";
 import { BarisPeriksa, SetujuiSemua, type BarisVerifikasi } from "@/components/app/daftar-verifikasi";
 import { KonfirmasiDanaCair } from "@/components/app/pending-spb";
 import { Kepala, Kerangka, Kosong } from "@/components/app/ui";
-import { schema as s } from "@/lib/db";
 import { daftarItem } from "@/lib/data/item";
 import { kontrolStaf, tepatWaktuItem } from "@/lib/data/kontrol-staf";
 import { aksiItem } from "@/lib/data/tugas-saya";
 import { wajibSesi } from "@/lib/sesi";
 import { cn } from "@/lib/utils";
 import { hariKerjaAntara, jamLokal, labelTanggal, tanggalLokal } from "@/lib/waktu";
+import { kondisiSpbPending } from "@/lib/data/kondisi";
 
 export const metadata: Metadata = { title: "Verifikasi" };
 
@@ -37,7 +36,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
   const sp = await searchParams;
   const k = await kontrolStaf(sesi);
   const pending = await daftarItem(
-    and(inArray(s.item.penugasanId, sesi.tim.map((b) => b.id).concat("-")), eq(s.item.indikatorKode, "SBK-2b"), inArray(s.item.status, ["terbuka", "ditolak"]), isNotNull(s.item.pendingDanaSejak), isNull(s.item.danaCairPada)),
+    kondisiSpbPending(sesi.tim.map((b) => b.id)),
     { kantor: sesi.kantor, batas: 100 },
   );
 

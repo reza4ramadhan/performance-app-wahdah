@@ -10,6 +10,7 @@ import type { HasilAksi } from "@/lib/aksi";
 import { LABEL_NILAI_K3, NILAI_K3, type NilaiK3, type SkorK3 } from "@/lib/ikp/tipe";
 import { cn } from "@/lib/utils";
 import { kelasTeks } from "./kolom";
+import { angka } from "@/lib/format";
 
 const ARTI = ["", "Sangat kurang", "Kurang", "Cukup", "Baik", "Istimewa"];
 
@@ -79,7 +80,7 @@ export function FormK3({
       })}
       <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 rounded-2xl border border-border bg-card/95 p-3 shadow-lg backdrop-blur lg:bottom-4">
         <p className="mb-2 text-center text-sm text-muted-foreground">
-          K3 = rata-rata {rata.toFixed(2).replace(".", ",")} × 20 = <strong className="text-heading">{(rata * 20).toFixed(2).replace(".", ",")}</strong>
+          K3 = rata-rata {angka(rata)} × 20 = <strong className="text-heading">{angka(rata * 20)}</strong>
         </p>
         <div className="flex gap-2">
           <Button type="submit" name="kirim" value="0" variant="outline" className="flex-1" disabled={proses || terkunci}>

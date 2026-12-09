@@ -9,7 +9,7 @@ import { getDb, schema as s } from "@/lib/db";
 import { periodeAtauBaru } from "@/lib/data/ikp";
 import { sahkanK4Periode } from "@/lib/data/k4";
 import { pengunciSementara, tulisSnapshot } from "@/lib/data/kunci";
-import { LABEL_STATUS_PERIODE, type StatusPeriode } from "@/lib/ikp/tipe";
+import { LABEL_STATUS_PERIODE, type StatusPeriode, periodeDikunci } from "@/lib/ikp/tipe";
 import { wajibSesi } from "@/lib/sesi";
 
 /**
@@ -75,7 +75,7 @@ export async function kembalikanK3(penilaianId: string, catatan: string): Promis
   const b = bolehProsesIkpPegawai(sesi, row.pegawaiId);
   if (!b.boleh) return gagal(b.alasan);
   const [per] = await db.select().from(s.periode).where(eq(s.periode.id, row.k.periodeId));
-  if (per && (per.status === "sementara" || per.status === "disahkan")) return gagal("Periode sudah dikunci.");
+  if (periodeDikunci(per?.status)) return gagal("Periode sudah dikunci.");
   await db.update(s.penilaianK3).set({ status: "dikembalikan", catatanKalibrasi: catatan.trim() }).where(and(eq(s.penilaianK3.id, penilaianId)));
   await catatAudit(db, { aktorId: sesi.pegawaiId, aksi: "kembalikan", entitas: "penilaian_k3", entitasId: penilaianId, sebelum: row.k, alasan: catatan });
   refresh();

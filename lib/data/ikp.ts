@@ -2,17 +2,17 @@
 // Skor berjalan dihitung on-the-fly dari item; hasil_ikp hanya ditulis saat periode dikunci/disahkan.
 
 import "server-only";
-import { and, count, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, count, eq, gte, inArray, lte } from "drizzle-orm";
 import { getDb, schema as s, type Db } from "../db";
 import { hitungIkp, type HasilIkp, type MasukanIkp } from "../ikp/hitung";
 import type { ParamIndikator } from "../ikp/k1";
 import { KATALOG } from "../ikp/katalog";
-import { PARAMETER, type StatusPeriode } from "../ikp/tipe";
+import { PARAMETER, type StatusPeriode, periodeDikunci, periodeTerbuka, itemKeluarTarget, KEGIATAN_BERJALAN } from "../ikp/tipe";
 import { geserHariKerja, keUtc, rentangPeriode, tanggalLokal, type Kantor } from "../waktu";
 import { penilaiK3 } from "../akses";
+import { kondisiPenugasanBerlaku } from "./kondisi";
 import { petaBidang, petaWaka } from "./unit";
 
-const KEGIATAN_JALAN: readonly string[] = ["jalan", "geser"];
 
 export async function liburPerKantor(db: Db) {
   const rows = await db.select().from(s.hariLibur);
@@ -31,9 +31,6 @@ export async function paramIndikator(db: Db): Promise<Map<string, ParamIndikator
   return m;
 }
 
-/** Penugasan yang berlaku dalam periode. */
-export const kondisiPenugasanBerlaku = (periode: string) =>
-  and(lte(s.penugasan.periodeMulai, periode), or(isNull(s.penugasan.periodeSelesai), gte(s.penugasan.periodeSelesai, periode)));
 
 /** Batas verifikasi: akhir hari kerja ke-5 setelah bulan berakhir (Bagian 5.3). */
 export function batasVerifikasi(periode: string, libur: (k: Kantor) => ReadonlySet<string>) {
@@ -45,7 +42,7 @@ export async function muatMasukanIkp(db: Db, periode: string, sekarang = new Dat
   const { awal, akhir } = rentangPeriode(periode);
   const libur = await liburPerKantor(db);
   const batas = batasVerifikasi(periode, libur);
-  const lewatBatas = sekarang > batas || status === "kalibrasi" || status === "sementara" || status === "disahkan";
+  const lewatBatas = sekarang > batas || !periodeTerbuka(status);
 
   const [pegawai, penugasan, param, bidang, waka] = await Promise.all([
     db.select().from(s.pegawai).where(eq(s.pegawai.aktif, true)),
@@ -55,9 +52,6 @@ export async function muatMasukanIkp(db: Db, periode: string, sekarang = new Dat
     petaWaka(db),
   ]);
   const kantorOf = new Map(pegawai.map((p) => [p.id, p.kantor as Kantor]));
-  /** Checklist kegiatan yang ditunda/batal (atau masih rencana) dan belum dikerjakan: dikeluarkan dari target. */
-  const keluar = (r: { item: { status: string }; kegiatanStatus: string | null }) =>
-    r.kegiatanStatus !== null && !KEGIATAN_JALAN.includes(r.kegiatanStatus) && (r.item.status === "terbuka" || r.item.status === "ditolak");
   const pnAktif = penugasan.filter((p) => kantorOf.has(p.pegawaiId));
   const pnIds = pnAktif.map((p) => p.id);
 
@@ -70,7 +64,7 @@ export async function muatMasukanIkp(db: Db, periode: string, sekarang = new Dat
           .where(and(eq(s.item.periodeId, periode), inArray(s.item.penugasanId, pnIds)))
       : [],
     // Hanya kegiatan yang pasti berjalan (jalan/geser) menjadi target K1; rencana, tunda, dan batal tidak.
-    db.select().from(s.kegiatan).where(and(gte(s.kegiatan.tanggal, awal), lte(s.kegiatan.tanggal, akhir), inArray(s.kegiatan.status, ["jalan", "geser"]))),
+    db.select().from(s.kegiatan).where(and(gte(s.kegiatan.tanggal, awal), lte(s.kegiatan.tanggal, akhir), inArray(s.kegiatan.status, [...KEGIATAN_BERJALAN]))),
     db
       .select({ jadwal: s.tugasKhususJadwal, penugasanId: s.tugasKhusus.penugasanId, rutin: s.tugasKhusus.setTugasItemId, pegawaiId: s.penugasan.pegawaiId, kantor: s.pegawai.kantor })
       .from(s.tugasKhususJadwal)
@@ -92,7 +86,7 @@ export async function muatMasukanIkp(db: Db, periode: string, sekarang = new Dat
   // Izin, sakit, cuti (absensi per hari): tugas rutin pada tanggal itu keluar dari target SK-TK.
   const absen = new Set((await db.select({ p: s.absensiHari.pegawaiId, t: s.absensiHari.tanggal }).from(s.absensiHari).where(and(gte(s.absensiHari.tanggal, awal), lte(s.absensiHari.tanggal, akhir)))).map((a) => `${a.p}|${a.t}`));
   const tugasDihitung = tugas.filter((t) => !(t.rutin && absen.has(`${t.pegawaiId}|${tanggalLokal(t.jadwal.tenggat, t.kantor as Kantor)}`)));
-  const item = itemSemua.filter((r) => !keluar(r)).map((r) => r.item);
+  const item = itemSemua.filter((r) => !itemKeluarTarget({ status: r.item.status, kegiatanStatus: r.kegiatanStatus })).map((r) => r.item);
 
   const poinK4 = new Map<string, number>();
   for (const r of k4) poinK4.set(r.pegawaiId, (poinK4.get(r.pegawaiId) ?? 0) + (r.poin ?? 0));
@@ -145,7 +139,7 @@ export async function periodeAtauBaru(db: Db, id: string) {
 export async function hasilPeriode(periode: string, sekarang = new Date()): Promise<{ hasil: HasilIkp[]; status: StatusPeriode; snapshot: boolean }> {
   const db = await getDb();
   const p = await periodeAtauBaru(db, periode);
-  if (p.status === "sementara" || p.status === "disahkan") {
+  if (periodeDikunci(p.status)) {
     const snap = await db.select().from(s.hasilIkp).where(eq(s.hasilIkp.periodeId, periode));
     if (snap.length) return { hasil: snap.map((r) => r.rincian as HasilIkp), status: p.status, snapshot: true };
   }

@@ -7,7 +7,8 @@ import { idPenugasan } from "../ikp/hitung";
 import { rataRata } from "../ikp/k1";
 import { PARAMETER } from "../ikp/tipe";
 import { hariIni, hariKerjaPeriode, periodeDari, rentangPeriode, tanggalLokal, type Kantor } from "../waktu";
-import { hasilPeriode, kondisiPenugasanBerlaku, liburPerKantor, paramIndikator } from "./ikp";
+import { hasilPeriode, liburPerKantor, paramIndikator } from "./ikp";
+import { kondisiPenugasanBerlaku } from "./kondisi";
 
 export async function ringkasanKantor(kantorPengguna: Kantor) {
   const db = await getDb();

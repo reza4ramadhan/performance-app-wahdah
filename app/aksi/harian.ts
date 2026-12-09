@@ -3,6 +3,7 @@
 import { and, eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { galatDari, zLink, zTanggal } from "@/lib/skema";
 import { berhasil, gagal, type HasilAksi } from "@/lib/aksi";
 import { catatAudit } from "@/lib/audit";
 import { getDb, schema as s } from "@/lib/db";
@@ -10,7 +11,6 @@ import { tanggalPalingAwal } from "@/lib/data/batas";
 import { wajibSesi, type Sesi } from "@/lib/sesi";
 import { hariIni } from "@/lib/waktu";
 
-const galatDari = (e: z.ZodError) => Object.fromEntries(e.issues.map((i) => [String(i.path[0]), i.message]));
 
 async function cekTanggal(sesi: Sesi, tanggal: string) {
   const db = await getDb();
@@ -20,7 +20,7 @@ async function cekTanggal(sesi: Sesi, tanggal: string) {
   return null;
 }
 
-const skemaTanggal = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Isi tanggal.");
+const skemaTanggal = zTanggal();
 
 /** Durasi dalam menit: pilihan 15/30/60/120 atau isian lain. */
 const skemaDurasi = z.coerce.number({ error: "Pilih durasi." }).int("Durasi dalam menit bulat.").min(5, "Minimal 5 menit.").max(720, "Maksimal 12 jam.");
@@ -29,7 +29,7 @@ const skemaDurasi = z.coerce.number({ error: "Pilih durasi." }).int("Durasi dala
 const skemaPoinJurnal = z.object({
   uraian: z.string().trim().min(3, "Tulis uraian singkat pekerjaan.").max(500),
   durasiMenit: skemaDurasi,
-  link: z.union([z.literal(""), z.url({ protocol: /^https?$/, error: "Link harus alamat lengkap (https://…)." })]).optional(),
+  link: z.union([z.literal(""), zLink()]).optional(),
 });
 
 const nilaiJurnal = (x: z.infer<typeof skemaPoinJurnal>) => ({
@@ -127,7 +127,7 @@ export async function hapusJurnal(id: string): Promise<HasilAksi> {
 }
 
 const skemaPd = z.object({
-  tanggal: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Isi tanggal."),
+  tanggal: zTanggal(),
   judul: z.string().trim().min(3, "Isi judul bacaan atau materi.").max(200),
   durasiMenit: skemaDurasi,
   ringkasan: z.string().trim().min(5, "Tulis ringkasan satu kalimat.").max(300),

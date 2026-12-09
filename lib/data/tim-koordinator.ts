@@ -2,18 +2,18 @@
 // pintasan, dan daftar staf dengan beban tugas pekan ini dari semua unit.
 
 import "server-only";
-import { and, count, eq, gte, inArray, isNotNull, isNull, lte } from "drizzle-orm";
+import { and, count, eq, gte, inArray, lte } from "drizzle-orm";
 import { getDb, schema as s } from "../db";
-import { TANGGAL_BATAS_INPUT, bulanWajibKegiatan } from "../kegiatan-wajib";
+import { bulanWajibKegiatan, batasInputKegiatan } from "../kegiatan-wajib";
 import { plotBerlaku } from "../plot";
 import type { Sesi } from "../sesi";
-import { rentangPekan } from "../tugas-saya";
-import { hariIni, keUtc, periodeDari, rentangPeriode, tambahHari, tanggalLokal } from "../waktu";
-import { kondisiPenugasanBerlaku } from "./ikp";
+import { hariIni, keUtc, periodeDari, rentangPeriode, tambahHari, tanggalLokal, rentangTanggal } from "../waktu";
+import { kondisiPenugasanBerlaku, kondisiSpbPending } from "./kondisi";
 import { daftarItem } from "./item";
 import { kontrolStaf } from "./kontrol-staf";
 import { daftarTugas } from "./tugas";
 import { petaBidang, unitDalamBidang } from "./unit";
+import { STATUS_ITEM_TERBUKA, STATUS_TUGAS_TERBUKA, itemKeluarTarget } from "../ikp/tipe";
 
 /** Unit yang saya koordinasikan (KSBK, termasuk sebagai wakil). */
 export const unitKoordinator = (sesi: Pick<Sesi, "penugasan">) => sesi.penugasan.filter((p) => p.peranKerja === "KSBK");
@@ -27,7 +27,7 @@ export async function bebanPekanIni(pegawaiIds: string[], kantor: Sesi["kantor"]
   if (!pegawaiIds.length) return peta;
   const db = await getDb();
   const today = hariIni(kantor);
-  const akhir = rentangPekan(today).akhir;
+  const akhir = rentangTanggal("pekan", today).akhir;
   const pn = await db
     .select({ id: s.penugasan.id, pegawaiId: s.penugasan.pegawaiId })
     .from(s.penugasan)
@@ -35,8 +35,8 @@ export async function bebanPekanIni(pegawaiIds: string[], kantor: Sesi["kantor"]
   const ids = pn.map((p) => p.id);
   if (!ids.length) return peta;
   const [item, tugas] = await Promise.all([
-    daftarItem(and(inArray(s.item.penugasanId, ids), inArray(s.item.status, ["terbuka", "ditolak"])), { kantor, batas: 2000 }),
-    daftarTugas(and(inArray(s.tugasKhusus.penugasanId, ids), inArray(s.tugasKhususJadwal.status, ["belum", "dikerjakan", "ditolak"]), lte(s.tugasKhususJadwal.tenggat, keUtc(tambahHari(akhir, 1), kantor))), 2000),
+    daftarItem(and(inArray(s.item.penugasanId, ids), inArray(s.item.status, [...STATUS_ITEM_TERBUKA])), { kantor, batas: 2000 }),
+    daftarTugas(and(inArray(s.tugasKhusus.penugasanId, ids), inArray(s.tugasKhususJadwal.status, [...STATUS_TUGAS_TERBUKA]), lte(s.tugasKhususJadwal.tenggat, keUtc(tambahHari(akhir, 1), kantor))), 2000),
   ]);
   const tambah = (pegawaiId: string, unit: string, lewat: boolean) => {
     const x = peta.get(pegawaiId) ?? peta.set(pegawaiId, { n: 0, terlambat: 0, unit: new Set() }).get(pegawaiId)!;
@@ -45,8 +45,7 @@ export async function bebanPekanIni(pegawaiIds: string[], kantor: Sesi["kantor"]
     x.unit.add(unit);
   };
   for (const i of item) {
-    const keluar = !!i.kegiatanStatus && !["jalan", "geser"].includes(i.kegiatanStatus);
-    if (!keluar && !i.pendingDana && i.tenggat && i.tenggat <= akhir) tambah(i.pemilikId, i.unitNama, i.lewat);
+    if (!itemKeluarTarget(i) && !i.pendingDana && i.tenggat && i.tenggat <= akhir) tambah(i.pemilikId, i.unitNama, i.lewat);
   }
   const unitPn = new Map((await db.select({ id: s.penugasan.id, nama: s.unit.nama }).from(s.penugasan).innerJoin(s.unit, eq(s.unit.id, s.penugasan.unitId)).where(inArray(s.penugasan.id, ids))).map((r) => [r.id, r.nama]));
   for (const t of tugas) if (tanggalLokal(t.tenggat, t.kantor) <= akhir) tambah(t.stafId, unitPn.get(t.penugasanId) ?? "", t.lewat);
@@ -68,7 +67,7 @@ export async function ringkasRencana(sesi: Sesi) {
     .groupBy(s.kegiatan.status);
   const total = rows.filter((r) => r.status !== "tunda").reduce((a, r) => a + r.n, 0);
   const belum = rows.find((r) => r.status === "rencana")?.n ?? 0;
-  return { periode, total, dikonfirmasi: total - belum, belum, batas: `${periode}-${String(TANGGAL_BATAS_INPUT).padStart(2, "0")}` };
+  return { periode, total, dikonfirmasi: total - belum, belum, batas: batasInputKegiatan(periode) };
 }
 
 /** Departemen (SKUO) unit saya yang belum punya PJ hari ini. */
@@ -95,7 +94,7 @@ export async function muatTimKoordinator(sesi: Sesi) {
       .select({ n: count() })
       .from(s.tugasKhususJadwal)
       .innerJoin(s.tugasKhusus, eq(s.tugasKhusus.id, s.tugasKhususJadwal.tugasId))
-      .where(and(eq(s.tugasKhusus.dibuatOleh, sesi.pegawaiId), inArray(s.tugasKhususJadwal.status, ["belum", "dikerjakan", "ditolak"]))),
+      .where(and(eq(s.tugasKhusus.dibuatOleh, sesi.pegawaiId), inArray(s.tugasKhususJadwal.status, [...STATUS_TUGAS_TERBUKA]))),
   ]);
   const beban = await bebanPekanIni(
     k.staf.map((t) => t.pegawaiId),
@@ -110,7 +109,7 @@ export async function muatTimKoordinator(sesi: Sesi) {
   const [pending] = await db
     .select({ n: count() })
     .from(s.item)
-    .where(and(inArray(s.item.penugasanId, sesi.tim.map((b) => b.id).concat("-")), eq(s.item.indikatorKode, "SBK-2b"), inArray(s.item.status, ["terbuka", "ditolak"]), isNotNull(s.item.pendingDanaSejak), isNull(s.item.danaCairPada)));
+    .where(kondisiSpbPending(sesi.tim.map((b) => b.id)));
   const bidang = await petaBidang(db);
   const diUnitSaya = (unitId: string) => unitSaya.has(bidang.get(unitId) ?? unitId);
 

@@ -12,12 +12,12 @@ import { Input } from "@/components/ui/input";
 import { akhiriPenugasan, hapusPenugasan, tambahPenugasan, ubahPenugasan } from "@/app/aksi/admin";
 import { getDb, schema as s } from "@/lib/db";
 import { penilaiK3 } from "@/lib/akses";
-import { kondisiPenugasanBerlaku } from "@/lib/data/ikp";
+import { kondisiPenugasanBerlaku } from "@/lib/data/kondisi";
 import { petaWaka } from "@/lib/data/unit";
 import { kelompokkan } from "@/lib/format";
 import { LABEL_PERAN_KERJA, PERAN_KERJA } from "@/lib/ikp/tipe";
 import { wajibPeran } from "@/lib/sesi";
-import { leluhurDari } from "@/lib/unit";
+import { leluhurDari, urutNama } from "@/lib/unit";
 import { FilterUnit } from "./filter-unit";
 import { PeranUnit } from "./peran-unit";
 import { hariIni, labelPeriode, periodeBerikut, periodeDari } from "@/lib/waktu";
@@ -58,8 +58,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
   ]);
   const namaPegawai = new Map(pegawai.map((p) => [p.id, p.nama]));
   // Urutan nomor: 1., 1.1, 2., …, 10. (bukan 1., 10., 2.).
-  const urut = new Intl.Collator("id", { numeric: true }).compare;
-  unit.sort((a, b) => urut(a.nama, b.nama));
+  unit.sort((a, b) => urutNama(a.nama, b.nama));
   const bidang = unit.filter((u) => u.jenis === "bidang");
   const skuo = unit.filter((u) => u.jenis === "skuo");
   const skuoAktif = skuo.find((u) => u.id === sp.skuo)?.id ?? "";
@@ -68,7 +67,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
   const leluhur = leluhurDari(unit);
   const opsiPeran = PERAN_KERJA.map((p) => ({ nilai: p, label: `${p} · ${LABEL_PERAN_KERJA[p]}` }));
   const tampil = saring ? rows.filter((r) => leluhur.get(r.pn.unitId)?.has(saring)) : rows;
-  const perUnit = new Map([...kelompokkan(tampil, (r) => r.unit)].sort(([a], [b]) => urut(a, b)));
+  const perUnit = new Map([...kelompokkan(tampil, (r) => r.unit)].sort(([a], [b]) => urutNama(a, b)));
   const pilihPegawai = (nama: string, nilai?: string | null, kosong = "—") => <PilihCari name={nama} opsi={pegawai} nilaiAwal={nilai} kosong={kosong} />;
 
   return (

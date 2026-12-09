@@ -7,7 +7,7 @@ import { Avatar, Kartu, Kepala, Kerangka, Lencana } from "@/components/app/ui";
 import { bolehNilaiK3 } from "@/lib/akses";
 import { getDb, schema as s } from "@/lib/db";
 import { penugasanDinilai } from "@/lib/data/k3";
-import { LABEL_NILAI_K3, LABEL_PERAN_KERJA, type NilaiK3 } from "@/lib/ikp/tipe";
+import { LABEL_NILAI_K3, LABEL_PERAN_KERJA, type NilaiK3, periodeDikunci } from "@/lib/ikp/tipe";
 import { wajibSesi } from "@/lib/sesi";
 import { hariIni, labelPeriode, labelTanggal, periodeBerikut, periodeDari, rentangPeriode } from "@/lib/waktu";
 
@@ -44,7 +44,7 @@ async function Isi({ params, searchParams }: { params: Promise<{ pegawaiId: stri
       .orderBy(desc(s.catatanPerilaku.tanggal)),
     db.select({ status: s.periode.status }).from(s.periode).where(eq(s.periode.id, periode)),
   ]);
-  const terkunci = per?.status === "sementara" || per?.status === "disahkan";
+  const terkunci = periodeDikunci(per?.status);
 
   return (
     <>

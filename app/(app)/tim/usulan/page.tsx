@@ -10,9 +10,8 @@ import { Kartu, Kepala, Kerangka, Kosong } from "@/components/app/ui";
 import { idKoordinator } from "@/lib/akses";
 import { getDb, schema as s } from "@/lib/db";
 import { daftarUsulan, kondisiUsulanMenunggu } from "@/lib/data/tugas";
-import { LABEL_HARI } from "@/lib/set-tugas";
 import { wajibSesi } from "@/lib/sesi";
-import { labelTanggal, tanggalLokal } from "@/lib/waktu";
+import { labelTanggal, tanggalLokal, NAMA_HARI } from "@/lib/waktu";
 
 export const metadata: Metadata = { title: "Usulan tugas dari staf" };
 
@@ -45,7 +44,7 @@ async function Isi() {
       {usulan.map((u) => {
         const r = rows.find((x) => x.id === u.id);
         const unitId = pn.find((p) => p.id === u.penugasanId)?.unitId;
-        const frek = u.frekuensi === "pekanan" ? `Sepekan sekali · ${r?.hari != null ? LABEL_HARI[r.hari] : ""}` : u.frekuensi === "harian" ? "Setiap hari kerja" : "Sekali";
+        const frek = u.frekuensi === "pekanan" ? `Sepekan sekali · ${r?.hari != null ? NAMA_HARI[r.hari] : ""}` : u.frekuensi === "harian" ? "Setiap hari kerja" : "Sekali";
         return (
           <Kartu key={u.id} className="space-y-3">
             <div>

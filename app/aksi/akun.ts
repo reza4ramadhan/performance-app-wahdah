@@ -4,12 +4,14 @@ import { eq, or } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { galatDari } from "@/lib/skema";
 import { berhasil, gagal, type HasilAksi } from "@/lib/aksi";
 import { getAuth } from "@/lib/auth";
 import { bersihkan, catatGagal, terkunci } from "@/lib/batas-login";
 import { getDb, schema as s } from "@/lib/db";
 import { nomor } from "@/lib/nomor";
 import { bacaSesi } from "@/lib/sesi";
+import { ipPeminta } from "@/lib/reset-wa";
 
 // Normalisasi sama dengan reset password (lupa-password.ts), sehingga kunci batas login yang dibersihkan reset cocok.
 const bersihkanNomor = (x: string) => nomor(x).toLowerCase();
@@ -22,7 +24,7 @@ export async function masuk(_: HasilAksi | null, fd: FormData): Promise<HasilAks
 
   const db = await getDb();
   const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "lokal";
+  const ip = await ipPeminta();
   if (await terkunci(db, identitas, ip)) return gagal("Terlalu banyak percobaan. Coba lagi dalam 15 menit.");
 
   // NIP atau No. HP → username akun.
@@ -63,7 +65,7 @@ export async function gantiPassword(_: HasilAksi | null, fd: FormData): Promise<
   if (!sesi) redirect("/masuk");
   if (sesi.menyamar) return gagal("Password pegawai tidak bisa diganti saat Anda masuk sebagai dia.");
   const p = skemaGanti.safeParse(Object.fromEntries(fd));
-  if (!p.success) return gagal("Periksa kembali isian.", Object.fromEntries(p.error.issues.map((i) => [String(i.path[0]), i.message])));
+  if (!p.success) return gagal("Periksa kembali isian.", galatDari(p.error));
   const auth = await getAuth();
   const h = await headers();
   try {

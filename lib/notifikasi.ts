@@ -1,7 +1,7 @@
 // Aturan notifikasi (docs/rombak-v2/02–04 bagian B). Fungsi murni: cron dan aksi menghitung keadaan,
 // fungsi di sini memutuskan apakah dan apa yang dikirim.
 
-import { TANGGAL_BATAS_INPUT, TANGGAL_INGAT_BULAN_DEPAN } from "./kegiatan-wajib";
+import { TANGGAL_BATAS_INPUT, TANGGAL_INGAT_BULAN_DEPAN, batasInputKegiatan } from "./kegiatan-wajib";
 import { labelPeriode, labelTanggal, periodeBerikut, periodeDari } from "./waktu";
 
 export type Pesan = { title: string; body: string; url: string; tag: string };
@@ -40,7 +40,7 @@ export function periodeKonfirmasi(hariIni: string): { periode: string; batas: st
   const d = Number(hariIni.slice(8, 10));
   const kini = periodeDari(hariIni);
   const periode = d >= TANGGAL_INGAT_BULAN_DEPAN ? periodeBerikut(kini, 1) : d <= TANGGAL_BATAS_INPUT ? kini : null;
-  return periode ? { periode, batas: `${periode}-${String(TANGGAL_BATAS_INPUT).padStart(2, "0")}` } : null;
+  return periode ? { periode, batas: batasInputKegiatan(periode) } : null;
 }
 
 export function pesanRencana(belum: number, p: { periode: string; batas: string }, hariIni: string): Pesan | null {

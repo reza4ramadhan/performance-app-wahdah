@@ -12,11 +12,9 @@ import { koordinatorAtauWakil } from "@/lib/akses";
 import { getDb, schema as s } from "@/lib/db";
 import { daftarTugas } from "@/lib/data/tugas";
 import { LABEL_STATUS_TUGAS } from "@/lib/ikp/tipe";
-import { LABEL_HARI } from "@/lib/set-tugas";
 import { wajibSesi } from "@/lib/sesi";
-import { rentangPekan } from "@/lib/tugas-saya";
 import { cn } from "@/lib/utils";
-import { hariDalamPekan, hariIni, jamLokal, keUtc, labelTanggal, tambahHari, tanggalLokal } from "@/lib/waktu";
+import { hariDalamPekan, hariIni, jamLokal, keUtc, labelTanggal, tambahHari, tanggalLokal, rentangTanggal, NAMA_HARI } from "@/lib/waktu";
 
 export const metadata: Metadata = { title: "Detail tugas" };
 
@@ -45,7 +43,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
   const tgl = tanggalLokal(t.tenggat, t.kantor);
   const jam = jamLokal(t.tenggat, t.kantor).replace(":", ".");
   const today = hariIni(t.kantor);
-  const pekan = rentangPekan(tgl);
+  const pekan = rentangTanggal("pekan", tgl);
   const [jejak, riwayat, item] = await Promise.all([
     t.setTugasItemId
       ? db
@@ -58,7 +56,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
   ]);
   const buka = t.status === "belum" || t.status === "dikerjakan" || t.status === "ditolak";
   const status = buka ? (t.lewat ? `Terlambat · tenggat ${labelTanggal(tgl)} ${jam}` : `Belum selesai · tenggat ${tgl === today ? "hari ini" : labelTanggal(tgl)} ${jam}`) : LABEL_STATUS_TUGAS[t.status];
-  const jenis = t.setTugasItemId ? `Rutin · ${item?.frekuensi === "pekanan" && item.hari !== null ? `setiap ${LABEL_HARI[item.hari]}` : "setiap hari kerja"}` : "Delegasi · sekali";
+  const jenis = t.setTugasItemId ? `Rutin · ${item?.frekuensi === "pekanan" && item.hari !== null ? `setiap ${NAMA_HARI[item.hari]}` : "setiap hari kerja"}` : "Delegasi · sekali";
 
   return (
     <div className="space-y-4">
@@ -106,7 +104,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
                       sel === "–" && "bg-muted text-muted-foreground",
                     )}
                   >
-                    <span>{LABEL_HARI[hariDalamPekan(d)].slice(0, 3)}</span>
+                    <span>{NAMA_HARI[hariDalamPekan(d)].slice(0, 3)}</span>
                     <span>{sel}</span>
                   </span>
                 );

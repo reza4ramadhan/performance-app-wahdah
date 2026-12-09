@@ -10,6 +10,7 @@ import { Kartu, Kepala, Kerangka } from "@/components/app/ui";
 import { getDb, schema as s } from "@/lib/db";
 import { pemakaiSet } from "@/lib/data/set-tugas";
 import { wajibSesi } from "@/lib/sesi";
+import { pengelolaUnit, punya } from "@/lib/akses";
 
 export const metadata: Metadata = { title: "Ubah set tugas" };
 
@@ -29,7 +30,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
   const sesi = await wajibSesi();
   const db = await getDb();
   const [set] = await db.select().from(s.setTugas).where(eq(s.setTugas.id, id));
-  if (!set || !(sesi.peran.has("admin") || sesi.penugasan.some((p) => p.peranKerja === "KSBK" && p.unitId === set.unitId))) notFound();
+  if (!set || !pengelolaUnit(sesi, set.unitId)) notFound();
   const [item, pemakai] = await Promise.all([
     db.select().from(s.setTugasItem).where(and(eq(s.setTugasItem.setTugasId, id), eq(s.setTugasItem.aktif, true))).orderBy(asc(s.setTugasItem.jamTenggat), asc(s.setTugasItem.urutan)),
     pemakaiSet(db, id),
@@ -55,7 +56,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
       <p className="rounded-xl bg-muted px-3 py-2.5 text-[12.5px] text-muted-foreground">
         Perubahan berlaku mulai besok{pemakai.length ? ` untuk ${pemakai.length} staf yang memakai set tugas ini` : ""}. Tugas hari ini tidak berubah.
       </p>
-      {sesi.peran.has("admin") && (
+      {punya(sesi, "admin") && (
         <Kartu className="space-y-1">
           <h2 className="text-sm font-semibold text-heading">Tugas lewat tengah malam (Admin)</h2>
           <p className="text-xs text-muted-foreground">Untuk shift malam: tugas berjam lebih awal dari jam ini dijadwalkan pada hari berikutnya. Kosongkan bila semua tugas di hari yang sama.</p>

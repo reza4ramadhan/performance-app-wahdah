@@ -1,18 +1,16 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Undo2 } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { kembalikanK3 } from "@/app/aksi/periode";
 import { kelasTeks } from "./kolom";
+import { useAksi } from "./use-aksi";
 
 export function KembalikanK3({ id }: { id: string }) {
   const [buka, setBuka] = useState(false);
   const [catatan, setCatatan] = useState("");
-  const [proses, mulai] = useTransition();
-  const router = useRouter();
+  const { proses, jalankan } = useAksi();
   if (!buka)
     return (
       <Button size="sm" variant="outline" onClick={() => setBuka(true)}>
@@ -27,14 +25,7 @@ export function KembalikanK3({ id }: { id: string }) {
           size="sm"
           variant="destructive"
           disabled={proses || !catatan.trim()}
-          onClick={() =>
-            mulai(async () => {
-              const r = await kembalikanK3(id, catatan);
-              if (r.ok) toast.success(r.pesan);
-              else toast.error(r.pesan);
-              router.refresh();
-            })
-          }
+          onClick={() => jalankan(() => kembalikanK3(id, catatan))}
         >
           Kembalikan ke penilai
         </Button>

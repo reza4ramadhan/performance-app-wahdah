@@ -1,24 +1,19 @@
 // Set Tugas (docs/rombak-v2/03 & 05): jadwal tugas rutin harian dari susunan Atur Tugas Staf per pekan.
 // Fungsi murni; lib/data/set-tugas.ts memuat data, memanggil ini, lalu menulis tugas_khusus_jadwal.
 
-import { hariDalamPekan, isHariKerja, tambahHari } from "./waktu";
-import { rentangPekan } from "./tugas-saya";
+import { hariDalamPekan, isHariKerja, tambahHari, rentangTanggal, seninPekan } from "./waktu";
 
 export type ItemRutin = { id: string; frekuensi: "harian" | "pekanan"; hari: number | null; jamTenggat: string; aktif: boolean };
 export type Pemasangan = { setTugasId: string | null; pekanMulai: string; dibuatPada: Date };
 export type JadwalRutin = { itemId: string; setTugasId: string; /** hari tugas */ tanggal: string; /** tanggal tenggat (bisa esok hari untuk shift malam) */ tenggat: string; jam: string };
 
-export const LABEL_HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"] as const;
-
-/** Senin pekan tanggal ini. */
-export const seninDari = (tanggal: string) => rentangPekan(tanggal).awal;
 
 /**
  * Set Tugas yang berlaku pada `tanggal`: baris Atur Tugas Staf terbaru dengan pekan mulai ≤ Senin pekan itu
  * (auto carry-over). Dua baris untuk pekan yang sama: yang dibuat terakhir menang.
  */
 export function setBerlaku(pasang: readonly Pemasangan[], tanggal: string): string | null {
-  const senin = seninDari(tanggal);
+  const senin = seninPekan(tanggal);
   let pilih: Pemasangan | null = null;
   for (const p of pasang) {
     if (p.pekanMulai > senin) continue;
@@ -55,4 +50,4 @@ export function jadwalRutin(p: {
 }
 
 /** Ujung jadwal yang disiapkan: Minggu pekan depan (agar pratinjau Besok dan susunan pekan depan sudah terbit). */
-export const ujungJadwal = (hariIni: string) => tambahHari(rentangPekan(hariIni).akhir, 7);
+export const ujungJadwal = (hariIni: string) => tambahHari(rentangTanggal("pekan", hariIni).akhir, 7);

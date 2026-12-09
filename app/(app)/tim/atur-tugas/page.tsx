@@ -12,9 +12,9 @@ import { koordinatorAtauWakil } from "@/lib/akses";
 import { getDb, schema as s } from "@/lib/db";
 import { stafRutin } from "@/lib/data/set-tugas";
 import { unitRutin } from "@/lib/data/tim-rutin";
-import { seninDari, setBerlaku } from "@/lib/set-tugas";
+import { setBerlaku } from "@/lib/set-tugas";
 import { wajibSesi } from "@/lib/sesi";
-import { hariIni, labelTanggal, periodeDari, tambahHari } from "@/lib/waktu";
+import { hariIni, labelTanggal, periodeDari, tambahHari, seninPekan } from "@/lib/waktu";
 
 export const metadata: Metadata = { title: "Atur Tugas Staf" };
 
@@ -37,7 +37,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
   const pekan: "ini" | "depan" = sp.pekan === "ini" ? "ini" : "depan";
   const db = await getDb();
   const today = hariIni(sesi.kantor);
-  const senin = tambahHari(seninDari(today), pekan === "ini" ? 0 : 7);
+  const senin = tambahHari(seninPekan(today), pekan === "ini" ? 0 : 7);
   const unitIds = unit.map((u) => u.unitId);
   const [staf, set] = await Promise.all([
     stafRutin(db, unitIds, periodeDari(today)),

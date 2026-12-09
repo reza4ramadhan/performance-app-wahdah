@@ -2,31 +2,24 @@
 
 // Ubah plot satu departemen (rombak v2, mockup Kor-5): centang staf yang melayani, tandai PJ utama.
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Star } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { simpanPlot } from "@/app/aksi/tim";
 import { cn } from "@/lib/utils";
+import { useAksi } from "./use-aksi";
 
 export function FormPlot({ unitId, skuoId, staf, awal, utamaAwal }: { unitId: string; skuoId: string; staf: { id: string; nama: string }[]; awal: string[]; utamaAwal: string | null }) {
   const [pilih, setPilih] = useState(awal);
   const [utama, setUtama] = useState(utamaAwal);
-  const [proses, mulai] = useTransition();
-  const router = useRouter();
+  const { proses, jalankan } = useAksi();
   const utamaEfektif = utama && pilih.includes(utama) ? utama : pilih.length === 1 ? pilih[0] : null;
   return (
     <form
       className="space-y-2"
       onSubmit={(e) => {
         e.preventDefault();
-        mulai(async () => {
-          const r = await simpanPlot(unitId, skuoId, pilih, utamaEfektif);
-          if (r.ok) toast.success(r.pesan);
-          else toast.error(r.pesan);
-          router.refresh();
-        });
+        jalankan(() => simpanPlot(unitId, skuoId, pilih, utamaEfektif));
       }}
     >
       <ul className="space-y-1.5">

@@ -9,7 +9,8 @@ import { indikatorDari } from "../ikp/katalog";
 import { PARAMETER } from "../ikp/tipe";
 import { periodeDari } from "../waktu";
 import { pjDariPlot } from "../plot";
-import { kondisiPenugasanBerlaku, paramIndikator } from "./ikp";
+import { paramIndikator } from "./ikp";
+import { kondisiPenugasanBerlaku } from "./kondisi";
 import { unitDalamBidang } from "./unit";
 
 type Kegiatan = typeof s.kegiatan.$inferSelect;

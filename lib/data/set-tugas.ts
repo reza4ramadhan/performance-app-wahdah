@@ -7,7 +7,9 @@ import { and, eq, gte, inArray, isNotNull, max } from "drizzle-orm";
 import { schema as s, type Db } from "../db";
 import { jadwalRutin, ujungJadwal, type ItemRutin } from "../set-tugas";
 import { hariIni, keUtc, periodeDari, tambahHari, tanggalLokal, type Kantor } from "../waktu";
-import { kondisiPenugasanBerlaku, liburPerKantor } from "./ikp";
+import { liburPerKantor } from "./ikp";
+import { kondisiPenugasanBerlaku } from "./kondisi";
+import { periodeDikunci } from "../ikp/tipe";
 
 /**
  * Regenerasi jadwal rutin penugasan-penugasan ini mulai `dari` (bawaan: besok) sampai ujung jadwal.
@@ -36,7 +38,7 @@ export async function regenerasiRutin(db: Db, penugasanIds: string[], dari?: str
   const itemById = new Map(item.map((i) => [i.id, i]));
   /** Garis versi tugas: versi pertama. Jadwal yang sudah dikerjakan pada tanggal itu tidak diterbitkan lagi untuk versi baru. */
   const asal = (itemId: string | null) => (itemId ? (itemById.get(itemId)?.asalId ?? itemId) : "");
-  const terkunci = new Set(periode.filter((p) => p.status === "sementara" || p.status === "disahkan").map((p) => p.id));
+  const terkunci = new Set(periode.filter((p) => periodeDikunci(p.status)).map((p) => p.id));
 
   let dibuat = 0;
   for (const p of pn) {

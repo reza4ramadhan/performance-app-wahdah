@@ -6,10 +6,10 @@ import { useState } from "react";
 import { Folder } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { ajukanUsulanRutin, simpanItemSet } from "@/app/aksi/set-tugas";
-import { LABEL_HARI } from "@/lib/set-tugas";
 import { cn } from "@/lib/utils";
 import { FormAksi, Galat } from "./form-aksi";
 import { kelasTeks } from "./kolom";
+import { NAMA_HARI } from "@/lib/waktu";
 
 const pilihan = (on: boolean) => cn("h-11 rounded-xl text-[13px]", on ? "border-2 border-primary bg-primary/10 font-semibold text-brand-700 dark:text-brand-200" : "border border-input bg-card");
 
@@ -34,7 +34,7 @@ function IsianJadwal({ awal }: { awal?: { frekuensi: "harian" | "pekanan"; hari:
         <label className="block">
           <span className="mb-1.5 block text-sm font-semibold text-heading">Hari</span>
           <select name="hari" defaultValue={awal?.hari ?? 1} className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm">
-            {LABEL_HARI.map((h, i) => (
+            {NAMA_HARI.map((h, i) => (
               <option key={h} value={i}>
                 {h}
               </option>

@@ -12,7 +12,7 @@ import { barisAntrean } from "@/lib/data/antrean";
 import { kontrolStaf, pitaK1 } from "@/lib/data/kontrol-staf";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDb, schema as s } from "@/lib/db";
-import { kondisiPenugasanBerlaku } from "@/lib/data/ikp";
+import { kondisiPenugasanBerlaku } from "@/lib/data/kondisi";
 import { bebanPekanIni, unitKoordinator } from "@/lib/data/tim-koordinator";
 import { petaBidang } from "@/lib/data/unit";
 import { angka, labelDurasi } from "@/lib/format";

@@ -10,6 +10,7 @@ import { catatAudit } from "@/lib/audit";
 import { getDb, schema as s } from "@/lib/db";
 import { nomor } from "@/lib/nomor";
 import { wajibPeran } from "@/lib/sesi";
+import { periodeDikunci } from "@/lib/ikp/tipe";
 
 async function bacaBerkas(berkas: File) {
   if (/\.xlsx$/i.test(berkas.name)) {
@@ -56,7 +57,7 @@ export async function simpanAbsensi(periodeId: string, baris: BarisAbsensi[]): P
   if (!/^\d{4}-\d{2}$/.test(periodeId)) return gagal("Pilih periode.");
   const db = await getDb();
   const [p] = await db.select({ status: s.periode.status }).from(s.periode).where(eq(s.periode.id, periodeId));
-  if (p && (p.status === "sementara" || p.status === "disahkan")) return gagal("Periode sudah dikunci.");
+  if (periodeDikunci(p?.status)) return gagal("Periode sudah dikunci.");
   const pegawai = await db.select({ id: s.pegawai.id, nama: s.pegawai.nama, nip: s.pegawai.nip, noHp: s.pegawai.noHp }).from(s.pegawai).where(eq(s.pegawai.aktif, true));
   // Validasi ulang dari angka, bukan dari hasil pratinjau klien.
   const ulang = validasiAbsensi(
@@ -109,7 +110,7 @@ export async function simpanAbsensiHari(_: HasilAksi | null, fd: FormData): Prom
     if (p.nip) cari.set(nomor(p.nip), p.id);
     if (p.noHp) cari.set(nomor(p.noHp), p.id);
   }
-  const kunci = new Set(periode.filter((p) => p.status === "sementara" || p.status === "disahkan").map((p) => p.id));
+  const kunci = new Set(periode.filter((p) => periodeDikunci(p.status)).map((p) => p.id));
   const galat: string[] = [];
   const sah: { pegawaiId: string; tanggal: string; jenis: (typeof JENIS_ABSEN)[number] }[] = [];
   let sendiri = 0;

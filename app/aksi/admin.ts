@@ -4,18 +4,18 @@ import { randomInt } from "node:crypto";
 import { and, count, eq, isNull, or } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { galatDari, zPeriode, zTanggal } from "@/lib/skema";
 import { berhasil, gagal, type HasilAksi } from "@/lib/aksi";
 import { catatAudit } from "@/lib/audit";
 import { buatAkun, resetPassword } from "@/lib/auth";
 import { getDb, schema as s, type Db } from "@/lib/db";
-import { kondisiPenugasanBerlaku } from "@/lib/data/ikp";
+import { kondisiPenugasanBerlaku } from "@/lib/data/kondisi";
 import { nomor } from "@/lib/nomor";
 import { petaBidang, petaWaka } from "@/lib/data/unit";
 import { PERAN_KERJA, PERAN_MANUAL, STATUS_KEPEGAWAIAN, type PeranManual } from "@/lib/ikp/tipe";
 import { wajibPeran } from "@/lib/sesi";
 import { hariIni, periodeDari } from "@/lib/waktu";
 
-const galatDari = (e: z.ZodError) => Object.fromEntries(e.issues.map((i) => [String(i.path[0]), i.message]));
 const opsional = z.string().trim().optional().transform((v) => (v ? v : undefined));
 
 /** Password sementara yang mudah dibacakan: 3 kata acak + 2 angka. */
@@ -146,7 +146,7 @@ export async function resetPasswordPegawai(pegawaiId: string): Promise<HasilAksi
 }
 
 const skemaBuka = z.object({
-  dariTanggal: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Isi tanggal."),
+  dariTanggal: zTanggal(),
   hari: z.coerce.number().int().min(1).max(14),
   alasan: z.string().trim().min(5, "Alasan wajib dicatat."),
 });
@@ -192,7 +192,7 @@ export async function simpanUnit(id: string | null, _: HasilAksi | null, fd: For
 
 // ── Penugasan ─────────────────────────────────────────────────────────────────
 
-const periode = z.string().regex(/^\d{4}-\d{2}$/, "Format YYYY-MM.");
+const periode = zPeriode("Format YYYY-MM.");
 const skemaPenugasan = z.object({
   pegawaiId: z.string().min(1, "Pilih pegawai."),
   peranKerja: z.enum(PERAN_KERJA),
@@ -361,7 +361,7 @@ export async function ubahIndikator(kode: string, _: HasilAksi | null, fd: FormD
 export async function tambahLibur(_: HasilAksi | null, fd: FormData): Promise<HasilAksi> {
   const sesi = await wajibPeran("admin");
   const p = z
-    .object({ tanggal: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Isi tanggal."), keterangan: z.string().trim().min(3, "Isi keterangan."), kantor: z.enum(["", "makassar", "jakarta"]) })
+    .object({ tanggal: zTanggal(), keterangan: z.string().trim().min(3, "Isi keterangan."), kantor: z.enum(["", "makassar", "jakarta"]) })
     .safeParse(Object.fromEntries(fd));
   if (!p.success) return gagal("Periksa isian.", galatDari(p.error));
   const db = await getDb();

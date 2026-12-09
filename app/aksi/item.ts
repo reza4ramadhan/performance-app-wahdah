@@ -5,7 +5,7 @@ import { refresh } from "next/cache";
 import { berhasil, gagal, type HasilAksi } from "@/lib/aksi";
 import { catatAudit } from "@/lib/audit";
 import { getDb, schema as s } from "@/lib/db";
-import { periodeTerbuka, tanggalPalingAwal } from "@/lib/data/batas";
+import { tanggalPalingAwal } from "@/lib/data/batas";
 import { buatItemOtomatis } from "@/lib/data/kegiatan";
 import { paramIndikator } from "@/lib/data/ikp";
 import { periksaIsian, skemaItem, type IsianItem } from "@/lib/ikp/form-item";
@@ -15,6 +15,7 @@ import { indikatorDari } from "@/lib/ikp/katalog";
 import { wajibSesi, type Sesi } from "@/lib/sesi";
 import { hariIni, jamLokal, keUtc, periodeDari, tambahHari, tanggalLokal, type Kantor, labelTanggal } from "@/lib/waktu";
 import { urutNama } from "@/lib/unit";
+import { periodeTerbuka } from "@/lib/ikp/tipe";
 
 /** "2026-10-21" atau "2026-10-21T08:15" di zona kantor → Date UTC. */
 function keWaktu(nilai: string, kantor: Kantor) {

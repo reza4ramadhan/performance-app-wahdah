@@ -1,10 +1,8 @@
 "use client";
 
-import { useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { HasilAksi } from "@/lib/aksi";
+import { useAksi } from "./use-aksi";
 
 /** Tombol untuk Server Action yang sudah di-bind (mis. hapusKegiatan.bind(null, id)). */
 export function TombolAksi({
@@ -24,8 +22,7 @@ export function TombolAksi({
   className?: string;
   label?: string;
 }) {
-  const [proses, mulai] = useTransition();
-  const router = useRouter();
+  const { proses, jalankan } = useAksi();
   return (
     <Button
       type="button"
@@ -36,12 +33,7 @@ export function TombolAksi({
       disabled={proses}
       onClick={() => {
         if (konfirmasi && !window.confirm(konfirmasi)) return;
-        mulai(async () => {
-          const r = await aksi();
-          if (r.ok) toast.success(r.pesan);
-          else toast.error(r.pesan);
-          router.refresh();
-        });
+        jalankan(aksi);
       }}
     >
       {children}

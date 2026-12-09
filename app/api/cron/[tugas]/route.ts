@@ -7,10 +7,12 @@ import { timingSafeEqual } from "node:crypto";
 import { and, count, eq, gte, inArray, lt, lte } from "drizzle-orm";
 import { periodeKonfirmasi, pesanMenunggu, pesanPengingat, pesanRencana } from "@/lib/notifikasi";
 import { getDb, schema as s } from "@/lib/db";
-import { kondisiPenugasanBerlaku, liburPerKantor, paramIndikator, periodeAtauBaru } from "@/lib/data/ikp";
+import { liburPerKantor, paramIndikator, periodeAtauBaru } from "@/lib/data/ikp";
+import { kondisiPenugasanBerlaku } from "@/lib/data/kondisi";
 import { pemeliharaanAktif } from "@/lib/pemeliharaan";
 import { kirimPush } from "@/lib/push";
 import { hariIni, hariKerjaAntara, isHariKerja, keUtc, periodeBerikut, periodeDari, rentangPeriode, tambahHari, tanggalLokal, type Kantor } from "@/lib/waktu";
+import { STATUS_ITEM_TERBUKA, STATUS_TUGAS_TERBUKA, itemKeluarTarget } from "@/lib/ikp/tipe";
 
 function sah(req: Request) {
   const rahasia = process.env.CRON_SECRET;
@@ -83,8 +85,8 @@ async function pengingatHarian(kantor: Kantor) {
       .innerJoin(s.tugasKhusus, eq(s.tugasKhusus.id, s.tugasKhususJadwal.tugasId))
       .innerJoin(s.penugasan, eq(s.penugasan.id, s.tugasKhusus.penugasanId))
       .where(and(inArray(s.penugasan.pegawaiId, ids), gte(s.tugasKhususJadwal.selesaiPada, awal), lt(s.tugasKhususJadwal.selesaiPada, akhir))),
-    pnStaf.length ? daftarItem(and(inArray(s.item.penugasanId, pnStaf), inArray(s.item.status, ["terbuka", "ditolak"])), { kantor, batas: 5000 }) : Promise.resolve([]),
-    pnStaf.length ? daftarTugas(and(inArray(s.tugasKhusus.penugasanId, pnStaf), inArray(s.tugasKhususJadwal.status, ["belum", "dikerjakan", "ditolak"]), lt(s.tugasKhususJadwal.tenggat, akhir)), 5000) : Promise.resolve([]),
+    pnStaf.length ? daftarItem(and(inArray(s.item.penugasanId, pnStaf), inArray(s.item.status, [...STATUS_ITEM_TERBUKA])), { kantor, batas: 5000 }) : Promise.resolve([]),
+    pnStaf.length ? daftarTugas(and(inArray(s.tugasKhusus.penugasanId, pnStaf), inArray(s.tugasKhususJadwal.status, [...STATUS_TUGAS_TERBUKA]), lt(s.tugasKhususJadwal.tenggat, akhir)), 5000) : Promise.resolve([]),
   ]);
   const aktif = new Set([...item, ...jurnal, ...selesaiItem, ...selesaiTugas].map((x) => x.id));
   let dikirim = 0;
@@ -92,7 +94,7 @@ async function pengingatHarian(kantor: Kantor) {
   for (const id of ids) {
     const milik = pn.filter((p) => p.pegawaiId === id);
     const pola = milik.some((p) => p.peranKerja === "SBK") ? "administrasi" : milik.some((p) => p.peranKerja === "SK") ? "rutin" : null;
-    const it = itemBuka.filter((i) => i.pemilikId === id && !i.pendingDana && !(i.kegiatanStatus && !["jalan", "geser"].includes(i.kegiatanStatus)) && i.tenggat && i.tenggat <= today);
+    const it = itemBuka.filter((i) => i.pemilikId === id && !i.pendingDana && !itemKeluarTarget(i) && i.tenggat && i.tenggat <= today);
     const tg = tugasBuka.filter((t) => t.stafId === id);
     const pesan = pesanPengingat(
       {

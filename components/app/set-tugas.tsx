@@ -3,36 +3,19 @@
 // Komponen klien Set Tugas (rombak v2, mockup KR-3/KR-4/KR-5): buat/ganti nama, duplikat, ubah tugas dalam set,
 // aturan tengah malam (Admin), dan pilihan set per staf di Atur Tugas Staf.
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { ChevronRight, Copy, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { aturGantiHari, aturSetStaf, duplikatSetTugas, hapusItemSet, putuskanUsulanRutin, simpanSetTugas } from "@/app/aksi/set-tugas";
-import type { HasilAksi } from "@/lib/aksi";
-import { LABEL_HARI } from "@/lib/set-tugas";
 import { cn } from "@/lib/utils";
 import { FormItemSet, type AwalItemSet } from "./form-rutin";
-
-function useAksi() {
-  const [proses, mulai] = useTransition();
-  const router = useRouter();
-  const jalankan = (aksi: () => Promise<HasilAksi>, lalu?: (r: Extract<HasilAksi, { ok: true }>) => void) =>
-    mulai(async () => {
-      const r = await aksi();
-      if (r.ok) {
-        toast.success(r.pesan);
-        lalu?.(r);
-      } else toast.error(r.galat ? Object.values(r.galat)[0] : r.pesan);
-      router.refresh();
-    });
-  return { proses, jalankan, router };
-}
+import { NAMA_HARI } from "@/lib/waktu";
+import { useAksi } from "./use-aksi";
 
 export function SetBaru({ unitId }: { unitId: string }) {
   const [nama, setNama] = useState("");
-  const { proses, jalankan, router } = useAksi();
+  const { proses, jalankan, router } = useAksi({ galatPertama: true });
   return (
     <form
       className="flex gap-2"
@@ -51,7 +34,7 @@ export function SetBaru({ unitId }: { unitId: string }) {
 
 export function NamaSet({ id, nama: awal }: { id: string; nama: string }) {
   const [nama, setNama] = useState(awal);
-  const { proses, jalankan } = useAksi();
+  const { proses, jalankan } = useAksi({ galatPertama: true });
   return (
     <form
       className="flex gap-2"
@@ -69,7 +52,7 @@ export function NamaSet({ id, nama: awal }: { id: string; nama: string }) {
 }
 
 export function TombolDuplikat({ id }: { id: string }) {
-  const { proses, jalankan, router } = useAksi();
+  const { proses, jalankan, router } = useAksi({ galatPertama: true });
   return (
     <Button variant="outline" disabled={proses} onClick={() => jalankan(() => duplikatSetTugas(id), (r) => r.id && router.push(`/tim/set-tugas/${r.id}`))}>
       <Copy className="size-4" /> Duplikat
@@ -80,8 +63,8 @@ export function TombolDuplikat({ id }: { id: string }) {
 /** Satu tugas dalam set: ketuk untuk ubah; hapus berlaku mulai besok. */
 export function BarisItemSet({ setId, item }: { setId: string; item: AwalItemSet }) {
   const [buka, setBuka] = useState(false);
-  const { proses, jalankan } = useAksi();
-  const frek = item.frekuensi === "harian" ? "Setiap hari kerja" : `Setiap ${LABEL_HARI[item.hari ?? 1]}`;
+  const { proses, jalankan } = useAksi({ galatPertama: true });
+  const frek = item.frekuensi === "harian" ? "Setiap hari kerja" : `Setiap ${NAMA_HARI[item.hari ?? 1]}`;
   return (
     <li className="border-b border-border/60 last:border-0">
       <button type="button" onClick={() => setBuka((x) => !x)} aria-expanded={buka} className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left">
@@ -125,7 +108,7 @@ export function TambahItemSet({ setId }: { setId: string }) {
 /** Aturan tugas lewat tengah malam (hanya Admin). */
 export function GantiHari({ id, jam: awal }: { id: string; jam: string | null }) {
   const [jam, setJam] = useState(awal ?? "");
-  const { proses, jalankan } = useAksi();
+  const { proses, jalankan } = useAksi({ galatPertama: true });
   return (
     <form
       className="flex items-end gap-2"
@@ -148,15 +131,17 @@ export function GantiHari({ id, jam: awal }: { id: string; jam: string | null })
 /** Atur Tugas Staf: pilih set untuk satu staf; tersimpan langsung. */
 export function PilihSetStaf({ penugasanId, set, nilai, pekan, berubah }: { penugasanId: string; set: { id: string; nama: string }[]; nilai: string | null; pekan: "ini" | "depan"; berubah: boolean }) {
   const [v, setV] = useState(nilai ?? "");
-  const { proses, jalankan } = useAksi();
+  const { proses, jalankan } = useAksi({ galatPertama: true });
   return (
     <select
       value={v}
       disabled={proses}
       aria-label="Set tugas"
       onChange={(e) => {
+        const sebelum = v;
         setV(e.target.value);
-        jalankan(() => aturSetStaf(penugasanId, e.target.value || null, pekan));
+        // Gagal disimpan: kembalikan pilihan agar tampilan sesuai data.
+        jalankan(() => aturSetStaf(penugasanId, e.target.value || null, pekan), undefined, () => setV(sebelum));
       }}
       className={cn("h-10 max-w-[12rem] rounded-xl border px-2.5 text-[13px]", berubah ? "border-2 border-gold-500 font-semibold" : "border-input", "bg-card")}
     >
@@ -175,7 +160,7 @@ export function PutusanUsulanRutin({ id, set, awal }: { id: string; set: { id: s
   const [tujuan, setTujuan] = useState(awal ?? set[0]?.id ?? "");
   const [tolak, setTolak] = useState(false);
   const [alasan, setAlasan] = useState("");
-  const { proses, jalankan } = useAksi();
+  const { proses, jalankan } = useAksi({ galatPertama: true });
   return (
     <div className="space-y-2.5">
       <label className="block">

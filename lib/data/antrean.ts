@@ -4,7 +4,7 @@ import "server-only";
 import { and, count, eq, inArray, ne, or, type SQL } from "drizzle-orm";
 import type { ItemAntrean } from "@/components/app/verifikasi-massal";
 import { getDb, schema as s } from "../db";
-import { idKoordinator } from "../akses";
+import { idKoordinator, punya } from "../akses";
 import type { Sesi } from "../sesi";
 import { hariIni, hariKerjaAntara, labelTanggal, tanggalLokal } from "../waktu";
 import { paramIndikator } from "./ikp";
@@ -24,8 +24,8 @@ export async function kondisiAntrean(sesi: Sesi): Promise<SQL | undefined> {
   const tim = sesi.tim.map((b) => b.id);
   if (ko.length && tim.length) jalur.push(and(inArray(s.penugasan.koordinatorId, idKoordinator(sesi)), inArray(s.penugasan.id, tim), inArray(s.item.indikatorKode, ko))!);
   const bukanMilikSaya = ne(s.penugasan.pegawaiId, sesi.pegawaiId);
-  if (sesi.peran.has("keuangan") && kode("keuangan").length) jalur.push(and(bukanMilikSaya, inArray(s.item.indikatorKode, kode("keuangan")))!);
-  if (sesi.peran.has("admin") && kode("admin").length) jalur.push(and(bukanMilikSaya, inArray(s.item.indikatorKode, kode("admin")))!);
+  if (punya(sesi, "keuangan") && kode("keuangan").length) jalur.push(and(bukanMilikSaya, inArray(s.item.indikatorKode, kode("keuangan")))!);
+  if (punya(sesi, "admin") && kode("admin").length) jalur.push(and(bukanMilikSaya, inArray(s.item.indikatorKode, kode("admin")))!);
   if (!jalur.length) return eq(s.item.id, "-");
   return and(eq(s.item.status, "diajukan"), or(...jalur));
 }

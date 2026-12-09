@@ -7,7 +7,7 @@ import type { PeranKerja } from "../ikp/tipe";
 import type { Sesi } from "../sesi";
 import { bidangDari } from "../unit";
 import { hariIni, keUtc, periodeDari, tambahHari, type Kantor } from "../waktu";
-import { kondisiPenugasanBerlaku } from "./ikp";
+import { kondisiPenugasanBerlaku } from "./kondisi";
 import { unitDalamBidang } from "./unit";
 
 export type AnggotaTim = {

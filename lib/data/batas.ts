@@ -3,7 +3,7 @@
 import "server-only";
 import { and, eq, gt } from "drizzle-orm";
 import { schema as s, type Db } from "../db";
-import { PARAMETER, type StatusPeriode } from "../ikp/tipe";
+import { PARAMETER } from "../ikp/tipe";
 import { geserHariKerja, hariIni, type Kantor } from "../waktu";
 import { liburPerKantor } from "./ikp";
 
@@ -17,6 +17,3 @@ export async function tanggalPalingAwal(db: Db, pegawaiId: string, kantor: Kanto
     .where(and(eq(s.bukaKunci.pegawaiId, pegawaiId), gt(s.bukaKunci.berlakuSampai, sekarang)));
   return [normal, ...buka.map((b) => b.dari)].sort()[0];
 }
-
-/** Periode yang masih menerima input pegawai. */
-export const periodeTerbuka = (status: StatusPeriode | undefined) => status === undefined || status === "berjalan" || status === "verifikasi";

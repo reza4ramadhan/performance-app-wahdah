@@ -7,6 +7,7 @@
 import { and, eq, or } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { galatDari } from "@/lib/skema";
 import { berhasil, gagal, type HasilAksi } from "@/lib/aksi";
 import { catatAudit } from "@/lib/audit";
 import { setelPassword } from "@/lib/auth";
@@ -68,7 +69,7 @@ const skemaReset = z
 /** Langkah 2: periksa kode lalu simpan password baru. Berhasil → /masuk?diganti=1. */
 export async function resetDenganKode(_: HasilAksi | null, fd: FormData): Promise<HasilAksi | null> {
   const p = skemaReset.safeParse({ ...Object.fromEntries(fd), identitas: bacaIdentitas(fd) });
-  if (!p.success) return gagal("Periksa kembali isian.", Object.fromEntries(p.error.issues.map((i) => [String(i.path[0]), i.message])));
+  if (!p.success) return gagal("Periksa kembali isian.", galatDari(p.error));
   const db = await getDb();
   const akun = await cariAkun(db, p.data.identitas);
   const hasil = akun ? await periksaKode(db, akun.userId, p.data.kode) : "kedaluwarsa";

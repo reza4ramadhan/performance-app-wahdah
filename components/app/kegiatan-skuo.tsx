@@ -4,7 +4,7 @@
 import type { BarisItem } from "@/lib/data/item";
 import { indikatorDari } from "@/lib/ikp/katalog";
 import { PARAMETER } from "@/lib/ikp/tipe";
-import { jamLokal, labelTanggalPanjang, tanggalLokal, type Kantor } from "@/lib/waktu";
+import { jamLokal, labelTanggalPanjang, tanggalLokal, type Kantor, selisihHari } from "@/lib/waktu";
 import { BarisPekerjaan, type ItemPekerjaan } from "./isi-pekerjaan";
 import { TombolCatat } from "./tombol-catat";
 import { Lencana } from "./ui";
@@ -44,7 +44,7 @@ export function KartuKegiatan({ kegiatan: k, items, hariIni, kantor, minTanggal 
     ...dari("SBK-5").map((i) => ({ kunci: i.id, label: "Arsip", ket: i.data.judul || i.data.jenis, kode: i.indikatorKode, item: i })),
   ];
   const selesai = baris.filter((b) => b.item?.status === "diajukan" || b.item?.status === "disetujui").length;
-  const selisih = Math.round((Date.parse(k.tanggal) - Date.parse(hariIni)) / 86_400_000);
+  const selisih = selisihHari(hariIni, k.tanggal);
   const keg = { id: k.id, nama: k.nama, tanggal: k.tanggal };
 
   return (

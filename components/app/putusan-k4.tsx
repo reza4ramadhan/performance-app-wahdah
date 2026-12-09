@@ -1,33 +1,16 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { periksaK4, tetapkanK4, tolakK4Waka } from "@/app/aksi/k4";
-import type { HasilAksi } from "@/lib/aksi";
 import { POIN_K4, type TingkatK4 } from "@/lib/ikp/tipe";
 import { kelasTeks } from "./kolom";
 import { PilihCari } from "./pilih-cari";
-
-function useJalankan() {
-  const [proses, mulai] = useTransition();
-  const router = useRouter();
-  return {
-    proses,
-    jalankan: (f: () => Promise<HasilAksi>) =>
-      mulai(async () => {
-        const r = await f();
-        if (r.ok) toast.success(r.pesan);
-        else toast.error(r.pesan);
-        router.refresh();
-      }),
-  };
-}
+import { useAksi } from "./use-aksi";
 
 export function PeriksaK4({ id }: { id: string }) {
   const [catatan, setCatatan] = useState("");
-  const { proses, jalankan } = useJalankan();
+  const { proses, jalankan } = useAksi();
   return (
     <div className="mt-3 space-y-2">
       <textarea value={catatan} onChange={(e) => setCatatan(e.target.value)} rows={2} className={kelasTeks} placeholder="Catatan (wajib bila ditolak)" aria-label="Catatan" />
@@ -48,7 +31,7 @@ const OPSI = (Object.entries(POIN_K4) as [TingkatK4, readonly number[]][]).flatM
 export function TetapkanK4({ id, usulan }: { id: string; usulan: TingkatK4 }) {
   const [pilih, setPilih] = useState(`${usulan}:${POIN_K4[usulan][0]}`);
   const [catatan, setCatatan] = useState("");
-  const { proses, jalankan } = useJalankan();
+  const { proses, jalankan } = useAksi();
   const [t, p] = pilih.split(":") as [TingkatK4, string];
   return (
     <div className="mt-3 space-y-2">

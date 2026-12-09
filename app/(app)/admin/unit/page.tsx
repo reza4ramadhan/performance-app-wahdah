@@ -7,10 +7,10 @@ import { PilihCari } from "@/components/app/pilih-cari";
 import { Input } from "@/components/ui/input";
 import { simpanUnit } from "@/app/aksi/admin";
 import { getDb, schema as s } from "@/lib/db";
-import { kondisiPenugasanBerlaku } from "@/lib/data/ikp";
+import { kondisiPenugasanBerlaku } from "@/lib/data/kondisi";
 import { wajibPeran } from "@/lib/sesi";
 import { hariIni, periodeDari } from "@/lib/waktu";
-import { polaBawaan } from "@/lib/unit";
+import { polaBawaan, urutNama } from "@/lib/unit";
 import { JenisInduk } from "./jenis-induk";
 
 const POLA = [
@@ -45,7 +45,7 @@ async function Isi() {
       .where(and(eq(s.penugasan.peranKerja, "WAKA"), kondisiPenugasanBerlaku(periodeDari(hariIni(sesi.kantor))))),
   ]);
   // Urut nomor seperti di struktur (1, 2, …, 10 dan 1.1, 1.2, …), bukan urutan huruf.
-  const unit = semuaUnit.sort((a, b) => a.jenis.localeCompare(b.jenis) || a.nama.localeCompare(b.nama, "id", { numeric: true }));
+  const unit = semuaUnit.sort((a, b) => a.jenis.localeCompare(b.jenis) || urutNama(a.nama, b.nama));
   const nama = new Map(unit.map((u) => [u.id, u.nama]));
   const namaWaka = new Map(waka.map((w) => [w.id, w.nama]));
 

@@ -16,6 +16,7 @@ import { setBerlaku } from "@/lib/set-tugas";
 import type { Sesi } from "@/lib/sesi";
 import { cn } from "@/lib/utils";
 import { jamLokal, keUtc, labelTanggal, labelTanggalPanjang, periodeDari, tambahHari, tanggalLokal } from "@/lib/waktu";
+import { STATUS_TUGAS_TERBUKA } from "@/lib/ikp/tipe";
 
 const jam = (t: BarisTugas) => jamLokal(t.tenggat, t.kantor).replace(":", ".");
 
@@ -30,7 +31,7 @@ export async function TugasRutin({ sesi, hariIni }: { sesi: Sesi; hariIni: strin
       and(
         kondisiTugasPenugasan(pnIds),
         lte(s.tugasKhususJadwal.tenggat, keUtc(tambahHari(hariIni, 15), sesi.kantor)),
-        or(inArray(s.tugasKhususJadwal.status, ["belum", "dikerjakan", "ditolak"]), gte(s.tugasKhususJadwal.tenggat, keUtc(hariIni, sesi.kantor))),
+        or(inArray(s.tugasKhususJadwal.status, [...STATUS_TUGAS_TERBUKA]), gte(s.tugasKhususJadwal.tenggat, keUtc(hariIni, sesi.kantor))),
       ),
       400,
     ),

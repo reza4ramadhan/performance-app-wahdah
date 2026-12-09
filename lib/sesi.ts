@@ -2,14 +2,15 @@
 // Dipanggil di dalam <Suspense> (Cache Components) dan di awal setiap Server Action.
 
 import "server-only";
-import { and, eq, gte, inArray, isNull, lte, ne, or } from "drizzle-orm";
+import { and, eq, inArray, ne, or } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import type { Aktor } from "./akses";
+import { punya, type Aktor } from "./akses";
 import { getAuth } from "./auth";
 import { PERAN_SUPER_ADMIN } from "./auth-config";
 import { getDb, schema as s } from "./db";
+import { kondisiPenugasanBerlaku } from "./data/kondisi";
 import { peranTertinggi } from "./amanah";
 import type { PeranKerja, PeranSistem } from "./ikp/tipe";
 import { bidangDari, polaBawaan, wakaDari, type PolaKerja } from "./unit";
@@ -74,7 +75,6 @@ export const bacaSesi = cache(async (): Promise<Sesi | null> => {
 
   const kantor = pg.kantor as Kantor;
   const periode = periodeDari(hariIni(kantor));
-  const aktifDi = (p: string) => and(lte(s.penugasan.periodeMulai, p), or(isNull(s.penugasan.periodeSelesai), gte(s.penugasan.periodeSelesai, p)));
   const [unit, wakilDari] = await Promise.all([
     db.select({ id: s.unit.id, jenis: s.unit.jenis, indukId: s.unit.indukId, wakaId: s.unit.wakaId }).from(s.unit),
     koordinatorYangDiwakili(pg.id, periode),
@@ -90,8 +90,7 @@ export const bacaSesi = cache(async (): Promise<Sesi | null> => {
       .where(
         and(
           eq(s.penugasan.pegawaiId, pg.id),
-          lte(s.penugasan.periodeMulai, periode),
-          or(isNull(s.penugasan.periodeSelesai), gte(s.penugasan.periodeSelesai, periode)),
+          kondisiPenugasanBerlaku(periode),
         ),
       ),
     db
@@ -101,8 +100,7 @@ export const bacaSesi = cache(async (): Promise<Sesi | null> => {
       .where(
         and(
           eq(s.pegawai.aktif, true),
-          lte(s.penugasan.periodeMulai, periode),
-          or(isNull(s.penugasan.periodeSelesai), gte(s.penugasan.periodeSelesai, periodeBerikut(periode, -1))),
+          kondisiPenugasanBerlaku(periodeBerikut(periode, -1), periode),
           or(
             eq(s.penugasan.koordinatorId, pg.id),
             // Wakil Koordinator: penugasan yang dikoordinasikan koordinator yang saya wakili (bukan milik saya).
@@ -141,12 +139,12 @@ export const bacaSesi = cache(async (): Promise<Sesi | null> => {
     const unitWakil = await db
       .select({ unitId: s.penugasan.unitId })
       .from(s.penugasan)
-      .where(and(eq(s.penugasan.pegawaiId, pegawaiId), eq(s.penugasan.wakil, true), aktifDi(p)));
+      .where(and(eq(s.penugasan.pegawaiId, pegawaiId), eq(s.penugasan.wakil, true), kondisiPenugasanBerlaku(p)));
     if (!unitWakil.length) return [];
     const ko = await db
       .selectDistinct({ id: s.penugasan.pegawaiId })
       .from(s.penugasan)
-      .where(and(inArray(s.penugasan.unitId, unitWakil.map((u) => u.unitId)), eq(s.penugasan.peranKerja, "KSBK"), eq(s.penugasan.wakil, false), ne(s.penugasan.pegawaiId, pegawaiId), aktifDi(p)));
+      .where(and(inArray(s.penugasan.unitId, unitWakil.map((u) => u.unitId)), eq(s.penugasan.peranKerja, "KSBK"), eq(s.penugasan.wakil, false), ne(s.penugasan.pegawaiId, pegawaiId), kondisiPenugasanBerlaku(p)));
     return ko.map((k) => k.id);
   }
 });
@@ -162,6 +160,6 @@ export async function wajibSesi(): Promise<Sesi> {
 /** Wajib salah satu peran sistem; selain itu kembali ke beranda. */
 export async function wajibPeran(...peran: PeranSistem[]): Promise<Sesi> {
   const sesi = await wajibSesi();
-  if (!peran.some((p) => sesi.peran.has(p))) redirect("/?akses=ditolak");
+  if (!punya(sesi, ...peran)) redirect("/?akses=ditolak");
   return sesi;
 }

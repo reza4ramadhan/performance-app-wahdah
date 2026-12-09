@@ -3,13 +3,12 @@
 // Konfirmasi rencana per kegiatan (rombak v2, mockup Kor-3): Jalan · Geser (tanggal baru) · Tunda · Batal (alasan).
 // Status langsung tersimpan; checklist staf dibuat begitu kegiatan berstatus Jalan atau Geser.
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ubahStatusKegiatan } from "@/app/aksi/tim";
 import { cn } from "@/lib/utils";
+import { useAksi } from "./use-aksi";
 
 type Status = "rencana" | "jalan" | "geser" | "tunda" | "batal";
 
@@ -25,18 +24,8 @@ export function StatusKegiatan({ id, status, tanggal, alasan, min, max }: { id: 
   const [pilih, setPilih] = useState<Status>(status);
   const [tgl, setTgl] = useState(tanggal);
   const [teks, setTeks] = useState(alasan ?? "");
-  const [proses, mulai] = useTransition();
-  const router = useRouter();
-  const kirim = (input: Record<string, string>) =>
-    mulai(async () => {
-      const r = await ubahStatusKegiatan(id, input);
-      if (r.ok) toast.success(r.pesan);
-      else {
-        toast.error(r.galat ? Object.values(r.galat)[0] : r.pesan);
-        setPilih(status);
-      }
-      router.refresh();
-    });
+  const { proses, jalankan } = useAksi({ galatPertama: true });
+  const kirim = (input: Record<string, string>) => jalankan(() => ubahStatusKegiatan(id, input), undefined, () => setPilih(status));
 
   if (status === "tunda") return <p className="text-[12.5px] font-medium text-muted-foreground">Ditunda: masuk rencana bulan berikutnya.</p>;
 
@@ -107,15 +96,8 @@ export function TetapkanTanggal({ id, min, max }: { id: string; min: string; max
   const [tgl, setTgl] = useState("");
   const [batal, setBatal] = useState(false);
   const [alasan, setAlasan] = useState("");
-  const [proses, mulai] = useTransition();
-  const router = useRouter();
-  const kirim = (input: Record<string, string>) =>
-    mulai(async () => {
-      const r = await ubahStatusKegiatan(id, input);
-      if (r.ok) toast.success(r.pesan);
-      else toast.error(r.galat ? Object.values(r.galat)[0] : r.pesan);
-      router.refresh();
-    });
+  const { proses, jalankan } = useAksi({ galatPertama: true });
+  const kirim = (input: Record<string, string>) => jalankan(() => ubahStatusKegiatan(id, input));
   if (batal)
     return (
       <form className="flex gap-2" onSubmit={(e) => (e.preventDefault(), kirim({ status: "batal", alasan }))}>

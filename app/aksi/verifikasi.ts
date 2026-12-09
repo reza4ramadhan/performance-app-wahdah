@@ -9,6 +9,7 @@ import { getDb, schema as s } from "@/lib/db";
 import { paramIndikator } from "@/lib/data/ikp";
 import { beritahu } from "@/lib/push";
 import { wajibSesi } from "@/lib/sesi";
+import { periodeDikunci } from "@/lib/ikp/tipe";
 
 /**
  * Setujui atau tolak satu/banyak item (plan.md Bagian 8 butir 9–10).
@@ -41,7 +42,7 @@ export async function verifikasiItem(ids: string[], keputusan: "setuju" | "tolak
     }
     if (r.item.status !== "diajukan") continue;
     const st = periode.find((p) => p.id === r.item.periodeId)?.status;
-    if (st === "sementara" || st === "disahkan") {
+    if (periodeDikunci(st)) {
       ditolak.push("Periode sudah dikunci.");
       continue;
     }

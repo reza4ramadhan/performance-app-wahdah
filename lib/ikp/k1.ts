@@ -8,6 +8,7 @@ import { kunciAmanah } from "../amanah";
 import { KATALOG, type DefinisiIndikator, type Verifikator } from "./katalog";
 import { PARAMETER, type PeranKerja, type StatusItem, type StatusTugas } from "./tipe";
 import { geserHariKerja, hariKerjaAntara, rentangPeriode, tambahHari, tanggalLokal, type Kantor } from "../waktu";
+import { batasInputKegiatan } from "../kegiatan-wajib";
 
 // ── Masukan ───────────────────────────────────────────────────────────────────
 
@@ -348,7 +349,7 @@ class Evaluasi {
     // b — SPP/SPB tidak dikembalikan Keuangan: nonaktif sampai verifikasi Keuangan berjalan lagi.
 
     // c — kegiatan bulanan diinput paling lambat tanggal 5.
-    const batasC = `${this.ctx.periode}-05`;
+    const batasC = batasInputKegiatan(this.ctx.periode);
     const keg = this.ctx.kegiatan.filter((k) => k.unitId === pn.unitId);
     const pertama = keg.map((k) => lokal(k.dibuatPada)).sort()[0];
     if (pertama) sub.push(hasil(s.c, 1, pertama <= batasC ? 1 : 0, p.standar));

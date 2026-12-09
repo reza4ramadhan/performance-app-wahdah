@@ -10,9 +10,9 @@ import { hasilPeriode } from "@/lib/data/ikp";
 import { muatTugasSaya } from "@/lib/data/tugas-saya";
 import { angka } from "@/lib/format";
 import type { Sesi } from "@/lib/sesi";
-import { kelompokkanTugasSaya, rentangPekan, unitDari, unitPendek, type BarisTugasSaya } from "@/lib/tugas-saya";
+import { kelompokkanTugasSaya, unitDari, unitPendek, type BarisTugasSaya } from "@/lib/tugas-saya";
 import { cn } from "@/lib/utils";
-import { keUtc, labelTanggal, labelTanggalPanjang, periodeDari } from "@/lib/waktu";
+import { keUtc, labelTanggal, labelTanggalPanjang, periodeDari, rentangTanggal } from "@/lib/waktu";
 
 /**
  * `segmen`: tab Saya | Tim untuk koordinator (ditampilkan di bawah judul); `sub`: baris kecil di atas judul.
@@ -38,7 +38,7 @@ export async function TugasSaya({
   const unit = unitDari(baris.length ? baris : sesi.penugasan.map((p) => ({ unitId: p.unitId, unitNama: p.unitNama })));
   const rangkap = new Set(sesi.penugasan.filter((p) => p.peranKerja === "SBK" || p.peranKerja === "SK").map((p) => p.unitId)).size > 1;
   const pilihUnit = typeof sp.unit === "string" && unit.some((u) => u.id === sp.unit) ? sp.unit : null;
-  const kelompok = kelompokkanTugasSaya(pilihUnit ? baris.filter((b) => b.unitId === pilihUnit) : baris, hariIni, keUtc(rentangPekan(hariIni).awal, sesi.kantor));
+  const kelompok = kelompokkanTugasSaya(pilihUnit ? baris.filter((b) => b.unitId === pilihUnit) : baris, hariIni, keUtc(rentangTanggal("pekan", hariIni).awal, sesi.kantor));
   const catat = sesi.penugasan.some((p) => p.peranKerja === "SBK");
   const labelUnit = rangkap ? (b: BarisTugasSaya) => unitPendek(b.unitNama) : () => null;
 

@@ -3,16 +3,14 @@
 // Verifikasi koordinator (rombak v2, mockup Kor-2): daftar pekerjaan staf dengan Setujui / Tolak (alasan wajib)
 // per baris, dan "Setujui semua yang tepat waktu" untuk yang selesai sebelum tenggat.
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Check, ExternalLink, X } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { verifikasiTugas } from "@/app/aksi/tugas";
 import { setujuiSemuaTepatWaktu, verifikasiItem } from "@/app/aksi/verifikasi";
-import type { HasilAksi } from "@/lib/aksi";
 import { cn } from "@/lib/utils";
+import { useAksi } from "./use-aksi";
 
 export type BarisVerifikasi = {
   jenis: "item" | "tugas";
@@ -29,21 +27,6 @@ export type BarisVerifikasi = {
 };
 
 const ALASAN = ["Bukti tidak bisa dibuka", "Bukti tidak sesuai", "Tanggal salah"];
-
-function useAksi() {
-  const [proses, mulai] = useTransition();
-  const router = useRouter();
-  const jalankan = (aksi: () => Promise<HasilAksi>, lalu?: () => void) =>
-    mulai(async () => {
-      const r = await aksi();
-      if (r.ok) {
-        toast.success(r.pesan);
-        lalu?.();
-      } else toast.error(r.pesan);
-      router.refresh();
-    });
-  return { proses, jalankan };
-}
 
 export function SetujuiSemua({ n }: { n: number }) {
   const { proses, jalankan } = useAksi();

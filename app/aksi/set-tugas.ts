@@ -6,26 +6,23 @@
 import { and, eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { koordinatorAtauWakil } from "@/lib/akses";
+import { galatDari, zJam } from "@/lib/skema";
+import { koordinatorAtauWakil, pengelolaUnit, punya } from "@/lib/akses";
 import { berhasil, gagal, type HasilAksi } from "@/lib/aksi";
 import { catatAudit } from "@/lib/audit";
 import { getDb, schema as s, type Db } from "@/lib/db";
-import { kondisiPenugasanBerlaku } from "@/lib/data/ikp";
+import { kondisiPenugasanBerlaku } from "@/lib/data/kondisi";
 import { pemakaiSet, regenerasiRutin } from "@/lib/data/set-tugas";
 import { beritahu } from "@/lib/push";
-import { seninDari, setBerlaku } from "@/lib/set-tugas";
+import { setBerlaku } from "@/lib/set-tugas";
 import { wajibSesi, type Sesi } from "@/lib/sesi";
-import { hariIni, labelTanggal, periodeDari, tambahHari } from "@/lib/waktu";
+import { hariIni, labelTanggal, periodeDari, tambahHari, seninPekan } from "@/lib/waktu";
 
-const galatDari = (e: z.ZodError) => Object.fromEntries(e.issues.map((i) => [String(i.path[0]), i.message]));
-const jam = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Isi jam tenggat.");
-
-/** Koordinator (atau wakil) unit ini, atau Admin. */
-const pengelola = (sesi: Sesi, unitId: string) => sesi.peran.has("admin") || sesi.penugasan.some((p) => p.peranKerja === "KSBK" && p.unitId === unitId);
+const jam = zJam();
 
 async function setMilik(db: Db, sesi: Sesi, setId: string) {
   const [x] = await db.select().from(s.setTugas).where(eq(s.setTugas.id, setId));
-  return x && pengelola(sesi, x.unitId) ? x : null;
+  return x && pengelolaUnit(sesi, x.unitId) ? x : null;
 }
 
 /** Regenerasi untuk semua staf yang memakai set ini; perubahan berlaku besok. */
@@ -48,7 +45,7 @@ export async function simpanSetTugas(id: string | null, unitId: string, nama: st
     refresh();
     return berhasil("Nama set tugas tersimpan.", id);
   }
-  if (!pengelola(sesi, unitId)) return gagal("Hanya koordinator unit ini yang bisa membuat set tugas.");
+  if (!pengelolaUnit(sesi, unitId)) return gagal("Hanya koordinator unit ini yang bisa membuat set tugas.");
   const [baru] = await db.insert(s.setTugas).values({ unitId, nama: n, dibuatOleh: sesi.pegawaiId }).returning();
   await catatAudit(db, { aktorId: sesi.pegawaiId, aksi: "buat", entitas: "set_tugas", entitasId: baru.id, sesudah: baru });
   refresh();
@@ -72,7 +69,7 @@ export async function duplikatSetTugas(id: string): Promise<HasilAksi> {
 /** Aturan tugas lewat tengah malam: hanya Admin (docs/rombak-v2/05 Keputusan). */
 export async function aturGantiHari(id: string, jamGanti: string | null): Promise<HasilAksi> {
   const sesi = await wajibSesi();
-  if (!sesi.peran.has("admin")) return gagal("Hanya Admin yang mengatur tugas lewat tengah malam.");
+  if (!punya(sesi, "admin")) return gagal("Hanya Admin yang mengatur tugas lewat tengah malam.");
   if (jamGanti && !jam.safeParse(jamGanti).success) return gagal("Format jam HH:MM.");
   const db = await getDb();
   const [x] = await db.select().from(s.setTugas).where(eq(s.setTugas.id, id));
@@ -153,7 +150,7 @@ export async function aturSetStaf(penugasanId: string, setTugasId: string | null
     const [x] = await db.select().from(s.setTugas).where(eq(s.setTugas.id, setTugasId));
     if (!x || x.unitId !== pn.unitId || !x.aktif) return gagal("Set tugas bukan milik unit staf ini.");
   }
-  const senin = seninDari(today);
+  const senin = seninPekan(today);
   const pekanMulai = pekan === "ini" ? senin : tambahHari(senin, 7);
   const sebelum = setBerlaku(await db.select().from(s.setTugasStaf).where(eq(s.setTugasStaf.penugasanId, penugasanId)), pekanMulai);
   await db.insert(s.setTugasStaf).values({ penugasanId, setTugasId, pekanMulai, dibuatOleh: sesi.pegawaiId });

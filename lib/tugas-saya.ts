@@ -1,7 +1,7 @@
 // Tab Tugas · Saya (docs/rombak-v2/02 butir 1.1–1.5): satu daftar gabungan dari checklist kegiatan, delegasi
 // koordinator, dan item yang dicatat sendiri, dikelompokkan menurut tenggat. Fungsi murni supaya bisa diuji.
 
-import { tambahHari } from "./waktu";
+import { rentangTanggal } from "./waktu";
 
 export type JenisTugasSaya = "item" | "delegasi";
 export type StatusTugasSaya = "buka" | "ditolak" | "menunggu" | "disetujui";
@@ -40,13 +40,6 @@ export type KelompokTugasSaya = {
   selesai: { menunggu: BarisTugasSaya[]; disetujui: BarisTugasSaya[] };
 };
 
-/** Senin dan Minggu pekan berjalan (YYYY-MM-DD). */
-export function rentangPekan(hariIni: string): { awal: string; akhir: string } {
-  const hari = new Date(`${hariIni}T00:00:00Z`).getUTCDay(); // 0 = Minggu
-  const awal = tambahHari(hariIni, -((hari + 6) % 7));
-  return { awal, akhir: tambahHari(awal, 6) };
-}
-
 const urutTenggat = (a: BarisTugasSaya, b: BarisTugasSaya) => (a.tenggat ?? "9999").localeCompare(b.tenggat ?? "9999") || (a.jam ?? "99").localeCompare(b.jam ?? "99") || a.judul.localeCompare(b.judul);
 
 /**
@@ -55,7 +48,7 @@ const urutTenggat = (a: BarisTugasSaya, b: BarisTugasSaya) => (a.tenggat ?? "999
  * masuk Selesai minggu ini. `selesaiSejak`: awal pekan dalam UTC.
  */
 export function kelompokkanTugasSaya(baris: readonly BarisTugasSaya[], hariIni: string, selesaiSejak: Date): KelompokTugasSaya {
-  const { akhir } = rentangPekan(hariIni);
+  const { akhir } = rentangTanggal("pekan", hariIni);
   const k: KelompokTugasSaya = { perbaiki: [], terlambat: [], hariIni: [], pekanIni: [], nanti: [], pending: [], selesai: { menunggu: [], disetujui: [] } };
   for (const b of [...baris].sort(urutTenggat)) {
     if (b.status === "ditolak") k.perbaiki.push(b);

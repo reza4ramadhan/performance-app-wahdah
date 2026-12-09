@@ -7,10 +7,11 @@
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { galatDari, zJam, zLink, zTanggal } from "@/lib/skema";
 import { berhasil, gagal, type HasilAksi } from "@/lib/aksi";
 import { catatAudit } from "@/lib/audit";
-import { periodeTerbuka } from "@/lib/data/batas";
-import { kondisiPenugasanBerlaku, liburPerKantor } from "@/lib/data/ikp";
+import { liburPerKantor } from "@/lib/data/ikp";
+import { kondisiPenugasanBerlaku } from "@/lib/data/kondisi";
 import { getDb, schema as s, type Db } from "@/lib/db";
 import type { FrekuensiTugas } from "@/lib/ikp/tipe";
 import { MAKS_JADWAL, tanggalJadwal } from "@/lib/ikp/tugas";
@@ -18,10 +19,10 @@ import { koordinatorAtauWakil } from "@/lib/akses";
 import { beritahu } from "@/lib/push";
 import { wajibSesi } from "@/lib/sesi";
 import { hariIni, keUtc, periodeDari, tambahHari, type Kantor, labelTanggal } from "@/lib/waktu";
+import { periodeDikunci, periodeTerbuka } from "@/lib/ikp/tipe";
 
-const galatDari = (e: z.ZodError) => Object.fromEntries(e.issues.map((i) => [String(i.path[0]), i.message]));
-const tanggal = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Isi tanggal.");
-const link = z.union([z.literal(""), z.url({ protocol: /^https?$/, error: "Link harus alamat lengkap (https://…)." }).max(1000)]);
+const tanggal = zTanggal();
+const link = z.union([z.literal(""), zLink().max(1000)]);
 
 /** Status beberapa periode sekaligus. */
 async function statusPeriode(periodeIds: string[]) {
@@ -66,7 +67,7 @@ const skemaDelegasi = z.object({
   judul: judulTugas,
   uraian: z.string().trim().max(1000).optional(),
   tanggal,
-  jamTenggat: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Isi jam tenggat."),
+  jamTenggat: zJam(),
   linkWajib: z.literal("on").optional(),
 });
 
@@ -138,7 +139,7 @@ export async function verifikasiTugas(ids: string[], keputusan: "setuju" | "tola
     .where(inArray(s.tugasKhususJadwal.id, ids));
   // Seperti item: verifikasi masih boleh sampai IKP sementara dikunci.
   const status = await statusPeriode([...new Set(rows.map((r) => r.j.periodeId))]);
-  const dikunci = (id: string) => status(id) === "sementara" || status(id) === "disahkan";
+  const dikunci = (id: string) => periodeDikunci(status(id));
 
   let n = 0;
   const dilewati: string[] = [];

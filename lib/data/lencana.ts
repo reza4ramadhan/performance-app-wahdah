@@ -1,15 +1,16 @@
 // Jumlah antrean per menu untuk lencana navigasi. Setiap hitungan sama dengan isi halaman tujuannya.
 
 import "server-only";
-import { and, count, eq, inArray, lte } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, lte, or } from "drizzle-orm";
 import { getDb, schema as s } from "../db";
 import type { Sesi } from "../sesi";
 import { hariIni, keUtc, tambahHari } from "../waktu";
 import { jumlahAntrean } from "./antrean";
 import { ringkasRencana } from "./tim-koordinator";
 import { jumlahTugasMenunggu, jumlahUsulanMenunggu, kondisiTugasPenugasan } from "./tugas";
-import { idKoordinator } from "../akses";
+import { idKoordinator, punya } from "../akses";
 import { daftarPengajuan } from "../daftar-hp";
+import { STATUS_ITEM_TERBUKA, KEGIATAN_BERJALAN } from "../ikp/tipe";
 
 /**
  * Hanya menu yang ada di `hrefs` yang dihitung; hasilnya dikunci dengan href menu tersebut.
@@ -20,10 +21,15 @@ export async function jumlahMengantre(sesi: Sesi, hrefs: ReadonlySet<string>, ca
   const pnIds = sesi.amanahPn.map((p) => p.id);
   const pnTugas = sesi.amanahPn.filter((p) => p.peranKerja === "SBK" || p.peranKerja === "SK").map((p) => p.id);
   const hitung: Record<string, () => Promise<number>> = {
-    // Item saya yang belum diajukan atau dikembalikan (filter "Aktif" di /item).
+    // Item saya yang belum diajukan atau dikembalikan (filter "Aktif" di /item). Checklist kegiatan yang
+    // ditunda/batal tidak dihitung, sama dengan daftar Tugas dan target K1 (itemKeluarTarget).
     "/item": async () => {
       if (!pnIds.length) return 0;
-      const [r] = await db.select({ n: count() }).from(s.item).where(and(inArray(s.item.penugasanId, pnIds), inArray(s.item.status, ["terbuka", "ditolak"])));
+      const [r] = await db
+        .select({ n: count() })
+        .from(s.item)
+        .leftJoin(s.kegiatan, eq(s.kegiatan.id, s.item.kegiatanId))
+        .where(and(inArray(s.item.penugasanId, pnIds), inArray(s.item.status, [...STATUS_ITEM_TERBUKA]), or(isNull(s.kegiatan.status), inArray(s.kegiatan.status, [...KEGIATAN_BERJALAN]))));
       return r.n;
     },
     // Tugas khusus "Perlu dikerjakan" di /tugas: tenggat sampai sepekan ke depan, termasuk yang sudah lewat.
@@ -48,7 +54,7 @@ export async function jumlahMengantre(sesi: Sesi, hrefs: ReadonlySet<string>, ca
       return n[0] + n[1];
     },
     // Pengajuan No. HP yang menunggu persetujuan Admin.
-    "/admin/no-hp": async () => (sesi.peran.has("admin") ? (await daftarPengajuan(db)).length : 0),
+    "/admin/no-hp": async () => (punya(sesi, "admin") ? (await daftarPengajuan(db)).length : 0),
   };
   const kunci = Object.keys(hitung).filter((h) => hrefs.has(h));
   const nilai = await Promise.all(kunci.map((h) => hitung[h]()));

@@ -4,7 +4,7 @@
 // Tabel SIMAK: NO · KEGIATAN · TUJUAN · SASARAN · INDIKATOR (AWAL, PERUBAHAN) · TEMPAT · WAKTU ·
 // PENDAPATAN (AWAL, PERUBAHAN) · BELANJA (AWAL, PERUBAHAN). Kolom ditentukan dari posisi judul kolom di tiap halaman.
 
-import { tambahHari } from "./waktu";
+import { tambahHari, NAMA_BULAN, selisihHari } from "./waktu";
 
 export type ItemPdf = { teks: string; x: number; y: number; lebar: number };
 
@@ -151,8 +151,6 @@ export function bacaRpka(halaman: ItemPdf[][]): HasilBaca {
 
 // ── Rencana kegiatan ───────────────────────────────────────────────────────────
 
-const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
-
 export type RencanaKegiatan = {
   /** Kunci unik per baris & tanggal untuk mencegah impor ganda, mis. "10001.00003#2026-04-18". */
   kunci: string;
@@ -164,8 +162,6 @@ export type RencanaKegiatan = {
   perluSppSpb: boolean;
   catatan: string[];
 };
-
-const hari = (a: string, b: string) => (Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000;
 
 /**
  * Baris RPKA → rencana kegiatan:
@@ -205,11 +201,11 @@ export function rencanaDariRpka(baris: BarisRpka[], tahun: number): RencanaKegia
         sudah.add(tanggal);
         hasil.push({ ...dasar, kunci: `${b.kode}#${tanggal}`, nama, tanggal, catatan });
       };
-      if (hari(a, z) <= 31) {
+      if (selisihHari(a, z) <= 31) {
         tambah(a, b.nama);
         continue;
       }
-      for (let t = a; t <= z; t = `${tambahHari(`${t.slice(0, 7)}-28`, 4).slice(0, 7)}-01`) tambah(t, `${b.nama} · ${BULAN[Number(t.slice(5, 7)) - 1]}`);
+      for (let t = a; t <= z; t = `${tambahHari(`${t.slice(0, 7)}-28`, 4).slice(0, 7)}-01`) tambah(t, `${b.nama} · ${NAMA_BULAN[Number(t.slice(5, 7)) - 1]}`);
     }
   }
   return hasil;

@@ -16,7 +16,7 @@ import { idPenugasan, unitPenugasan } from "@/lib/ikp/hitung";
 import { angka } from "@/lib/format";
 import { LABEL_PERAN_KERJA, LABEL_STATUS_PERIODE } from "@/lib/ikp/tipe";
 import { wajibSesi } from "@/lib/sesi";
-import { hariIni, hariKerjaPeriode, labelPeriode, labelTanggal, periodeBerikut, periodeDari, rentangPeriode } from "@/lib/waktu";
+import { hariIni, hariKerjaPeriode, labelPeriode, labelTanggal, periodeBerikut, periodeDari, rentangPeriode, ZONA_IANA } from "@/lib/waktu";
 
 export const metadata: Metadata = { title: "Progres" };
 
@@ -46,7 +46,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
     db.select({ id: s.unit.id, nama: s.unit.nama }).from(s.unit),
     db.select().from(s.hasilIkp).where(eq(s.hasilIkp.pegawaiId, sesi.pegawaiId)).orderBy(desc(s.hasilIkp.periodeId)).limit(12),
     db
-      .selectDistinct({ d: sql<string>`(${s.item.dibuatPada} at time zone ${sesi.kantor === "makassar" ? "Asia/Makassar" : "Asia/Jakarta"})::date::text` })
+      .selectDistinct({ d: sql<string>`(${s.item.dibuatPada} at time zone ${ZONA_IANA[sesi.kantor]})::date::text` })
       .from(s.item)
       .where(and(inArray(s.item.penugasanId, sesi.penugasan.map((p) => p.id).concat("-")), eq(s.item.periodeId, periode))),
     db.selectDistinct({ d: s.jurnal.tanggal }).from(s.jurnal).where(and(eq(s.jurnal.pegawaiId, sesi.pegawaiId), gte(s.jurnal.tanggal, awal), lte(s.jurnal.tanggal, akhir))),

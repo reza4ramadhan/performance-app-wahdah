@@ -2,14 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Pencil, Trash2, X } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { hapusItem, ubahItem } from "@/app/aksi/item";
 import { verifikasiItem } from "@/app/aksi/verifikasi";
 import { indikatorDari } from "@/lib/ikp/katalog";
 import { FieldItem, keIsian, nilaiAwal, type NilaiForm, type Pilihan } from "./form-item";
-import { kelasTeks } from "./kolom";
+import { Putusan } from "./putusan";
 
 /** Pemilik: ubah / ajukan / hapus. */
 export function UbahItem({
@@ -107,50 +107,15 @@ function TombolHapusItem({ id }: { id: string }) {
 
 /** Verifikator: setujui atau tolak dengan alasan. */
 export function PutusanItem({ ids }: { ids: string[] }) {
-  const [tolak, setTolak] = useState(false);
-  const [alasan, setAlasan] = useState("");
-  const [proses, mulai] = useTransition();
-  const router = useRouter();
-  const kirim = (k: "setuju" | "tolak") =>
-    mulai(async () => {
-      const r = await verifikasiItem(ids, k, alasan);
-      if (!r.ok) return void toast.error(r.pesan);
-      toast.success(r.pesan);
-      setTolak(false);
-      setAlasan("");
-      router.refresh();
-    });
-
-  if (tolak)
-    return (
-      <div className="space-y-2">
-        <textarea autoFocus value={alasan} onChange={(e) => setAlasan(e.target.value)} rows={2} placeholder="Alasan penolakan, mis. link bukti tidak bisa dibuka" className={kelasTeks} aria-label="Alasan penolakan" />
-        <div className="flex flex-wrap gap-2">
-          {["Link bukti tidak bisa dibuka", "Bukti tidak sesuai", "Tanggal tidak sesuai"].map((a) => (
-            <button key={a} type="button" onClick={() => setAlasan(a)} className="min-h-9 rounded-full border border-border px-3 text-xs font-medium hover:border-primary/40">
-              {a}
-            </button>
-          ))}
-        </div>
-        <div className="flex gap-2">
-          <Button variant="destructive" className="flex-1" disabled={proses || !alasan.trim()} onClick={() => kirim("tolak")}>
-            Tolak {ids.length > 1 ? `${ids.length} item` : ""}
-          </Button>
-          <Button variant="outline" onClick={() => setTolak(false)}>
-            Batal
-          </Button>
-        </div>
-      </div>
-    );
-
+  const n = ids.length > 1 ? ` ${ids.length} item` : "";
   return (
-    <div className="flex gap-2">
-      <Button className="flex-1" disabled={proses || !ids.length} onClick={() => kirim("setuju")}>
-        <Check className="size-4" /> Setujui {ids.length > 1 ? `${ids.length} item` : ""}
-      </Button>
-      <Button variant="outline" className="flex-1" disabled={proses || !ids.length} onClick={() => setTolak(true)}>
-        <X className="size-4" /> Tolak
-      </Button>
-    </div>
+    <Putusan
+      ids={ids}
+      aksi={verifikasiItem}
+      labelSetuju={`Setujui${n}`}
+      labelKirimTolak={`Tolak${n}`}
+      contohAlasan="Alasan penolakan, mis. link bukti tidak bisa dibuka"
+      alasanCepat={["Link bukti tidak bisa dibuka", "Bukti tidak sesuai", "Tanggal tidak sesuai"]}
+    />
   );
 }

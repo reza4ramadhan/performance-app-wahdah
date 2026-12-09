@@ -24,7 +24,7 @@ import { getDb, schema as s } from "@/lib/db";
 import { daftarItem } from "@/lib/data/item";
 import { stafBidang } from "@/lib/data/tim";
 import { unitDalamBidang } from "@/lib/data/unit";
-import { TANGGAL_BATAS_INPUT, bulanWajibKegiatan } from "@/lib/kegiatan-wajib";
+import { bulanWajibKegiatan, batasInputKegiatan } from "@/lib/kegiatan-wajib";
 import { wajibSesi } from "@/lib/sesi";
 import {
   hariIni,
@@ -35,6 +35,7 @@ import {
   rentangPeriode,
 } from "@/lib/waktu";
 import { urutNama } from "@/lib/unit";
+import { punya } from "@/lib/akses";
 
 export const metadata: Metadata = { title: "Jadwal kegiatan" };
 
@@ -61,7 +62,7 @@ async function Isi({
   const sp = await searchParams;
   const db = await getDb();
   const unitSaya =
-    sesi.peran.has("admin") &&
+    punya(sesi, "admin") &&
     !sesi.penugasan.some((p) => p.peranKerja === "KSBK")
       ? await db
           .select({ id: s.unit.id, nama: s.unit.nama })
@@ -131,7 +132,7 @@ async function Isi({
   ]);
   const aktif = kegiatan.filter((x) => x.k.status !== "tunda");
   const dikonfirmasi = aktif.filter((x) => x.k.status !== "rencana").length;
-  const batas = `${periode}-${String(TANGGAL_BATAS_INPUT).padStart(2, "0")}`;
+  const batas = batasInputKegiatan(periode);
   const itemKeg = kegiatan.length
     ? await daftarItem(
         inArray(

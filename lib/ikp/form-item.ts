@@ -1,11 +1,12 @@
 // Validasi isian item (dipakai bersama form + Catat dan Server Action).
 
 import { z } from "zod";
+import { zLink, zTanggal } from "../skema";
 import { indikatorDari, type BentukItem } from "./katalog";
 
-const tanggal = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal tidak valid");
+const tanggal = zTanggal("Tanggal tidak valid");
 const waktu = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Waktu tidak valid");
-const link = z.url({ protocol: /^https?$/, error: "Link bukti harus berupa alamat lengkap (https://…)" }).max(1000);
+const link = zLink("Link bukti harus berupa alamat lengkap (https://…)").max(1000);
 
 export const skemaItem = z.object({
   idKlien: z.string().min(8).max(64),

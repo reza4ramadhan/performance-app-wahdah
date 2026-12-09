@@ -23,6 +23,10 @@ const tidak = (alasan: string): Keputusan => ({ boleh: false, alasan });
 export const punya = (a: Aktor, ...peran: PeranSistem[]) => peran.some((p) => a.peran.has(p));
 export const pimpinan = (a: Aktor) => punya(a, ...PERAN_PIMPINAN);
 
+/** Pengelola unit (jadwal kegiatan, plot, set tugas): KSBK unit itu (termasuk wakil), atau Admin. */
+export const pengelolaUnit = (a: Aktor & { penugasan: readonly { peranKerja: string; unitId: string }[] }, unitId: string) =>
+  punya(a, "admin") || a.penugasan.some((p) => p.peranKerja === "KSBK" && p.unitId === unitId);
+
 /**
  * Verifikasi item: verifikator sesuai indikator. Item milik sendiri hanya boleh diverifikasi bila ia
  * sendiri koordinator penugasan itu (rangkap jabatan, mis. KSBK yang juga SBK di SKUO bidangnya).

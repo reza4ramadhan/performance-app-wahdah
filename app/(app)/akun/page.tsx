@@ -12,7 +12,7 @@ import { getDb, schema as s } from "@/lib/db";
 import { liburPerKantor } from "@/lib/data/ikp";
 import { LABEL_PERAN_KERJA, LABEL_PERAN_SISTEM } from "@/lib/ikp/tipe";
 import { wajibSesi } from "@/lib/sesi";
-import { LABEL_ZONA, geserHariKerja, hariIni, hariKerjaPeriode, isHariKerja, periodeDari, rentangPeriode } from "@/lib/waktu";
+import { LABEL_ZONA, geserHariKerja, hariIni, hariKerjaPeriode, isHariKerja, periodeDari, rentangPeriode, ZONA_IANA } from "@/lib/waktu";
 
 export const metadata: Metadata = { title: "Akun" };
 
@@ -30,7 +30,7 @@ async function Isi() {
   const today = hariIni(sesi.kantor);
   const periode = periodeDari(today);
   const { awal, akhir } = rentangPeriode(periode);
-  const tz = sesi.kantor === "makassar" ? "Asia/Makassar" : "Asia/Jakarta";
+  const tz = ZONA_IANA[sesi.kantor];
   const pnIds = sesi.penugasan.map((p) => p.id).concat("-");
 
   const koordinatorIds = [...new Set(sesi.penugasan.map((p) => p.koordinatorId).filter((x): x is string => !!x && x !== sesi.pegawaiId))];

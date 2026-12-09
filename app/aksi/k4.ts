@@ -3,6 +3,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { galatDari, zLink, zPeriode } from "@/lib/skema";
 import { bolehProsesIkpPegawai, penilaiK3 } from "@/lib/akses";
 import { berhasil, gagal, type HasilAksi } from "@/lib/aksi";
 import { catatAudit } from "@/lib/audit";
@@ -14,11 +15,11 @@ import { POIN_K4, type TingkatK4 } from "@/lib/ikp/tipe";
 import { wajibPeran, wajibSesi } from "@/lib/sesi";
 
 const skema = z.object({
-  periodeId: z.string().regex(/^\d{4}-\d{2}$/),
+  periodeId: zPeriode(),
   judul: z.string().trim().min(5, "Judul inovasi terlalu pendek.").max(200),
   uraian: z.string().trim().max(1000).optional(),
   tingkatUsulan: z.enum(["I", "II", "III", "IV"], { error: "Pilih tingkat yang diusulkan." }),
-  linkBukti: z.url({ protocol: /^https?$/, error: "Link bukti harus alamat lengkap (https://…)." }),
+  linkBukti: zLink("Link bukti harus alamat lengkap (https://…)."),
   penugasanId: z.string().min(1, "Pilih amanah yang terkait."),
   rekan: z.array(z.string()).max(2, "Maksimal 3 pengusul termasuk Anda."),
   inovasiIndukId: z.string().optional(),
@@ -27,7 +28,7 @@ const skema = z.object({
 export async function ajukanK4(_: HasilAksi | null, fd: FormData): Promise<HasilAksi> {
   const sesi = await wajibSesi();
   const p = skema.safeParse({ ...Object.fromEntries(fd), penugasanId: String(fd.get("penugasanId") || sesi.amanah?.id || ""), rekan: fd.getAll("rekan").map(String).filter(Boolean), inovasiIndukId: String(fd.get("inovasiIndukId") || "") || undefined });
-  if (!p.success) return gagal("Periksa isian.", Object.fromEntries(p.error.issues.map((i) => [String(i.path[0]), i.message])));
+  if (!p.success) return gagal("Periksa isian.", galatDari(p.error));
   if (!(await periodeK4Terbuka(sesi.kantor)).includes(p.data.periodeId)) return gagal("Batas pengajuan K4 untuk periode itu sudah lewat.");
   if (!sesi.penugasan.some((x) => x.id === p.data.penugasanId)) return gagal("Pilih amanah Anda.", { penugasanId: "Amanah tidak ditemukan." });
   const rekan = [...new Set(p.data.rekan.filter((r) => r !== sesi.pegawaiId))];

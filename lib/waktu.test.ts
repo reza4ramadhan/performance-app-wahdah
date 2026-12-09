@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { labelSisa, tenggatItem } from "./ikp/tenggat";
 import {
+  selisihHari,
   geserHariKerja,
   geserRentang,
   hariKerjaAntara,
@@ -98,5 +99,14 @@ describe("tenggat item", () => {
     expect(labelSisa("2026-10-26", "2026-10-21", L).teks).toBe("3 hari kerja lagi");
     expect(labelSisa("2026-10-19", "2026-10-21", L)).toEqual({ teks: "Lewat 2 hari kerja", nada: "flame", pokok: "Lewat 2", rincian: "hari kerja" });
     expect(labelSisa("2026-10-26", "2026-10-21", L)).toMatchObject({ pokok: "3", rincian: "hari kerja" });
+  });
+});
+
+describe("selisih hari kalender", () => {
+  it("maju, mundur, dan melewati pergantian bulan/tahun", () => {
+    expect(selisihHari("2026-10-21", "2026-10-21")).toBe(0);
+    expect(selisihHari("2026-10-21", "2026-11-02")).toBe(12);
+    expect(selisihHari("2026-12-30", "2027-01-02")).toBe(3);
+    expect(selisihHari("2026-11-05", "2026-10-27")).toBe(-9);
   });
 });

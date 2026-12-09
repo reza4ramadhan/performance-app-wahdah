@@ -9,9 +9,9 @@ import { Kepala, Kerangka } from "@/components/app/ui";
 import { getDb, schema as s } from "@/lib/db";
 import { pastikanRutin } from "@/lib/data/set-tugas";
 import { daftarTugas, kondisiTugasPenugasan } from "@/lib/data/tugas";
-import { seninDari, setBerlaku } from "@/lib/set-tugas";
+import { setBerlaku } from "@/lib/set-tugas";
 import { wajibSesi } from "@/lib/sesi";
-import { hariIni, jamLokal, keUtc, labelTanggal, labelTanggalPanjang, tambahHari } from "@/lib/waktu";
+import { hariIni, jamLokal, keUtc, labelTanggal, labelTanggalPanjang, tambahHari, seninPekan } from "@/lib/waktu";
 
 export const metadata: Metadata = { title: "Tugas besok" };
 
@@ -37,7 +37,7 @@ async function Isi() {
     pnIds.length ? db.select().from(s.setTugasStaf).where(inArray(s.setTugasStaf.penugasanId, pnIds)) : Promise.resolve([]),
   ]);
   const setBesok = setBerlaku(pasang, besok);
-  const seninDepan = tambahHari(seninDari(today), 7);
+  const seninDepan = tambahHari(seninPekan(today), 7);
   const setDepan = setBerlaku(pasang, seninDepan);
   const ids = [setBesok, setDepan].filter((x): x is string => !!x);
   const nama = new Map((ids.length ? await db.select({ id: s.setTugas.id, nama: s.setTugas.nama }).from(s.setTugas).where(inArray(s.setTugas.id, ids)) : []).map((x) => [x.id, x.nama]));

@@ -5,6 +5,8 @@ import { periodeBerikut, periodeDari } from "./waktu";
 
 /** Tanggal batas input kegiatan tiap bulan. */
 export const TANGGAL_BATAS_INPUT = 5;
+/** "YYYY-MM-05": batas input/konfirmasi kegiatan untuk periode itu. */
+export const batasInputKegiatan = (periode: string) => `${periode}-${String(TANGGAL_BATAS_INPUT).padStart(2, "0")}`;
 /** Mulai tanggal ini, kegiatan bulan depan ikut diingatkan supaya batas tanggal 5 tidak terlewat. */
 export const TANGGAL_INGAT_BULAN_DEPAN = 25;
 

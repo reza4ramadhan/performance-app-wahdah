@@ -47,6 +47,19 @@ export const PERAN_PIMPINAN: PeranSistem[] = ["waka", "kepala", "admin"];
 export const STATUS_ITEM = ["terbuka", "diajukan", "disetujui", "ditolak"] as const;
 export type StatusItem = (typeof STATUS_ITEM)[number];
 
+/** Item yang masih harus dikerjakan staf (belum diajukan, atau dikembalikan). */
+export const STATUS_ITEM_TERBUKA = ["terbuka", "ditolak"] as const satisfies readonly StatusItem[];
+
+/** Status kegiatan yang checklist-nya berlaku (masuk tugas staf dan target K1). */
+export const KEGIATAN_BERJALAN = ["jalan", "geser"] as const;
+
+/**
+ * Checklist kegiatan yang ditunda/batal (atau belum dikonfirmasi) dan belum dikerjakan keluar dari daftar tugas
+ * dan target K1. `kegiatanStatus` null = item tanpa kegiatan.
+ */
+export const itemKeluarTarget = (i: { status: string; kegiatanStatus: string | null }) =>
+  i.kegiatanStatus !== null && !(KEGIATAN_BERJALAN as readonly string[]).includes(i.kegiatanStatus) && (STATUS_ITEM_TERBUKA as readonly string[]).includes(i.status);
+
 export const LABEL_STATUS_ITEM: Record<StatusItem, string> = {
   terbuka: "Terbuka",
   diajukan: "Menunggu verifikasi",
@@ -56,6 +69,9 @@ export const LABEL_STATUS_ITEM: Record<StatusItem, string> = {
 
 export const STATUS_TUGAS = ["belum", "dikerjakan", "diajukan", "disetujui", "ditolak"] as const;
 export type StatusTugas = (typeof STATUS_TUGAS)[number];
+
+/** Jadwal tugas yang masih harus dikerjakan staf. */
+export const STATUS_TUGAS_TERBUKA = ["belum", "dikerjakan", "ditolak"] as const satisfies readonly StatusTugas[];
 
 export const LABEL_STATUS_TUGAS: Record<StatusTugas, string> = {
   belum: "Belum dikerjakan",
@@ -72,6 +88,15 @@ export const LABEL_FREKUENSI_TUGAS: Record<FrekuensiTugas, string> = { sekali: "
 
 export const STATUS_PERIODE =["berjalan", "verifikasi", "kalibrasi", "sementara", "disahkan"] as const;
 export type StatusPeriode = (typeof STATUS_PERIODE)[number];
+
+/**
+ * Dua batas periode yang berbeda (sengaja):
+ * - `periodeTerbuka`: masih menerima input pegawai (item, jurnal, tugas) — tertutup mulai kalibrasi.
+ * - `periodeDikunci`: IKP sudah dikunci (sementara/disahkan) — kegiatan, K3, absensi, dan verifikasi berhenti.
+ * `undefined` = periode belum dibuat (dianggap berjalan).
+ */
+export const periodeTerbuka = (status: StatusPeriode | undefined) => status === undefined || status === "berjalan" || status === "verifikasi";
+export const periodeDikunci = (status: StatusPeriode | undefined) => status === "sementara" || status === "disahkan";
 
 export const LABEL_STATUS_PERIODE: Record<StatusPeriode, string> = {
   berjalan: "Berjalan",

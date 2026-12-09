@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { hitungIkp, hitungK2, hitungK3, poinK4Bersih, type MasukanIkp } from "./hitung";
 import { hitungK1, paramDefault, skorIndikator, type ItemK1, type KonteksK1, type TugasK1 } from "./k1";
 import { tanggalJadwal } from "./tugas";
-import { predikatDari, type SkorK3 } from "./tipe";
+import { itemKeluarTarget, periodeDikunci, periodeTerbuka, predikatDari, STATUS_PERIODE, type SkorK3 } from "./tipe";
 import { keUtc } from "../waktu";
 
 const w = (tgl: string, jam = "10:00") => keUtc(tgl, "makassar", jam);
@@ -262,6 +262,26 @@ describe("K1 koordinator & Staf Khusus", () => {
     expect(ind(h2, "pA", "SBK-TK").skor).toBe(0);
     expect(ind(h2, "pK", "KSBK-3")).toMatchObject({ target: 1, realisasi: 0, skor: 0 });
     expect(ind(h2, "pS", "SK-TK").target).toBe(7); // bulan ditutup: semua jadwal jatuh tempo
+  });
+});
+
+describe("batas periode", () => {
+  it("input pegawai tertutup mulai kalibrasi; IKP terkunci mulai sementara", () => {
+    expect(STATUS_PERIODE.filter((s) => periodeTerbuka(s))).toEqual(["berjalan", "verifikasi"]);
+    expect(STATUS_PERIODE.filter((s) => periodeDikunci(s))).toEqual(["sementara", "disahkan"]);
+    expect(periodeTerbuka(undefined)).toBe(true);
+    expect(periodeDikunci(undefined)).toBe(false);
+  });
+});
+
+describe("checklist kegiatan di luar target", () => {
+  it("hanya item terbuka/ditolak dari kegiatan yang tidak jalan/geser", () => {
+    expect(itemKeluarTarget({ status: "terbuka", kegiatanStatus: "tunda" })).toBe(true);
+    expect(itemKeluarTarget({ status: "ditolak", kegiatanStatus: "batal" })).toBe(true);
+    expect(itemKeluarTarget({ status: "terbuka", kegiatanStatus: "rencana" })).toBe(true);
+    expect(itemKeluarTarget({ status: "diajukan", kegiatanStatus: "batal" })).toBe(false);
+    expect(itemKeluarTarget({ status: "terbuka", kegiatanStatus: "geser" })).toBe(false);
+    expect(itemKeluarTarget({ status: "terbuka", kegiatanStatus: null })).toBe(false);
   });
 });
 

@@ -7,6 +7,8 @@ export type Kantor = "makassar" | "jakarta";
 /** Selisih jam terhadap UTC. Indonesia tidak memakai DST, jadi cukup angka tetap. */
 export const OFFSET_JAM: Record<Kantor, number> = { makassar: 8, jakarta: 7 };
 export const LABEL_ZONA: Record<Kantor, string> = { makassar: "WITA", jakarta: "WIB" };
+/** Nama zona IANA (untuk Postgres `at time zone` / Intl). */
+export const ZONA_IANA: Record<Kantor, string> = { makassar: "Asia/Makassar", jakarta: "Asia/Jakarta" };
 
 const MS_HARI = 86_400_000;
 
@@ -36,6 +38,9 @@ export function keUtc(tanggal: string, kantor: Kantor, jam = "00:00"): Date {
 export function tambahHari(tgl: string, n: number) {
   return dariDateUtc(new Date(keDateUtc(tgl).getTime() + n * MS_HARI));
 }
+
+/** Selisih hari kalender dari `dari` ke `sampai` (negatif bila `sampai` lebih awal). */
+export const selisihHari = (dari: string, sampai: string) => Math.round((keDateUtc(sampai).getTime() - keDateUtc(dari).getTime()) / MS_HARI);
 
 /** 0 = Minggu … 6 = Sabtu */
 export const hariDalamPekan = (tgl: string) => keDateUtc(tgl).getUTCDay();
@@ -122,13 +127,13 @@ export function geserRentang(jenis: JenisRentang, tgl: string, n: number) {
 
 // ── Format tampilan ───────────────────────────────────────────────────────────
 
-const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+export const NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 const BULAN_PENDEK = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+export const NAMA_HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"] as const;
 
 export const labelPeriode = (periode: string) => {
   const [y, m] = periode.split("-").map(Number);
-  return `${BULAN[m - 1]} ${y}`;
+  return `${NAMA_BULAN[m - 1]} ${y}`;
 };
 
 /** "21 Okt" atau "21 Okt 2026" */
@@ -140,5 +145,5 @@ export function labelTanggal(tgl: string, denganTahun = false) {
 /** "Rabu, 21 Oktober 2026" */
 export function labelTanggalPanjang(tgl: string) {
   const [y, m, d] = tgl.split("-").map(Number);
-  return `${HARI[hariDalamPekan(tgl)]}, ${d} ${BULAN[m - 1]} ${y}`;
+  return `${NAMA_HARI[hariDalamPekan(tgl)]}, ${d} ${NAMA_BULAN[m - 1]} ${y}`;
 }

@@ -5,7 +5,7 @@ import { and, asc, eq, notInArray } from "drizzle-orm";
 import { penilaiK3 } from "../akses";
 import { schema as s, type Db } from "../db";
 import type { PeranKerja } from "../ikp/tipe";
-import { kondisiPenugasanBerlaku } from "./ikp";
+import { kondisiPenugasanBerlaku } from "./kondisi";
 import { petaWaka } from "./unit";
 
 export type PenugasanDinilai = { id: string; pegawaiId: string; nama: string; peranKerja: PeranKerja; unitNama: string; penilaiId: string | null };

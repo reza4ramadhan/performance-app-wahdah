@@ -3,30 +3,13 @@
 // Pending SPB (docs/rombak-v2/02 butir 1.8, mockup Adm-10 & Adm-11): staf menandai dana belum cair;
 // koordinator unit mengonfirmasi tanggal dana cair (sementara menggantikan Bendahara).
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Hourglass } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { konfirmasiDanaCair, tandaiPendingSpb } from "@/app/aksi/item";
-import type { HasilAksi } from "@/lib/aksi";
 import { kelasTeks } from "./kolom";
-
-function useAksi() {
-  const [proses, mulai] = useTransition();
-  const router = useRouter();
-  const jalankan = (aksi: () => Promise<HasilAksi>, lalu?: () => void) =>
-    mulai(async () => {
-      const r = await aksi();
-      if (r.ok) {
-        toast.success(r.pesan);
-        lalu?.();
-      } else toast.error(r.pesan);
-      router.refresh();
-    });
-  return { proses, jalankan };
-}
+import { useAksi } from "./use-aksi";
 
 /** Staf: tandai SPB pending, atau cabut tandanya. */
 export function PendingSpb({ id, pending }: { id: string; pending: boolean }) {

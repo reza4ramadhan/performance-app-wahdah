@@ -1,7 +1,7 @@
 // Tenggat item untuk ditampilkan ke pegawai (sisa waktu) — mengikuti aturan hitung di k1.ts.
 
 import { PARAMETER } from "./tipe";
-import { geserHariKerja, hariIni, hariKerjaAntara, rentangPeriode, tambahHari, tanggalLokal, type Kantor } from "../waktu";
+import { geserHariKerja, hariIni, hariKerjaAntara, rentangPeriode, tambahHari, tanggalLokal, type Kantor, selisihHari } from "../waktu";
 
 export type TenggatItem = { tanggal: string; jam?: Date } | null;
 
@@ -58,7 +58,7 @@ export function labelSisa(tenggat: string, hariIni: string, libur: ReadonlySet<s
 export function labelSisaTugas(tenggat: Date, kantor: Kantor, kini: number): { teks: string; nada: "netral" | "gold" | "flame" } {
   const menit = Math.floor((tenggat.getTime() - kini) / 60_000);
   if (menit < 0) return { teks: "Lewat tenggat", nada: "flame" };
-  const hari = Math.round((Date.parse(tanggalLokal(tenggat, kantor)) - Date.parse(hariIni(kantor, new Date(kini)))) / 86_400_000);
+  const hari = selisihHari(hariIni(kantor, new Date(kini)), tanggalLokal(tenggat, kantor));
   if (hari === 0) return { teks: menit < 60 ? `${Math.max(1, menit)} menit lagi` : `${Math.floor(menit / 60)} jam lagi`, nada: "gold" };
   if (hari === 1) return { teks: "Tenggat besok", nada: "gold" };
   return { teks: `${hari} hari lagi`, nada: "netral" };
