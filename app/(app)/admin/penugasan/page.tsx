@@ -68,7 +68,14 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
   const leluhur = leluhurDari(unit);
   const opsiPeran = PERAN_KERJA.map((p) => ({ nilai: p, label: `${p} · ${LABEL_PERAN_KERJA[p]}` }));
   const tampil = saring ? rows.filter((r) => leluhur.get(r.pn.unitId)?.has(saring)) : rows;
-  const perUnit = new Map([...kelompokkan(tampil, (r) => r.unit)].sort(([a], [b]) => urutNama(a, b)));
+  // Dalam tiap unit: pimpinan/koordinator dulu, lalu wakil koordinator, lalu anggota (urut nama).
+  const tingkat = (pn: (typeof rows)[number]["pn"]) =>
+    pn.peranKerja === "KAKAN" ? 0 : pn.peranKerja === "WAKA" ? 1 : pn.peranKerja === "KSBK" || pn.peranKerja === "KU" ? 2 : pn.wakil ? 3 : 4;
+  const perUnit = new Map(
+    [...kelompokkan(tampil, (r) => r.unit)]
+      .sort(([a], [b]) => urutNama(a, b))
+      .map(([u, xs]) => [u, [...xs].sort((a, b) => tingkat(a.pn) - tingkat(b.pn) || a.nama.localeCompare(b.nama, "id"))] as const),
+  );
   const pilihPegawai = (nama: string, nilai?: string | null, kosong = "—") => <PilihCari name={nama} opsi={pegawai} nilaiAwal={nilai} kosong={kosong} />;
 
   return (
