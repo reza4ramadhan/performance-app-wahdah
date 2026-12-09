@@ -59,7 +59,8 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
   const namaPegawai = new Map(pegawai.map((p) => [p.id, p.nama]));
   // Urutan nomor: 1., 1.1, 2., …, 10. (bukan 1., 10., 2.).
   unit.sort((a, b) => urutNama(a.nama, b.nama));
-  const bidang = unit.filter((u) => u.jenis === "bidang");
+  // Unit tingkat atas A–R: bidang kerja (A–M) plus unit pendukung & staf khusus (N–R).
+  const bidang = unit.filter((u) => u.jenis === "bidang" || u.jenis === "unit_pendukung" || u.jenis === "staf_khusus");
   const skuo = unit.filter((u) => u.jenis === "skuo");
   const skuoAktif = skuo.find((u) => u.id === sp.skuo)?.id ?? "";
   const bidangAktif = skuo.find((u) => u.id === skuoAktif)?.indukId ?? bidang.find((u) => u.id === sp.bidang)?.id ?? "";
