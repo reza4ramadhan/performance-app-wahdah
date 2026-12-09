@@ -19,6 +19,7 @@ import { LABEL_PERAN_KERJA, PERAN_KERJA } from "@/lib/ikp/tipe";
 import { wajibPeran } from "@/lib/sesi";
 import { leluhurDari, urutNama } from "@/lib/unit";
 import { FilterUnit } from "./filter-unit";
+import { IsianTambah } from "./isian-tambah";
 import { PeranUnit } from "./peran-unit";
 import { hariIni, labelPeriode, periodeBerikut, periodeDari } from "@/lib/waktu";
 
@@ -67,6 +68,9 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
   const saring = skuoAktif || bidangAktif;
   const leluhur = leluhurDari(unit);
   const opsiPeran = PERAN_KERJA.map((p) => ({ nilai: p, label: `${p} · ${LABEL_PERAN_KERJA[p]}` }));
+  // Bobot % hanya relevan bagi pegawai rangkap (lebih dari satu penugasan di periode ini).
+  const jumlahTugas = new Map<string, number>();
+  for (const r of rows) jumlahTugas.set(r.pn.pegawaiId, (jumlahTugas.get(r.pn.pegawaiId) ?? 0) + 1);
   const tampil = saring ? rows.filter((r) => leluhur.get(r.pn.unitId)?.has(saring)) : rows;
   // Dalam tiap unit: pimpinan/koordinator dulu, lalu wakil koordinator, lalu anggota (urut nama).
   const tingkat = (pn: (typeof rows)[number]["pn"]) =>
@@ -76,6 +80,8 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
       .sort(([a], [b]) => urutNama(a, b))
       .map(([u, xs]) => [u, [...xs].sort((a, b) => tingkat(a.pn) - tingkat(b.pn) || a.nama.localeCompare(b.nama, "id"))] as const),
   );
+  // Tetap tampil bila sudah terisi, agar bobot lama bisa dikosongkan.
+  const tampilBobot = (pn: (typeof rows)[number]["pn"]) => (jumlahTugas.get(pn.pegawaiId) ?? 0) > 1 || pn.bobotAlokasi !== null;
   const pilihPegawai = (nama: string, nilai?: string | null, kosong = "—") => <PilihCari name={nama} opsi={pegawai} nilaiAwal={nilai} kosong={kosong} />;
 
   return (
@@ -123,7 +129,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
                             {pilihPegawai("koordinatorId", pn.koordinatorId, "Otomatis")}
                             <Galat nama="koordinatorId" />
                           </label>
-                          <div className="grid grid-cols-3 gap-3">
+                          <div className={tampilBobot(pn) ? "grid grid-cols-3 gap-3" : "grid grid-cols-2 gap-3"}>
                             <label className="block">
                               <span className="mb-1.5 block text-sm font-medium text-heading">Mulai</span>
                               <Input name="periodeMulai" type="month" defaultValue={pn.periodeMulai} required />
@@ -133,10 +139,12 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
                               <Input name="periodeSelesai" type="month" defaultValue={pn.periodeSelesai ?? ""} />
                               <Galat nama="periodeSelesai" />
                             </label>
-                            <label className="block">
-                              <span className="mb-1.5 block text-sm font-medium text-heading">Bobot %</span>
-                              <Input name="bobotAlokasi" type="number" min={1} max={100} defaultValue={pn.bobotAlokasi ?? ""} />
-                            </label>
+                            {tampilBobot(pn) && (
+                              <label className="block">
+                                <span className="mb-1.5 block text-sm font-medium text-heading">Bobot %</span>
+                                <Input name="bobotAlokasi" type="number" min={1} max={100} defaultValue={pn.bobotAlokasi ?? ""} />
+                              </label>
+                            )}
                           </div>
                         </FormAksi>
                         <p className="text-xs text-muted-foreground">
@@ -164,32 +172,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
         <Kartu className="order-1 lg:order-2 lg:sticky lg:top-8">
           <h2 className="text-[15px] font-semibold text-heading">Tambah penugasan</h2>
           <FormAksi aksi={tambahPenugasan} tombol="Tambah" tombolPenuh className="mt-3 space-y-3">
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-heading">Pegawai</span>
-              {pilihPegawai("pegawaiId", null, "Pilih pegawai…")}
-              <Galat nama="pegawaiId" />
-            </label>
-            <PeranUnit peran={opsiPeran} unit={unit} />
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-heading">Koordinator (verifikator & penilai K3)</span>
-              {pilihPegawai("koordinatorId", null, "Otomatis")}
-              <span className="mt-1 block text-xs text-muted-foreground">Otomatis: SBK → KSBK bidangnya; KSBK/KU → WaKa unitnya. KSBK yang juga SBK di bidangnya boleh menjadi koordinator dirinya; K3-nya dinilai WaKa.</span>
-              <Galat nama="koordinatorId" />
-            </label>
-            <div className="grid grid-cols-3 gap-3">
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-heading">Mulai</span>
-                <Input name="periodeMulai" type="month" defaultValue={periode} required />
-              </label>
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-heading">Selesai</span>
-                <Input name="periodeSelesai" type="month" />
-              </label>
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-heading">Bobot %</span>
-                <Input name="bobotAlokasi" type="number" min={1} max={100} />
-              </label>
-            </div>
+            <IsianTambah pegawai={pegawai} peran={opsiPeran} unit={unit} periode={periode} sudahBertugas={[...jumlahTugas.keys()]} />
           </FormAksi>
         </Kartu>
       </div>
