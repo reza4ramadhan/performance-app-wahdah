@@ -3,7 +3,7 @@
 // Set Tugas, Atur Tugas Staf, dan usulan tugas rutin (docs/rombak-v2/03 & 05). Perubahan berlaku mulai besok:
 // generator hanya menulis ulang jadwal setelah hari ini (lib/data/set-tugas.ts).
 
-import { and, eq, gt, lte } from "drizzle-orm";
+import { and, eq, gt, inArray, lte } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { galatDari, zJam } from "@/lib/skema";
@@ -169,33 +169,34 @@ export async function hapusItemSet(setId: string, itemId: string): Promise<Hasil
 // ── Atur Tugas Staf ───────────────────────────────────────────────────────────
 
 /**
- * Pasang set tugas untuk satu staf pada bulan ini atau bulan depan. Bulan berikutnya otomatis berlanjut.
- * Bulan ini: berlaku mulai besok (tugas hari ini yang sudah terbit tidak berubah).
+ * Pasang set tugas (boleh lebih dari satu) untuk satu staf pada bulan ini atau bulan depan. Bulan berikutnya otomatis
+ * berlanjut. Bulan ini: berlaku mulai besok (tugas hari ini yang sudah terbit tidak berubah). Daftar kosong = tanpa set.
  */
-export async function aturSetStaf(penugasanId: string, setTugasId: string | null, bulan: "ini" | "depan"): Promise<HasilAksi> {
+export async function aturSetStaf(penugasanId: string, setTugasIds: string[], bulan: "ini" | "depan"): Promise<HasilAksi> {
   const sesi = await wajibSesi();
   const db = await getDb();
   const today = hariIni(sesi.kantor);
   const [pn] = await db.select().from(s.penugasan).where(and(eq(s.penugasan.id, penugasanId), kondisiPenugasanBerlaku(periodeDari(today))));
   if (!pn || pn.peranKerja !== "SK" || !koordinatorAtauWakil(sesi, pn.koordinatorId) || pn.pegawaiId === sesi.pegawaiId) return gagal("Hanya staf tugas rutin yang Anda koordinasikan.");
-  if (setTugasId) {
-    const [x] = await db.select().from(s.setTugas).where(eq(s.setTugas.id, setTugasId));
-    if (!x || x.unitId !== pn.unitId || !x.aktif) return gagal("Set tugas bukan milik unit staf ini.");
-  }
+  const ids = [...new Set(setTugasIds)];
+  const set = ids.length ? await db.select().from(s.setTugas).where(inArray(s.setTugas.id, ids)) : [];
+  if (set.length !== ids.length || set.some((x) => x.unitId !== pn.unitId || !x.aktif)) return gagal("Set tugas bukan milik unit staf ini.");
+  // Urutan tetap mengikuti nama set agar perbandingan "berubah" tidak bergantung urutan klik.
+  const urut = set.sort((a, b) => a.nama.localeCompare(b.nama, "id")).map((x) => x.id);
   const { periode, mulai, akhir } = rentangPasang(bulan, today);
-  if (mulai > akhir) return gagal("Bulan ini berakhir hari ini. Atur untuk bulan depan.");
   const sebelum = setBerlaku(await db.select().from(s.setTugasStaf).where(eq(s.setTugasStaf.penugasanId, penugasanId)), mulai);
+  const sama = sebelum.length === urut.length && sebelum.every((x) => urut.includes(x));
   await db.transaction(async (tx) => {
     // Rencana yang lebih lambat di bulan yang sama (mis. dari masa per pekan) tidak lagi berlaku: pilihan ini untuk sebulan penuh.
     await tx.delete(s.setTugasStaf).where(and(eq(s.setTugasStaf.penugasanId, penugasanId), gt(s.setTugasStaf.berlakuMulai, mulai), lte(s.setTugasStaf.berlakuMulai, akhir)));
-    await tx.insert(s.setTugasStaf).values({ penugasanId, setTugasId, berlakuMulai: mulai, dibuatOleh: sesi.pegawaiId });
+    await tx.insert(s.setTugasStaf).values({ penugasanId, setTugasId: urut[0] ?? null, setTugasIds: urut, berlakuMulai: mulai, dibuatOleh: sesi.pegawaiId });
   });
-  await catatAudit(db, { aktorId: sesi.pegawaiId, aksi: "atur", entitas: "set_tugas_staf", entitasId: penugasanId, sesudah: { setTugasId, berlakuMulai: mulai } });
+  await catatAudit(db, { aktorId: sesi.pegawaiId, aksi: "atur", entitas: "set_tugas_staf", entitasId: penugasanId, sebelum: { setTugasIds: sebelum }, sesudah: { setTugasIds: urut, berlakuMulai: mulai } });
   await regenerasiRutin(db, [penugasanId]);
   // Staf yang dirotasi menerima notifikasi set tugas barunya (mockup KR-5).
-  if (sebelum !== setTugasId) {
-    const [baru] = setTugasId ? await db.select({ nama: s.setTugas.nama }).from(s.setTugas).where(eq(s.setTugas.id, setTugasId)) : [];
-    await beritahu([pn.pegawaiId], { title: "Set tugas Anda berubah", body: `${baru ? baru.nama : "Tanpa set tugas"} mulai ${bulan === "ini" ? "besok" : labelTanggal(mulai, true)}.`, url: "/tugas/besok", tag: `set-${penugasanId}-${mulai}` }, sesi.pegawaiId);
+  if (!sama) {
+    const nama = urut.length ? set.map((x) => x.nama).join(", ") : "Tanpa set tugas";
+    await beritahu([pn.pegawaiId], { title: "Set tugas Anda berubah", body: `${nama} mulai ${bulan === "ini" ? "besok" : labelTanggal(mulai, true)}.`, url: "/tugas/besok", tag: `set-${penugasanId}-${mulai}` }, sesi.pegawaiId);
   }
   refresh();
   return berhasil(bulan === "ini" ? "Tersimpan. Berlaku mulai besok." : `Tersimpan untuk ${labelPeriode(periode)}.`);

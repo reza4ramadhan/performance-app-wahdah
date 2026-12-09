@@ -67,22 +67,20 @@ export async function TugasRutin({
           .where(inArray(s.setTugasStaf.penugasanId, pnIds))
       : Promise.resolve([]),
   ]);
-  const setId = setBerlaku(pasang, hariIni);
-  const setDepan = setBerlaku(pasang, tambahHari(hariIni, 7));
+  const setKini = setBerlaku(pasang, hariIni);
+  const setBesok = setBerlaku(pasang, besok);
+  const semuaSet = [...new Set([...setKini, ...setBesok])];
   const namaSet = new Map(
-    (setId || setDepan
+    (semuaSet.length
       ? await db
           .select({ id: s.setTugas.id, nama: s.setTugas.nama })
           .from(s.setTugas)
-          .where(
-            inArray(
-              s.setTugas.id,
-              [setId, setDepan].filter((x): x is string => !!x),
-            ),
-          )
+          .where(inArray(s.setTugas.id, semuaSet))
       : []
     ).map((x) => [x.id, x.nama]),
   );
+  /** Nama set-set yang dipakai, mis. "Shift pagi + Gerbang". */
+  const labelSet = (ids: string[]) => ids.map((id) => namaSet.get(id) ?? "").filter(Boolean).join(" + ");
   const k1 = hasil.find((h) => h.pegawaiId === sesi.pegawaiId)?.k1 ?? null;
   const tgl = (t: BarisTugas) => tanggalLokal(t.tenggat, t.kantor);
   const buka = (t: BarisTugas) =>
@@ -126,11 +124,11 @@ export async function TugasRutin({
         <div className="flex items-center justify-between gap-2">
           <span className="min-w-0">
             <span className="block truncate text-sm font-semibold">
-              {setId ? namaSet.get(setId) : "Belum ada set tugas"}
+              {setKini.length ? labelSet(setKini) : "Belum ada set tugas"}
             </span>
             <span className="block truncate text-xs text-white/70">
-              {setId
-                ? `Set tugas aktif bulan ini · ${unitNama}`
+              {setKini.length
+                ? `${setKini.length > 1 ? `${setKini.length} set tugas aktif` : "Set tugas aktif"} bulan ini · ${unitNama}`
                 : `Koordinator mengatur set tugas Anda · ${unitNama}`}
             </span>
           </span>
@@ -201,9 +199,9 @@ export async function TugasRutin({
         <Bagian
           judul="Rutin hari ini"
           aksi={
-            setId && (
-              <span className="inline-flex h-6 items-center gap-1 rounded-full bg-primary/10 px-2.5 text-xs font-semibold text-brand-700 dark:text-brand-200">
-                <Folder className="size-3" aria-hidden /> {namaSet.get(setId)} ·{" "}
+            setKini.length > 0 && (
+              <span className="inline-flex h-6 max-w-60 items-center gap-1 truncate rounded-full bg-primary/10 px-2.5 text-xs font-semibold text-brand-700 dark:text-brand-200">
+                <Folder className="size-3 shrink-0" aria-hidden /> {setKini.length > 1 ? `${setKini.length} set` : labelSet(setKini)} ·{" "}
                 {rutinHariIni.length}
               </span>
             )
@@ -270,9 +268,7 @@ export async function TugasRutin({
         >
           <span>
             Besok
-            {setBerlaku(pasang, besok)
-              ? ` · ${namaSet.get(setBerlaku(pasang, besok)!) ?? ""}`
-              : ""}
+            {setBesok.length ? ` · ${labelSet(setBesok)}` : ""}
           </span>
           <span className="flex items-center gap-1 text-muted-foreground">
             {rutinBesok.length} tugas{" "}

@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { and, eq, inArray } from "drizzle-orm";
 import { CalendarDays } from "lucide-react";
 import { ChipFilter } from "@/components/app/filter";
-import { PilihSetStaf } from "@/components/app/set-tugas";
+import { BarisAturStaf } from "@/components/app/set-tugas";
 import { Kepala, Kerangka, Kosong } from "@/components/app/ui";
 import { koordinatorAtauWakil } from "@/lib/akses";
 import { getDb, schema as s } from "@/lib/db";
@@ -37,9 +37,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
   const bulan: "ini" | "depan" = sp.bulan === "ini" ? "ini" : "depan";
   const db = await getDb();
   const today = hariIni(sesi.kantor);
-  const { periode, mulai, akhir } = rentangPasang(bulan, today);
-  // Hari terakhir bulan: "bulan ini" tidak bisa diubah lagi, tampilkan susunan hari ini.
-  const acuan = mulai <= akhir ? mulai : today;
+  const { periode, mulai: acuan } = rentangPasang(bulan, today);
   const unitIds = unit.map((u) => u.unitId);
   const [staf, set] = await Promise.all([
     stafRutin(db, unitIds, periodeDari(today)),
@@ -61,10 +59,10 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
       />
       <p className="text-sm font-semibold text-heading">
         {labelPeriode(periode)}
-        {bulan === "ini" && mulai <= akhir && <span className="font-normal text-muted-foreground"> · mulai besok, {labelTanggal(mulai)}</span>}
+        {bulan === "ini" && <span className="font-normal text-muted-foreground"> · mulai besok, {labelTanggal(acuan)}</span>}
       </p>
       <p className="rounded-xl bg-muted px-3 py-2.5 text-[13px] text-muted-foreground">
-        Pengaturan bulan sebelumnya <strong className="text-heading">berlanjut otomatis</strong>. Ubah hanya staf yang dirotasi; tersimpan langsung{bulan === "ini" ? " dan berlaku mulai besok sampai akhir bulan" : ""}.
+        Pengaturan bulan sebelumnya <strong className="text-heading">berlanjut otomatis</strong>. Satu staf boleh memakai beberapa set. Ketuk nama staf yang dirotasi untuk mengubah{bulan === "ini" ? "; berlaku mulai besok sampai akhir bulan" : ""}.
       </p>
       {milik.length ? (
         <ul className="overflow-hidden rounded-2xl border border-border bg-card">
@@ -72,14 +70,19 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
             const p = pasang.filter((q) => q.penugasanId === x.penugasanId);
             const kini = setBerlaku(p, acuan);
             const sebelum = setBerlaku(p, tambahHari(acuan, -1));
-            const berubah = kini !== sebelum;
+            const berubah = kini.length !== sebelum.length || kini.some((id) => !sebelum.includes(id));
+            const label = (ids: string[]) => (ids.length ? ids.map((id) => nama.get(id) ?? "set nonaktif").join(" + ") : "tanpa set");
             return (
-              <li key={x.penugasanId} className="flex min-h-14 items-center gap-3 border-b border-border/60 px-3.5 py-2.5 last:border-0">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-heading">{x.nama}</span>
-                  {berubah && <span className="block truncate text-xs text-gold-700 dark:text-gold-100">Berubah dari {sebelum ? nama.get(sebelum) : "tanpa set"}</span>}
-                </span>
-                <PilihSetStaf key={`${x.penugasanId}-${bulan}-${kini}`} penugasanId={x.penugasanId} set={set.filter((y) => y.unitId === x.unitId)} nilai={kini} bulan={bulan} berubah={berubah} />
+              <li key={x.penugasanId} className="border-b border-border/60 last:border-0">
+                <BarisAturStaf
+                  key={`${x.penugasanId}-${bulan}-${kini.join(",")}`}
+                  penugasanId={x.penugasanId}
+                  nama={x.nama}
+                  set={set.filter((y) => y.unitId === x.unitId)}
+                  nilai={kini}
+                  bulan={bulan}
+                  catatan={berubah ? `Berubah dari ${label(sebelum)}` : null}
+                />
               </li>
             );
           })}

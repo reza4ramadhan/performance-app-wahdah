@@ -1,0 +1,1 @@
+ALTER TABLE "set_tugas_staf" ADD COLUMN "set_tugas_ids" text[];

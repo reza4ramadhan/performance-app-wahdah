@@ -7,10 +7,10 @@ const item = (id: string, o: Partial<ItemRutin> = {}): ItemRutin => ({ id, freku
 describe("Set Tugas", () => {
   it("susunan sebelumnya otomatis berlanjut; yang terbaru untuk tanggal mulai yang sama menang", () => {
     const p = [pasang("pagi", "2026-11-16"), pasang("malam", "2026-11-30"), pasang("gerbang", "2026-11-30", "09:00")];
-    expect(setBerlaku(p, "2026-11-26")).toBe("pagi"); // pekan 23 Nov: tidak diubah → berlanjut
-    expect(setBerlaku(p, "2026-12-02")).toBe("gerbang");
-    expect(setBerlaku(p, "2026-11-13")).toBeNull();
-    expect(setBerlaku([pasang("pagi", "2026-11-16"), pasang(null, "2026-11-23")], "2026-11-26")).toBeNull();
+    expect(setBerlaku(p, "2026-11-26")).toEqual(["pagi"]); // pekan 23 Nov: tidak diubah → berlanjut
+    expect(setBerlaku(p, "2026-12-02")).toEqual(["gerbang"]);
+    expect(setBerlaku(p, "2026-11-13")).toEqual([]);
+    expect(setBerlaku([pasang("pagi", "2026-11-16"), pasang(null, "2026-11-23")], "2026-11-26")).toEqual([]);
   });
 
   it("harian = hari kerja; pekanan pada hari terpilih; tugas lewat tengah malam bertenggat esok hari", () => {
@@ -29,13 +29,21 @@ describe("Set Tugas", () => {
     expect(j.some((x) => x.itemId === "lama")).toBe(false);
   });
 
+  it("beberapa set sekaligus: tugas semua set terbit; baris lama (satu set) tetap terbaca", () => {
+    const p: Pemasangan[] = [pasang("pagi", "2026-11-16"), { setTugasId: "pagi", setTugasIds: ["pagi", "gerbang"], berlakuMulai: "2026-12-10", dibuatPada: new Date("2026-12-09T08:00:00Z") }];
+    expect(setBerlaku(p, "2026-12-09")).toEqual(["pagi"]);
+    expect(setBerlaku(p, "2026-12-10")).toEqual(["pagi", "gerbang"]);
+    const j = jadwalRutin({ dari: "2026-12-09", sampai: "2026-12-10", libur: new Set(), pasang: p, item: new Map([["pagi", [item("patroli")]], ["gerbang", [item("kunci", { jamTenggat: "21:00" })]]]) });
+    expect(j.map((x) => `${x.tanggal} ${x.itemId}`)).toEqual(["2026-12-09 patroli", "2026-12-10 patroli", "2026-12-10 kunci"]);
+  });
+
   it("pemasangan per bulan: bulan ini mulai besok, bulan depan mulai tanggal 1; berlaku sampai diganti", () => {
     expect(rentangPasang("ini", "2026-12-09")).toEqual({ periode: "2026-12", mulai: "2026-12-10", akhir: "2026-12-31" });
     expect(rentangPasang("depan", "2026-12-09")).toEqual({ periode: "2027-01", mulai: "2027-01-01", akhir: "2027-01-31" });
     const p = [pasang("pagi", "2026-11-16"), pasang("malam", "2026-12-10"), pasang("gerbang", "2027-01-01")];
-    expect(setBerlaku(p, "2026-12-09")).toBe("pagi");
-    expect(setBerlaku(p, "2026-12-10")).toBe("malam");
-    expect(setBerlaku(p, "2027-03-15")).toBe("gerbang");
+    expect(setBerlaku(p, "2026-12-09")).toEqual(["pagi"]);
+    expect(setBerlaku(p, "2026-12-10")).toEqual(["malam"]);
+    expect(setBerlaku(p, "2027-03-15")).toEqual(["gerbang"]);
   });
 
   it("bulanan tetap di tanggalnya walau libur; bulan pendek memakai tanggal terakhir", () => {

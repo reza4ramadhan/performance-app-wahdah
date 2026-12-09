@@ -43,7 +43,7 @@ async function Isi() {
     jumlahUsulanMenunggu(idKoordinator(sesi)),
   ]);
   const pasang = staf.length ? await db.select().from(s.setTugasStaf).where(inArray(s.setTugasStaf.penugasanId, staf.map((x) => x.penugasanId))) : [];
-  const pemakai = (setId: string) => staf.filter((x) => setBerlaku(pasang.filter((p) => p.penugasanId === x.penugasanId), today) === setId).length;
+  const pemakai = (setId: string) => staf.filter((x) => setBerlaku(pasang.filter((p) => p.penugasanId === x.penugasanId), today).includes(setId)).length;
 
   return (
     <div className="space-y-3">

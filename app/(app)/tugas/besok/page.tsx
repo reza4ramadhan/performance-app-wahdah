@@ -39,8 +39,10 @@ async function Isi() {
   const setBesok = setBerlaku(pasang, besok);
   const bulanDepan = `${periodeBerikut(periodeDari(today))}-01`;
   const setDepan = setBerlaku(pasang, bulanDepan);
-  const ids = [setBesok, setDepan].filter((x): x is string => !!x);
+  const ids = [...new Set([...setBesok, ...setDepan])];
   const nama = new Map((ids.length ? await db.select({ id: s.setTugas.id, nama: s.setTugas.nama }).from(s.setTugas).where(inArray(s.setTugas.id, ids)) : []).map((x) => [x.id, x.nama]));
+  const label = (x: string[]) => x.map((id) => nama.get(id) ?? "").filter(Boolean).join(" + ");
+  const depanBeda = setDepan.length > 0 && (setDepan.length !== setBesok.length || setDepan.some((id) => !setBesok.includes(id)));
   const rutin = tugas.filter((t) => t.setTugasItemId);
   const delegasi = tugas.filter((t) => !t.setTugasItemId);
   const jam = (d: Date) => jamLokal(d, sesi.kantor).replace(":", ".");
@@ -50,9 +52,9 @@ async function Isi() {
       <Kepala judul={`Besok · ${labelTanggalPanjang(besok).replace(/ \d{4}$/, "")}`} kembali="/" />
       <section className="rounded-2xl border border-border bg-card p-3.5">
         <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          <Folder className="size-3.5" aria-hidden /> Set tugas
+          <Folder className="size-3.5" aria-hidden /> {setBesok.length > 1 ? `${setBesok.length} set tugas` : "Set tugas"}
         </p>
-        <p className="text-base font-bold text-heading">{setBesok ? nama.get(setBesok) : "Tidak ada set tugas"}</p>
+        <p className="text-base font-bold text-heading">{setBesok.length ? label(setBesok) : "Tidak ada set tugas"}</p>
         <p className="text-[12.5px] text-muted-foreground">{rutin.length} tugas rutin</p>
       </section>
       {rutin.length > 0 && (
@@ -82,9 +84,9 @@ async function Isi() {
           ))}
         </section>
       )}
-      {setDepan && setDepan !== setBesok && (
+      {depanBeda && (
         <p className="text-[12.5px] text-muted-foreground">
-          Mulai {labelTanggal(bulanDepan, true)}, set tugas: <strong className="text-heading">{nama.get(setDepan)}</strong>
+          Mulai {labelTanggal(bulanDepan, true)}, set tugas: <strong className="text-heading">{label(setDepan)}</strong>
         </p>
       )}
       <Link href="/tugas/usulan" className="flex min-h-12 items-center justify-center rounded-xl border border-dashed border-muted-foreground/40 text-sm font-semibold text-primary">

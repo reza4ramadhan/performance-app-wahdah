@@ -704,9 +704,9 @@ describe("Set Tugas & Atur Tugas Staf (rombak v2)", () => {
     expect(await simpanItemSet(setId, null, null, fd({ judul: "Patroli area kantor", frekuensi: "harian", jamTenggat: "08:00", linkWajib: "on" }))).toMatchObject({ ok: true });
 
     sebagai("koord2", ["koordinator"]);
-    expect((await aturSetStaf(pn.sk, setId, "ini")).ok).toBe(false);
+    expect((await aturSetStaf(pn.sk, [setId], "ini")).ok).toBe(false);
     koordRutin();
-    expect(await aturSetStaf(pn.sk, setId, "ini")).toMatchObject({ ok: true });
+    expect(await aturSetStaf(pn.sk, [setId], "ini")).toMatchObject({ ok: true });
     const awal = (await jadwalSk()).filter((x) => x.item);
     expect(awal.length).toBeGreaterThan(0);
     expect(awal.every((x) => x.j.tenggat > new Date(`${today}T23:59:59+08:00`))).toBe(true);
@@ -732,9 +732,9 @@ describe("Set Tugas & Atur Tugas Staf (rombak v2)", () => {
   it("susunan tanpa set menghentikan jadwal mulai besok", async () => {
     const { aturSetStaf } = await st();
     koordRutin();
-    expect(await aturSetStaf(pn.sk, null, "ini")).toMatchObject({ ok: true });
+    expect(await aturSetStaf(pn.sk, [], "ini")).toMatchObject({ ok: true });
     expect((await jadwalSk()).filter((x) => x.item && x.j.status === "belum")).toHaveLength(0);
-    expect(await aturSetStaf(pn.sk, id.setPagi, "ini")).toMatchObject({ ok: true });
+    expect(await aturSetStaf(pn.sk, [id.setPagi], "ini")).toMatchObject({ ok: true });
   });
 
   it("usulan staf masuk ke set pilihan koordinator", async () => {
@@ -788,14 +788,36 @@ describe("Set Tugas & Atur Tugas Staf (rombak v2)", () => {
     koordRutin();
     const r = await simpanSetTugas(null, id.unitSk, "Keamanan shift malam");
     const malam = (r as { id: string }).id;
-    expect(await aturSetStaf(pn.sk, malam, "depan")).toMatchObject({ ok: true });
+    expect(await aturSetStaf(pn.sk, [malam], "depan")).toMatchObject({ ok: true });
     const db = await getDb();
     const pasang = await db.select().from(s.setTugasStaf).where(eq(s.setTugasStaf.penugasanId, pn.sk));
     const { setBerlaku } = await import("@/lib/set-tugas");
     const awalDepan = `${periodeBerikut(periodeDari(today))}-01`;
-    expect(setBerlaku(pasang, awalDepan)).toBe(malam);
-    expect(setBerlaku(pasang, tambahHari(awalDepan, 20))).toBe(malam);
-    expect(setBerlaku(pasang, tambahHari(awalDepan, -1))).toBe(id.setPagi);
+    expect(setBerlaku(pasang, awalDepan)).toEqual([malam]);
+    expect(setBerlaku(pasang, tambahHari(awalDepan, 20))).toEqual([malam]);
+    expect(setBerlaku(pasang, tambahHari(awalDepan, -1))).toEqual([id.setPagi]);
+    id.setMalam = malam;
+  });
+
+  it("satu staf bisa memakai beberapa set: tugas semua set terbit; set milik unit lain ditolak", async () => {
+    const { aturSetStaf, simpanItemSet } = await st();
+    koordRutin();
+    expect(await simpanItemSet(id.setMalam, null, null, fd({ judul: "Kunci gerbang", frekuensi: "harian", jamTenggat: "21:00" }))).toMatchObject({ ok: true });
+    expect((await aturSetStaf(pn.sk, [id.setPagi, "set-asing"], "ini")).ok).toBe(false);
+    expect(await aturSetStaf(pn.sk, [id.setPagi, id.setMalam], "ini")).toMatchObject({ ok: true });
+    const db = await getDb();
+    const pasang = await db.select().from(s.setTugasStaf).where(eq(s.setTugasStaf.penugasanId, pn.sk));
+    const { setBerlaku } = await import("@/lib/set-tugas");
+    expect(setBerlaku(pasang, besok).sort()).toEqual([id.setPagi, id.setMalam].sort());
+    const judulBesok = (await jadwalSk()).filter((x) => x.item && tanggalLokal(x.j.tenggat, "makassar") === besok).map((x) => x.judul);
+    expect(judulBesok).toContain("Kunci gerbang");
+    expect(judulBesok.some((j) => j.startsWith("Patroli"))).toBe(true); // dari set pagi (jadwal yang sudah disentuh tetap berjudul lama)
+    // Mengubah set kedua ikut menerbitkan ulang jadwal staf yang memakainya bersama set lain.
+    const [kunci] = await db.select().from(s.setTugasItem).where(and(eq(s.setTugasItem.setTugasId, id.setMalam), eq(s.setTugasItem.aktif, true)));
+    expect(await simpanItemSet(id.setMalam, kunci.id, null, fd({ judul: "Kunci gerbang utama", frekuensi: "harian", jamTenggat: "21:00" }))).toMatchObject({ ok: true, pesan: expect.stringContaining("1 staf") });
+    const baru = (await jadwalSk()).filter((x) => x.item && x.j.status === "belum").map((x) => x.judul);
+    expect(baru).toContain("Kunci gerbang utama");
+    expect(baru).not.toContain("Kunci gerbang");
   });
 });
 

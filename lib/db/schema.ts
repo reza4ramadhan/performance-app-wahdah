@@ -430,14 +430,18 @@ export const setTugasItem = pgTable(
 /**
  * Atur Tugas Staf per bulan: pada sebuah tanggal berlaku baris dengan `berlaku_mulai` terbaru yang ≤ tanggal itu, jadi
  * susunan bulan lalu otomatis berlanjut tanpa menyalin data. "Bulan depan" = tanggal 1 bulan depan; "bulan ini" =
- * besok. Baris lama (sebelum per bulan) berisi Senin pekan. `set_tugas_id` null = tanpa set.
+ * besok. Baris lama (sebelum per bulan) berisi Senin pekan. Satu staf bisa memakai beberapa set sekaligus
+ * (`set_tugas_ids`); baris lama hanya mengisi `set_tugas_id`. Keduanya kosong = tanpa set.
  */
 export const setTugasStaf = pgTable(
   "set_tugas_staf",
   {
     id: id(),
     penugasanId: text("penugasan_id").notNull().references(() => penugasan.id, { onDelete: "cascade" }),
+    /** Set pertama (kompatibel dengan baris lama); daftar lengkap di `set_tugas_ids`. */
     setTugasId: text("set_tugas_id").references(() => setTugas.id, { onDelete: "set null" }),
+    /** Semua set yang dipakai mulai `berlaku_mulai`. Null = baris lama: pakai `set_tugas_id`. */
+    setTugasIds: text("set_tugas_ids").array(),
     /** Tanggal mulai berlaku (YYYY-MM-DD). Kolom bernama pekan_mulai dari masa pemasangan per pekan. */
     berlakuMulai: date("pekan_mulai").notNull(),
     dibuatOleh: text("dibuat_oleh").references(() => pegawai.id),

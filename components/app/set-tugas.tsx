@@ -221,50 +221,82 @@ export function GantiHari({
   );
 }
 
-/** Atur Tugas Staf: pilih set untuk satu staf; tersimpan langsung. */
-export function PilihSetStaf({
+/**
+ * Atur Tugas Staf: satu baris staf. Ketuk untuk memilih satu atau beberapa set (centang), lalu Simpan.
+ * `catatan` = keterangan "Berubah dari …" bila susunan berbeda dari sebelumnya.
+ */
+export function BarisAturStaf({
   penugasanId,
+  nama,
   set,
   nilai,
   bulan,
-  berubah,
+  catatan,
 }: {
   penugasanId: string;
+  nama: string;
   set: { id: string; nama: string }[];
-  nilai: string | null;
+  nilai: string[];
   bulan: "ini" | "depan";
-  berubah: boolean;
+  catatan: string | null;
 }) {
-  const [v, setV] = useState(nilai ?? "");
+  const [buka, setBuka] = useState(false);
+  const [pilih, setPilih] = useState(nilai);
   const { proses, jalankan } = useAksi({ galatPertama: true });
+  const namaSet = new Map(set.map((x) => [x.id, x.nama]));
+  const ringkas = nilai.length ? nilai.map((id) => namaSet.get(id) ?? "Set nonaktif").join(" + ") : "Tanpa set";
+  const sama = pilih.length === nilai.length && pilih.every((x) => nilai.includes(x));
+  const ubah = (id: string) => setPilih((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]));
   return (
-    <select
-      value={v}
-      disabled={proses}
-      aria-label="Set tugas"
-      onChange={(e) => {
-        const sebelum = v;
-        setV(e.target.value);
-        // Gagal disimpan: kembalikan pilihan agar tampilan sesuai data.
-        jalankan(
-          () => aturSetStaf(penugasanId, e.target.value || null, bulan),
-          undefined,
-          () => setV(sebelum),
-        );
-      }}
-      className={cn(
-        "h-10 max-w-48 rounded-xl border px-2.5 text-[13px]",
-        berubah ? "border-2 border-gold-500 font-semibold" : "border-input",
-        "bg-card",
+    <div>
+      <button
+        type="button"
+        onClick={() => {
+          setPilih(nilai);
+          setBuka((x) => !x);
+        }}
+        aria-expanded={buka}
+        className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-heading">{nama}</span>
+          {catatan && <span className="block truncate text-xs text-gold-700 dark:text-gold-100">{catatan}</span>}
+        </span>
+        <span className={cn("max-w-56 text-right text-[13px]", catatan ? "font-semibold text-heading" : "text-muted-foreground", !nilai.length && "italic")}>
+          {ringkas}
+          {nilai.length > 1 && <span className="block text-[11.5px] font-normal not-italic text-muted-foreground">{nilai.length} set</span>}
+        </span>
+        <ChevronRight className={cn("size-4 shrink-0 text-muted-foreground transition", buka && "rotate-90")} aria-hidden />
+      </button>
+      {buka && (
+        <div className="space-y-3 border-t border-border bg-muted/30 px-3.5 py-3">
+          <fieldset>
+            <legend className="mb-1.5 text-xs font-semibold text-muted-foreground">Pilih satu atau beberapa set tugas</legend>
+            {set.length ? (
+              <div className="space-y-1">
+                {set.map((x) => (
+                  <label key={x.id} className="flex min-h-11 items-center gap-3 rounded-xl border border-input bg-card px-3 text-sm">
+                    <input type="checkbox" checked={pilih.includes(x.id)} onChange={() => ubah(x.id)} className="size-5 accent-primary" />
+                    <span className={cn("min-w-0 flex-1 truncate", pilih.includes(x.id) && "font-semibold text-heading")}>{x.nama}</span>
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">Belum ada set tugas di unit ini.</p>
+            )}
+          </fieldset>
+          <p className="text-xs text-muted-foreground">{pilih.length ? `${pilih.length} set dipilih: semua tugasnya diterbitkan ke staf ini.` : "Tanpa set: staf tidak menerima tugas rutin."}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" variant="outline" onClick={() => setBuka(false)}>
+              Batal
+            </Button>
+            <Button type="button" disabled={proses || sama} onClick={() => jalankan(() => aturSetStaf(penugasanId, pilih, bulan), () => setBuka(false))}>
+              Simpan
+            </Button>
+          </div>
+        </div>
       )}
-    >
-      <option value="">Tanpa set</option>
-      {set.map((x) => (
-        <option key={x.id} value={x.id}>
-          {x.nama}
-        </option>
-      ))}
-    </select>
+    </div>
   );
 }
 

@@ -36,7 +36,7 @@ export async function muatTimRutin(sesi: Sesi) {
     const milik = tugas.filter((t) => t.penugasanId === x.penugasanId);
     const hariIniT = milik.filter((t) => t.setTugasItemId && t.tenggat >= mulaiHari);
     const selesai = hariIniT.filter((t) => t.status === "diajukan" || t.status === "disetujui").length;
-    const setId = setBerlaku(
+    const setIds = setBerlaku(
       pasang.filter((p) => p.penugasanId === x.penugasanId),
       today,
     );
@@ -44,7 +44,8 @@ export async function muatTimRutin(sesi: Sesi) {
       pegawaiId: x.pegawaiId,
       penugasanId: x.penugasanId,
       nama: x.nama,
-      set: setId ? (namaSet.get(setId) ?? null) : null,
+      /** Nama set-set yang dipakai hari ini, mis. "Shift pagi + Gerbang"; null = tanpa set. */
+      set: setIds.map((id) => namaSet.get(id)).filter(Boolean).join(" + ") || null,
       total: hariIniT.length,
       selesai,
       lewat: milik.filter((t) => t.lewat).length,

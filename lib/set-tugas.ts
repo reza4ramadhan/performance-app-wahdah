@@ -9,7 +9,10 @@ export type FrekuensiRutin = (typeof FREKUENSI_RUTIN)[number];
 /** Aturan jadwal satu tugas rutin. */
 export type AturanRutin = { frekuensi: FrekuensiRutin; hari: number | null; tanggalBulan: number | null; tanggalTertentu: readonly string[] | null };
 export type ItemRutin = AturanRutin & { id: string; jamTenggat: string; aktif: boolean };
-export type Pemasangan = { setTugasId: string | null; berlakuMulai: string; dibuatPada: Date };
+export type Pemasangan = { setTugasId: string | null; setTugasIds?: readonly string[] | null; berlakuMulai: string; dibuatPada: Date };
+
+/** Set-set dalam satu baris pemasangan (baris lama hanya punya satu set). */
+export const isiPasang = (p: Pemasangan): string[] => [...(p.setTugasIds ?? (p.setTugasId ? [p.setTugasId] : []))];
 
 /** Tanggal tertentu paling jauh 12 bulan dari hari ini. */
 export function batasTanggalTertentu(hariIni: string) {
@@ -58,16 +61,16 @@ export type JadwalRutin = { itemId: string; setTugasId: string; /** hari tugas *
 
 
 /**
- * Set Tugas yang berlaku pada `tanggal`: baris Atur Tugas Staf dengan tanggal mulai terbaru yang ≤ tanggal itu
- * (auto carry-over). Dua baris dengan tanggal mulai sama: yang dibuat terakhir menang.
+ * Set-set Tugas yang berlaku pada `tanggal`: baris Atur Tugas Staf dengan tanggal mulai terbaru yang ≤ tanggal itu
+ * (auto carry-over). Dua baris dengan tanggal mulai sama: yang dibuat terakhir menang. Kosong = tanpa set.
  */
-export function setBerlaku(pasang: readonly Pemasangan[], tanggal: string): string | null {
+export function setBerlaku(pasang: readonly Pemasangan[], tanggal: string): string[] {
   let pilih: Pemasangan | null = null;
   for (const p of pasang) {
     if (p.berlakuMulai > tanggal) continue;
     if (!pilih || p.berlakuMulai > pilih.berlakuMulai || (p.berlakuMulai === pilih.berlakuMulai && p.dibuatPada > pilih.dibuatPada)) pilih = p;
   }
-  return pilih?.setTugasId ?? null;
+  return pilih ? isiPasang(pilih) : [];
 }
 
 /**
@@ -84,13 +87,13 @@ export function jadwalRutin(p: {
 }): JadwalRutin[] {
   const hasil: JadwalRutin[] = [];
   for (let d = p.dari; d <= p.sampai; d = tambahHari(d, 1)) {
-    const set = setBerlaku(p.pasang, d);
-    if (!set) continue;
-    const batas = p.gantiHari?.get(set) ?? null;
-    for (const i of p.item.get(set) ?? []) {
-      if (!i.aktif) continue;
-      if (!jatuhPada(i, d, p.libur)) continue;
-      hasil.push({ itemId: i.id, setTugasId: set, tanggal: d, tenggat: batas && i.jamTenggat < batas ? tambahHari(d, 1) : d, jam: i.jamTenggat });
+    for (const set of setBerlaku(p.pasang, d)) {
+      const batas = p.gantiHari?.get(set) ?? null;
+      for (const i of p.item.get(set) ?? []) {
+        if (!i.aktif) continue;
+        if (!jatuhPada(i, d, p.libur)) continue;
+        hasil.push({ itemId: i.id, setTugasId: set, tanggal: d, tenggat: batas && i.jamTenggat < batas ? tambahHari(d, 1) : d, jam: i.jamTenggat });
+      }
     }
   }
   return hasil;
@@ -101,10 +104,11 @@ export const ujungJadwal = (hariIni: string) => tambahHari(rentangTanggal("pekan
 
 /**
  * Atur Tugas Staf per bulan. Bulan ini: berlaku mulai besok (tugas hari ini yang sudah terbit tidak berubah);
- * bulan depan: mulai tanggal 1. `akhir` = tanggal terakhir bulan itu.
+ * bulan depan: mulai tanggal 1. `akhir` = tanggal terakhir bulan tempat `mulai` jatuh (pada hari terakhir bulan,
+ * "bulan ini" mulai besok = tanggal 1 bulan depan).
  */
 export function rentangPasang(bulan: "ini" | "depan", hariIni: string) {
   const periode = bulan === "ini" ? periodeDari(hariIni) : periodeBerikut(periodeDari(hariIni));
-  const { awal, akhir } = rentangPeriode(periode);
-  return { periode, mulai: bulan === "ini" ? tambahHari(hariIni, 1) : awal, akhir };
+  const mulai = bulan === "ini" ? tambahHari(hariIni, 1) : rentangPeriode(periode).awal;
+  return { periode, mulai, akhir: rentangPeriode(periodeDari(mulai)).akhir };
 }

@@ -3,9 +3,9 @@
 // tidak berubah. Jadwal yang sudah disentuh staf (dikerjakan/diajukan/disetujui/ditolak) tidak pernah dihapus.
 
 import "server-only";
-import { and, eq, gte, inArray, isNotNull, max } from "drizzle-orm";
+import { and, arrayContains, eq, gte, inArray, isNotNull, max, or } from "drizzle-orm";
 import { schema as s, type Db } from "../db";
-import { jadwalRutin, ujungJadwal, type ItemRutin } from "../set-tugas";
+import { isiPasang, jadwalRutin, ujungJadwal, type ItemRutin } from "../set-tugas";
 import { hariIni, keUtc, periodeDari, tambahHari, tanggalLokal, type Kantor } from "../waktu";
 import { liburPerKantor } from "./ikp";
 import { kondisiPenugasanBerlaku } from "./kondisi";
@@ -27,7 +27,7 @@ export async function regenerasiRutin(db: Db, penugasanIds: string[], dari?: str
     liburPerKantor(db),
     db.select().from(s.periode),
   ]);
-  const setIds = [...new Set(pasang.map((p) => p.setTugasId).filter((x): x is string => !!x))];
+  const setIds = [...new Set(pasang.flatMap(isiPasang))];
   const [set, item] = setIds.length
     ? await Promise.all([db.select().from(s.setTugas).where(inArray(s.setTugas.id, setIds)), db.select().from(s.setTugasItem).where(inArray(s.setTugasItem.setTugasId, setIds))])
     : [[], []];
@@ -108,9 +108,12 @@ export async function pastikanRutin(db: Db, penugasanIds: string[], kantor: Kant
   return kurang.length ? regenerasiRutin(db, kurang) : 0;
 }
 
-/** Penugasan yang memakai set ini pada pekan berjalan atau sesudahnya (untuk regenerasi setelah set diubah). */
+/** Penugasan yang pernah dipasangi set ini, sendiri atau bersama set lain (untuk regenerasi setelah set diubah). */
 export async function pemakaiSet(db: Db, setTugasId: string) {
-  const rows = await db.selectDistinct({ id: s.setTugasStaf.penugasanId }).from(s.setTugasStaf).where(eq(s.setTugasStaf.setTugasId, setTugasId));
+  const rows = await db
+    .selectDistinct({ id: s.setTugasStaf.penugasanId })
+    .from(s.setTugasStaf)
+    .where(or(eq(s.setTugasStaf.setTugasId, setTugasId), arrayContains(s.setTugasStaf.setTugasIds, [setTugasId])));
   return rows.map((r) => r.id);
 }
 

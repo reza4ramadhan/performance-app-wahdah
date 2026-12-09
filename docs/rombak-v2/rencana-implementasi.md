@@ -178,3 +178,7 @@ Migrasi `drizzle/0015_set_tugas_bulanan.sql` (hanya menambah kolom): `tanggal_bu
 - **Hari kerja = Senin–Sabtu di seluruh aplikasi** (`isHariKerja`): ikut mengubah target & tenggat IKP (SBK, "N hari kerja"), jendela akhir bulan, tugas harian rutin, dan pengingat cron, termasuk periode yang sedang berjalan.
 
 Keputusan pemilik (9 Des 2026): bulanan cukup berdasarkan tanggal; jatuh di hari libur tetap di tanggal itu; tanggal tertentu dibatasi 12 bulan; set tugas dipasang per bulan; usulan staf boleh memakai frekuensi baru; hari kerja Senin–Sabtu.
+
+### Atur Tugas Staf: beberapa set per staf (9 Des 2026)
+
+Migrasi `drizzle/0016_set_tugas_staf_banyak.sql` (hanya menambah kolom): `set_tugas_staf.set_tugas_ids` (text[]). Satu baris pemasangan menyimpan semua set yang dipakai mulai tanggalnya; `set_tugas_id` tetap diisi set pertama, dan baris lama yang hanya punya `set_tugas_id` dibaca sebagai satu set (`isiPasang`). `setBerlaku` kini mengembalikan daftar set; tugas dari semua set diterbitkan. Di Atur Tugas Staf, ketuk nama staf → centang set → Simpan. Pada hari terakhir bulan, "Bulan ini" berlaku mulai besok (tanggal 1 bulan depan), tidak lagi ditolak.
