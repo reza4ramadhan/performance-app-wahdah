@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { and, asc, eq, gte, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { koordinatorAtauWakil, idKoordinator } from "@/lib/akses";
 import { ClipboardList, Trash2 } from "lucide-react";
+import { ChipFilter } from "@/components/app/filter";
 import { TombolAksi } from "@/components/app/tombol-aksi";
 import { FormDelegasi } from "@/components/app/form-delegasi";
 import { KartuUsulan, PutusanTugas } from "@/components/app/tugas";
@@ -17,24 +18,31 @@ import { daftarTugas, daftarUsulan, kondisiTugasMenunggu, kondisiUsulanMenunggu,
 import { kelompokAmanah } from "@/lib/amanah";
 import { LABEL_FREKUENSI_TUGAS, LABEL_PERAN_KERJA } from "@/lib/ikp/tipe";
 import { wajibSesi } from "@/lib/sesi";
-import { hariIni, labelTanggal, periodeDari, rentangPeriode, tanggalLokal, type Kantor } from "@/lib/waktu";
+import { hariIni, labelPeriode, labelTanggal, periodeBerikut, periodeDari, rentangPeriode, tanggalLokal, type Kantor } from "@/lib/waktu";
 
 export const metadata: Metadata = { title: "Delegasi" };
 
-export default function HalamanTugasStaf() {
+/** Berapa bulan ke belakang yang bisa dilihat di daftar "Sudah diberikan". */
+const BULAN_RIWAYAT = 6;
+
+export default function HalamanTugasStaf(props: PageProps<"/tim/tugas">) {
   return (
     <>
       <Kepala judul="Delegasi" kembali="/?segmen=tim" sub="Tugas sekali untuk staf, dengan tenggat tanggal dan jam. Selesai tepat waktu menambah K1 staf; pemeriksaan ada di Verifikasi." />
       <Suspense fallback={<Kerangka />}>
-        <Isi />
+        <Isi searchParams={props.searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function Isi() {
-  const sesi = await wajibSesi();
+async function Isi({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const [sesi, sp] = await Promise.all([wajibSesi(), searchParams]);
   const today = hariIni(sesi.kantor);
+  const kini = periodeDari(today);
+  const pilihanPeriode = Array.from({ length: BULAN_RIWAYAT }, (_, i) => periodeBerikut(kini, i - BULAN_RIWAYAT + 1));
+  const periode = typeof sp.periode === "string" && pilihanPeriode.includes(sp.periode) ? sp.periode : kini;
+  const rentang = rentangPeriode(periode);
   // Tugas khusus hanya untuk penugasan yang saya koordinasikan (bukan yang sekadar saya nilai K3-nya).
   // Satu pilihan per amanah: staf yang rangkap SKUO di bidang yang sama cukup tampil sekali (K1-nya pun gabungan).
   const tim = await anggotaTim(sesi);
@@ -56,7 +64,15 @@ async function Isi() {
       .innerJoin(s.penugasan, eq(s.penugasan.id, s.tugasKhusus.penugasanId))
       .innerJoin(s.pegawai, eq(s.pegawai.id, s.penugasan.pegawaiId))
       // Tugas rutin hasil Set Tugas dikelola di Set Tugas / Atur Tugas Staf, bukan di Delegasi.
-      .where(and(eq(s.tugasKhusus.dibuatOleh, sesi.pegawaiId), isNull(s.tugasKhusus.setTugasItemId), gte(s.tugasKhusus.tanggalAkhir, rentangPeriode(periodeDari(today)).awal)))
+      // Bulan ini: yang masih berjalan, termasuk tenggat bulan depan. Bulan lalu: yang jadwalnya jatuh di bulan itu.
+      .where(
+        and(
+          eq(s.tugasKhusus.dibuatOleh, sesi.pegawaiId),
+          isNull(s.tugasKhusus.setTugasItemId),
+          gte(s.tugasKhusus.tanggalAkhir, rentang.awal),
+          periode === kini ? undefined : lte(s.tugasKhusus.tanggalMulai, rentang.akhir),
+        ),
+      )
       .orderBy(asc(s.tugasKhusus.tanggalAkhir)),
   ]);
   // Sama dengan filter "Delegasi" di Verifikasi yang dituju tautannya.
@@ -68,7 +84,7 @@ async function Isi() {
   // Usulan yang dikirim sekaligus diputuskan bersama.
   const kelompok = [...new Set(usulan.map((u) => u.kelompok))].map((k) => usulan.filter((u) => u.kelompok === k));
 
-  if (!staf.length && !induk.length && !menunggu.length && !usulan.length) return <Kosong ikon={ClipboardList} judul="Tidak ada SBK atau Staf Khusus di tim Anda" />;
+  if (!staf.length && !induk.length && !menunggu.length && !usulan.length && periode === kini) return <Kosong ikon={ClipboardList} judul="Tidak ada SBK atau Staf Khusus di tim Anda" />;
 
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
@@ -92,6 +108,7 @@ async function Isi() {
         )}
         <section>
           <JudulBagian>Sudah diberikan</JudulBagian>
+          <ChipFilter pilihan={pilihanPeriode.map((p) => ({ nilai: p, label: labelPeriode(p) }))} aktif={periode} href={(p) => (p === kini ? "/tim/tugas" : `/tim/tugas?periode=${p}`)} />
           {induk.length ? (
             <ul className="space-y-2">
               {induk.map(({ t, staf: nama }) => {
@@ -110,21 +127,23 @@ async function Isi() {
                         <Lencana nada={selesai === js.length && js.length ? "mint" : "netral"}>{satu ? (satu.status === "disetujui" ? "Selesai" : `${satu.persen}%`) : `${selesai}/${js.length} selesai`}</Lencana>
                       </div>
                     </div>
-                    <TombolAksi
-                      aksi={hapusTugasKhusus.bind(null, t.id)}
-                      konfirmasi="Hapus tugas ini? Jadwal yang sudah disetujui tetap tercatat."
-                      varian="ghost"
-                      ukuran="icon"
-                      label="Hapus tugas"
-                    >
-                      <Trash2 className="size-4" />
-                    </TombolAksi>
+                    {periode === kini && (
+                      <TombolAksi
+                        aksi={hapusTugasKhusus.bind(null, t.id)}
+                        konfirmasi="Hapus tugas ini? Jadwal yang sudah disetujui tetap tercatat."
+                        varian="ghost"
+                        ukuran="icon"
+                        label="Hapus tugas"
+                      >
+                        <Trash2 className="size-4" />
+                      </TombolAksi>
+                    )}
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <Kosong ikon={ClipboardList} judul="Belum ada tugas bulan ini" />
+            <Kosong ikon={ClipboardList} judul={periode === kini ? "Belum ada tugas bulan ini" : `Tidak ada tugas ${labelPeriode(periode)}`} />
           )}
         </section>
       </div>
