@@ -11,8 +11,10 @@ export type BarisTugasSaya = {
   jenis: JenisTugasSaya;
   /** Apa yang harus dilakukan, mis. "Kirim pengingat ke-2". */
   judul: string;
-  /** Nama kegiatan / pemberi tugas. */
+  /** Nama kegiatan / pemberi tugas / nama Set Tugas. */
   konteks: string | null;
+  /** Tugas rutin hasil Set Tugas (bukan delegasi sekali dari form Delegasi). */
+  rutin?: boolean;
   unitId: string;
   unitNama: string;
   /** Tenggat (YYYY-MM-DD) di zona kantor; null = tanpa tenggat tanggal (mis. SPB yang pending). */

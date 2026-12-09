@@ -201,7 +201,8 @@ function Baris({ b, unit, hariIni }: { b: BarisTugasSaya; unit: string | null; h
       <Link href={b.href} className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-[15px] font-semibold text-heading">{b.judul}</span>
         <span className="truncate text-[12.5px] text-muted-foreground">
-          {b.jenis === "delegasi" && <span className="font-semibold text-indigo-700 dark:text-indigo-200">Delegasi · </span>}
+          {b.jenis === "delegasi" &&
+            (b.rutin ? <span className="font-semibold text-primary">Rutin · </span> : <span className="font-semibold text-indigo-700 dark:text-indigo-200">Delegasi · </span>)}
           {[b.konteks, unit].filter(Boolean).join(" · ") || "—"}
         </span>
       </Link>

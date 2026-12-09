@@ -74,7 +74,9 @@ export async function muatTugasSaya(sesi: Sesi) {
       id: t.id,
       jenis: "delegasi" as const,
       judul: t.judul,
-      konteks: t.pemberiNama,
+      // Tugas hasil Set Tugas ikut tersimpan sebagai tugas khusus; tampilkan sebagai rutin, bukan delegasi.
+      konteks: t.setNama ?? t.pemberiNama,
+      rutin: !!t.setTugasItemId,
       unitId: unitPn.get(t.penugasanId)?.unitId ?? "",
       unitNama: unitPn.get(t.penugasanId)?.unitNama ?? "",
       tenggat: tanggalLokal(t.tenggat, t.kantor),
