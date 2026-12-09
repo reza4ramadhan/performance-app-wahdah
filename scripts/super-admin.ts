@@ -1,4 +1,4 @@
-// Jadikan (atau cabut) super admin: akun yang boleh "Masuk sebagai" pegawai lain (app/aksi/super-admin.ts).
+// Jadikan (atau cabut) super admin: akun yang boleh "Masuk sebagai" pegawai lain (app/api/super-admin/).
 //   npm run super-admin -- <NIP / No. HP / username>          jadikan super admin
 //   npm run super-admin -- <NIP / No. HP / username> --cabut  cabut
 //   npm run super-admin -- --daftar                          lihat super admin saat ini

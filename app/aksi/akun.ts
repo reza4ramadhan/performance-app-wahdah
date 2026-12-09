@@ -80,13 +80,7 @@ export async function gantiPassword(_: HasilAksi | null, fd: FormData): Promise<
 }
 
 export async function keluar() {
-  const auth = await getAuth();
-  const h = await headers();
-  // Di dalam "Masuk sebagai", Keluar berarti kembali ke akun super admin (sesinya masih tersimpan).
-  if ((await bacaSesi())?.menyamar) {
-    const pulih = await auth.api.stopImpersonating({ headers: h }).then(() => true, () => false);
-    if (pulih) redirect("/admin/pegawai");
-  }
-  await auth.api.signOut({ headers: h });
+  // Selama "Masuk sebagai", halaman Akun menampilkan "Kembali ke akun saya" (route handler) sebagai ganti tombol ini.
+  await (await getAuth()).api.signOut({ headers: await headers() });
   redirect("/masuk");
 }

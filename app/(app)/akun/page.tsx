@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { and, count, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { BookOpen, KeyRound, Lightbulb, LogOut, NotebookPen, Smartphone } from "lucide-react";
+import { TombolKembali } from "@/components/app/masuk-sebagai";
 import { PanduanPasang, SakelarNotifikasi } from "@/components/app/pwa";
 import { PilihanTema } from "@/components/app/tema";
 import { Avatar, BarisTautan, Kartu, Kerangka, Lencana } from "@/components/app/ui";
@@ -141,11 +142,15 @@ async function Isi() {
         </div>
       </Kartu>
 
-      <form action={keluar}>
-        <Button type="submit" variant="outline" size="lg" className="w-full rounded-2xl">
-          <LogOut className="size-4" /> Keluar
-        </Button>
-      </form>
+      {sesi.menyamar ? (
+        <TombolKembali />
+      ) : (
+        <form action={keluar}>
+          <Button type="submit" variant="outline" size="lg" className="w-full rounded-2xl">
+            <LogOut className="size-4" /> Keluar
+          </Button>
+        </form>
+      )}
       <p className="pb-2 text-center text-xs text-muted-foreground">IKP Pegawai · Kantor Pusat Wahdah Islamiyah · uji coba ({awal.slice(0, 4)})</p>
     </div>
   );
