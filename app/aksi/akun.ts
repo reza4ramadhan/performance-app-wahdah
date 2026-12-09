@@ -59,6 +59,7 @@ const skemaGanti = z
 export async function gantiPassword(_: HasilAksi | null, fd: FormData): Promise<HasilAksi | null> {
   const sesi = await bacaSesi();
   if (!sesi) redirect("/masuk");
+  if (sesi.menyamar) return gagal("Password pegawai tidak bisa diganti saat Anda masuk sebagai dia.");
   const p = skemaGanti.safeParse(Object.fromEntries(fd));
   if (!p.success) return gagal("Periksa kembali isian.", Object.fromEntries(p.error.issues.map((i) => [String(i.path[0]), i.message])));
   const auth = await getAuth();
@@ -79,6 +80,13 @@ export async function gantiPassword(_: HasilAksi | null, fd: FormData): Promise<
 }
 
 export async function keluar() {
-  await (await getAuth()).api.signOut({ headers: await headers() });
+  const auth = await getAuth();
+  const h = await headers();
+  // Di dalam "Masuk sebagai", Keluar berarti kembali ke akun super admin (sesinya masih tersimpan).
+  if ((await bacaSesi())?.menyamar) {
+    const pulih = await auth.api.stopImpersonating({ headers: h }).then(() => true, () => false);
+    if (pulih) redirect("/admin/pegawai");
+  }
+  await auth.api.signOut({ headers: h });
   redirect("/masuk");
 }

@@ -24,6 +24,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/lib/sesi", () => ({
+  bacaSesi: async () => null,
   wajibPeran: async () => {
     if (!adalahAdmin) throw new Error("redirect:/?akses=ditolak");
     return { pegawaiId: adminId, peran: new Set(["admin"]) };

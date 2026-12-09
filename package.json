@@ -12,6 +12,8 @@
     "db:migrate": "NODE_ENV=production tsx scripts/migrate.ts",
     "db:migrate:lokal": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
+    "super-admin": "NODE_ENV=production tsx scripts/super-admin.ts",
+    "super-admin:lokal": "tsx scripts/super-admin.ts",
     "buat-admin": "tsx scripts/buat-admin.ts",
     "impor:struktur": "tsx scripts/impor-struktur.ts",
     "lengkapi:kegiatan": "tsx --conditions=react-server scripts/lengkapi-item-kegiatan.ts"

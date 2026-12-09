@@ -59,6 +59,11 @@ export const user = pgTable("user", {
   displayUsername: text("display_username"),
   pegawaiId: text("pegawai_id").references(() => pegawai.id, { onDelete: "cascade" }),
   harusGantiPassword: boolean("harus_ganti_password").notNull().default(true),
+  // Plugin admin Better Auth. role "superadmin" = boleh "Masuk sebagai" pegawai lain (lib/super-admin.ts).
+  role: text("role"),
+  banned: boolean("banned").default(false),
+  banReason: text("ban_reason"),
+  banExpires: tz("ban_expires"),
 });
 
 export const session = pgTable("session", {
@@ -70,6 +75,8 @@ export const session = pgTable("session", {
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
   userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  /** Sesi "Masuk sebagai": id user super admin yang membukanya (plugin admin Better Auth). */
+  impersonatedBy: text("impersonated_by"),
 });
 
 export const account = pgTable("account", {
@@ -576,6 +583,8 @@ export const auditLog = pgTable(
     sebelum: jsonb("sebelum"),
     sesudah: jsonb("sesudah"),
     alasan: text("alasan"),
+    /** Diisi bila perubahan dilakukan super admin lewat "Masuk sebagai": pegawai id super admin itu. aktorId = akun yang dimasuki. */
+    penyamarId: text("penyamar_id"),
     waktu: tz("waktu").notNull().defaultNow(),
   },
   (t) => [index("audit_entitas_idx").on(t.entitas, t.entitasId)],

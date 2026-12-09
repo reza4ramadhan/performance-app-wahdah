@@ -5,6 +5,7 @@ import { desc, eq } from "drizzle-orm";
 import { FormAksi, Galat } from "@/components/app/form-aksi";
 import { Kartu, Kepala, Kerangka, Lencana } from "@/components/app/ui";
 import { PilihCari } from "@/components/app/pilih-cari";
+import { TombolMasukSebagai } from "@/components/app/masuk-sebagai";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { bukaKunciEdit, buatAkunPegawai, resetPasswordForm, ubahPegawai } from "@/app/aksi/admin";
@@ -111,6 +112,17 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
               <h2 className="text-[15px] font-semibold text-heading">Reset password</h2>
               <p className="mt-1 text-sm text-muted-foreground">Membuat password sementara dan mengeluarkan semua sesi. Sampaikan langsung ke pegawai.</p>
               <FormAksi aksi={resetPasswordForm.bind(null, id)} tombol="Buat password sementara" varian="outline" pesanTetap toastBerhasil={false} konfirmasi={`Reset password ${pg.nama}?`} />
+            </Kartu>
+          )}
+
+          {sesi.superAdmin && akun[0] && id !== sesi.pegawaiId && pg.aktif && (
+            <Kartu>
+              <h2 className="text-[15px] font-semibold text-heading">Masuk sebagai pegawai ini</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Buka aplikasi persis seperti yang dilihat {pg.nama}, untuk membantu atau menelusuri masalah. Berlaku 1 jam. Setiap perubahan tercatat
+                di log audit dengan keterangan dilakukan oleh Anda. Password pegawai tidak bisa diganti dari sana.
+              </p>
+              <TombolMasukSebagai pegawaiId={id} nama={pg.nama} />
             </Kartu>
           )}
 

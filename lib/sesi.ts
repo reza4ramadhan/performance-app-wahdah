@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { Aktor } from "./akses";
 import { getAuth } from "./auth";
+import { PERAN_SUPER_ADMIN } from "./auth-config";
 import { getDb, schema as s } from "./db";
 import { peranTertinggi } from "./amanah";
 import type { PeranKerja, PeranSistem } from "./ikp/tipe";
@@ -19,6 +20,10 @@ export type Sesi = Aktor & {
   nama: string;
   kantor: Kantor;
   harusGantiPassword: boolean;
+  /** Akun ini super admin (boleh "Masuk sebagai" pegawai lain). Selalu false di dalam sesi "Masuk sebagai". */
+  superAdmin: boolean;
+  /** Diisi bila sesi ini dibuka super admin lewat "Masuk sebagai": siapa super admin-nya. */
+  menyamar: { userId: string; pegawaiId: string | null; nama: string } | null;
   /** Penugasan yang berlaku bulan ini. `bidangId`: bidang unit itu (SKUO → bidang induknya), null bila di luar bidang. */
   penugasan: { id: string; peranKerja: PeranKerja; unitId: string; unitNama: string; bidangId: string | null; koordinatorId: string | null; /** Pola kerja unit (rombak v2). */ polaKerja: PolaKerja | null }[];
   /**
@@ -57,8 +62,15 @@ export const bacaSesi = cache(async (): Promise<Sesi | null> => {
   if (!data || !pegawaiId) return null;
 
   const db = await getDb();
-  const [pg] = await db.select().from(s.pegawai).where(eq(s.pegawai.id, pegawaiId));
+  const olehId = (data.session as { impersonatedBy?: string | null }).impersonatedBy ?? null;
+  const [[pg], [oleh]] = await Promise.all([
+    db.select().from(s.pegawai).where(eq(s.pegawai.id, pegawaiId)),
+    olehId
+      ? db.select({ pegawaiId: s.user.pegawaiId, nama: s.user.name }).from(s.user).where(eq(s.user.id, olehId))
+      : Promise.resolve([]),
+  ]);
   if (!pg || !pg.aktif) return null;
+  const menyamar = olehId ? { userId: olehId, pegawaiId: oleh?.pegawaiId ?? null, nama: oleh?.nama ?? "Super admin" } : null;
 
   const kantor = pg.kantor as Kantor;
   const periode = periodeDari(hariIni(kantor));
@@ -109,7 +121,10 @@ export const bacaSesi = cache(async (): Promise<Sesi | null> => {
     pegawaiId: pg.id,
     nama: pg.nama,
     kantor,
-    harusGantiPassword: Boolean((data.user as { harusGantiPassword?: boolean }).harusGantiPassword),
+    // Super admin yang "Masuk sebagai" tidak dipaksa (dan tidak boleh) mengganti password pegawai.
+    harusGantiPassword: !menyamar && Boolean((data.user as { harusGantiPassword?: boolean }).harusGantiPassword),
+    superAdmin: !menyamar && (data.user as { role?: string | null }).role === PERAN_SUPER_ADMIN,
+    menyamar,
     peran: new Set<PeranSistem>(["pegawai", ...peran.map((p) => p.peran), ...peranTurunan(pn, semuaBinaan)]),
     wakilDari: new Set(wakilDari),
     penugasan,

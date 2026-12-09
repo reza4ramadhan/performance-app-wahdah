@@ -5,7 +5,8 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { username } from "better-auth/plugins";
+import { admin, username } from "better-auth/plugins";
+import { defaultAc } from "better-auth/plugins/admin/access";
 import type { Db } from "./db/koneksi";
 import * as schema from "./db/schema";
 
@@ -16,6 +17,15 @@ function alamat() {
   const lain = [https(process.env.VERCEL_PROJECT_PRODUCTION_URL), https(process.env.VERCEL_URL), https(process.env.VERCEL_BRANCH_URL)];
   return { baseURL: utama, trustedOrigins: [...new Set([utama, ...lain].filter((x): x is string => !!x))] };
 }
+
+/** Peran Better Auth untuk super admin (kolom user.role). Lihat lib/super-admin.ts. */
+export const PERAN_SUPER_ADMIN = "superadmin";
+
+// Hak super admin di plugin admin sengaja sempit: hanya "Masuk sebagai". Pengelolaan akun lain tetap lewat menu Admin.
+const aksesPlugin = {
+  [PERAN_SUPER_ADMIN]: defaultAc.newRole({ user: ["impersonate", "get"], session: [] }),
+  user: defaultAc.newRole({ user: [], session: [] }),
+};
 
 export function buatAuth(db: Db) {
   const { baseURL, trustedOrigins } = alamat();
@@ -37,7 +47,12 @@ export function buatAuth(db: Db) {
         harusGantiPassword: { type: "boolean", required: false, defaultValue: true, input: false },
       },
     },
-    plugins: [username({ minUsernameLength: 3, maxUsernameLength: 40 }), nextCookies()],
+    plugins: [
+      username({ minUsernameLength: 3, maxUsernameLength: 40 }),
+      // "Masuk sebagai" (impersonation): sesi pegawai berumur 1 jam, ditandai session.impersonatedBy.
+      admin({ adminRoles: [PERAN_SUPER_ADMIN], defaultRole: "user", roles: aksesPlugin, impersonationSessionDuration: 60 * 60 }),
+      nextCookies(),
+    ],
   });
 }
 

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Cangkang } from "@/components/app/cangkang";
+import { PenandaMenyamar } from "@/components/app/penanda-menyamar";
 import { labelAmanah } from "@/lib/amanah";
 import { unitPendek } from "@/lib/tugas-saya";
 import { getDb } from "@/lib/db";
@@ -14,14 +15,19 @@ import { hariIni } from "@/lib/waktu";
 
 export default function LayoutAplikasi({ children }: LayoutProps<"/">) {
   return (
-    <div className="flex min-h-dvh">
-      <Suspense fallback={<div className="hidden w-64 shrink-0 border-r border-border bg-card lg:block" />}>
-        <Navigasi />
+    <>
+      <Suspense fallback={null}>
+        <PenandaMenyamar />
       </Suspense>
-      <main className="pb-nav min-w-0 flex-1 px-4 pt-[max(1.25rem,env(safe-area-inset-top))] lg:px-10 lg:pt-8">
-        <div className="mx-auto w-full max-w-2xl lg:max-w-5xl">{children}</div>
-      </main>
-    </div>
+      <div className="flex min-h-dvh">
+        <Suspense fallback={<div className="hidden w-64 shrink-0 border-r border-border bg-card lg:block" />}>
+          <Navigasi />
+        </Suspense>
+        <main className="pb-nav min-w-0 flex-1 px-4 pt-[max(1.25rem,env(safe-area-inset-top))] lg:px-10 lg:pt-8">
+          <div className="mx-auto w-full max-w-2xl lg:max-w-5xl">{children}</div>
+        </main>
+      </div>
+    </>
   );
 }
 

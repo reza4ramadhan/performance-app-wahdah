@@ -99,6 +99,13 @@
       "when": 1796189970322,
       "tag": "0013_skuo_penomoran",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796787321292,
+      "tag": "0014_super_admin",
+      "breakpoints": true
     }
   ]
 }

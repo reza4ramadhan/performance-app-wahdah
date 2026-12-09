@@ -58,6 +58,8 @@ function sebagai(pegawai: string, peran: PeranSistem[] = [], penugasan: { id: st
     nama: pegawai,
     kantor: "makassar",
     harusGantiPassword: false,
+    superAdmin: false,
+    menyamar: null,
     peran: new Set<PeranSistem>(["pegawai", ...peran]),
     penugasan: milik,
     binaan: [],
