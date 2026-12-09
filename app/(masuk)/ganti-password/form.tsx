@@ -35,7 +35,7 @@ export function FormGanti({ nama, harusGanti }: { nama: string; harusGanti: bool
       <h1 className="mt-8 text-[28px] font-extrabold leading-tight tracking-tight text-heading">{harusGanti ? "Buat password baru" : "Ganti password"}</h1>
       <p className="mt-2 text-[15px] text-muted-foreground">
         {harusGanti
-          ? `Assalamu'alaikum, ${nama}. Untuk keamanan, ganti password sementara dari Admin sebelum mulai.`
+          ? `Assalamu'alaikum, ${nama}. Untuk keamanan, buat password baru Anda sebelum mulai (minimal 8 karakter).`
           : "Minimal 8 karakter. Setelah disimpan, Anda perlu masuk kembali dengan password baru."}
       </p>
       <form
@@ -45,7 +45,7 @@ export function FormGanti({ nama, harusGanti }: { nama: string; harusGanti: bool
           if (tidakCocok) e.preventDefault();
         }}
       >
-        {kolom.map(([n, label, ac]) => {
+        {kolom.filter(([n]) => !(harusGanti && n === "lama")).map(([n, label, ac]) => {
           const salah = (n === "ulang" && tidakCocok) || Boolean(galat[n]);
           return (
             <label key={n} className="block">

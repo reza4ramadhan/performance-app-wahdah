@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { galatDari } from "@/lib/skema";
 import { berhasil, gagal, type HasilAksi } from "@/lib/aksi";
-import { getAuth } from "@/lib/auth";
+import { getAuth, setelPassword } from "@/lib/auth";
 import { bersihkan, catatGagal, terkunci } from "@/lib/batas-login";
 import { getDb, schema as s } from "@/lib/db";
 import { nomor } from "@/lib/nomor";
@@ -51,6 +51,13 @@ export async function masuk(_: HasilAksi | null, fd: FormData): Promise<HasilAks
   return berhasil("Berhasil masuk.");
 }
 
+const skemaBaru = z
+  .object({
+    baru: z.string().min(8, "Password baru minimal 8 karakter.").max(128),
+    ulang: z.string(),
+  })
+  .refine((x) => x.baru === x.ulang, { path: ["ulang"], message: "Ulangi password baru dengan sama persis." });
+
 const skemaGanti = z
   .object({
     lama: z.string().min(1, "Isi password saat ini."),
@@ -64,10 +71,22 @@ export async function gantiPassword(_: HasilAksi | null, fd: FormData): Promise<
   const sesi = await bacaSesi();
   if (!sesi) redirect("/masuk");
   if (sesi.menyamar) return gagal("Password pegawai tidak bisa diganti saat Anda masuk sebagai dia.");
-  const p = skemaGanti.safeParse(Object.fromEntries(fd));
-  if (!p.success) return gagal("Periksa kembali isian.", galatDari(p.error));
   const auth = await getAuth();
   const h = await headers();
+
+  // Login pertama dengan password sementara: pengguna baru saja membuktikan password itu saat masuk,
+  // jadi cukup isi password baru (tanpa password saat ini). Status diambil dari sesi di server, bukan dari form.
+  if (sesi.harusGantiPassword) {
+    const p = skemaBaru.safeParse(Object.fromEntries(fd));
+    if (!p.success) return gagal("Periksa kembali isian.", galatDari(p.error));
+    await auth.api.signOut({ headers: h });
+    // Simpan password, hapus tanda wajib ganti, dan cabut semua sesi.
+    await setelPassword(sesi.userId, p.data.baru);
+    redirect("/masuk?diganti=1");
+  }
+
+  const p = skemaGanti.safeParse(Object.fromEntries(fd));
+  if (!p.success) return gagal("Periksa kembali isian.", galatDari(p.error));
   try {
     await auth.api.changePassword({ body: { currentPassword: p.data.lama, newPassword: p.data.baru }, headers: h });
   } catch {
