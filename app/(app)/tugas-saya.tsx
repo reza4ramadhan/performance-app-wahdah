@@ -3,7 +3,7 @@
 // yang dicatat sendiri. + Catat hanya untuk Staf Administrasi.
 
 import Link from "next/link";
-import { ChevronRight, CircleCheck, Clock3 } from "lucide-react";
+import { ChevronRight, CircleCheck, Clock3, ListPlus } from "lucide-react";
 import { TombolCatatMengambang } from "@/components/app/tombol-catat";
 import { Avatar } from "@/components/app/ui";
 import { hasilPeriode } from "@/lib/data/ikp";
@@ -137,8 +137,11 @@ export async function TugasSaya({
         </div>
 
         {sesi.penugasan.some((p) => p.peranKerja === "SK") && (
-          <Link href="/tugas/usulan" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary">
-            Usulkan tugas rutin
+          <Link
+            href="/tugas/usulan"
+            className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/10 text-sm font-semibold text-primary hover:bg-primary/15"
+          >
+            <ListPlus className="size-4" aria-hidden /> Usulkan tugas rutin
           </Link>
         )}
       </div>
