@@ -4,13 +4,13 @@
 
 import Link from "next/link";
 import { ChevronRight, CircleCheck, Clock3, ListPlus } from "lucide-react";
-import { TombolCatatMengambang } from "@/components/app/tombol-catat";
+import { TombolCatat, TombolCatatMengambang } from "@/components/app/tombol-catat";
 import { Avatar } from "@/components/app/ui";
 import { hasilPeriode } from "@/lib/data/ikp";
 import { muatTugasSaya } from "@/lib/data/tugas-saya";
 import { angka } from "@/lib/format";
 import type { Sesi } from "@/lib/sesi";
-import { kelompokkanTugasSaya, unitDari, unitPendek, type BarisTugasSaya } from "@/lib/tugas-saya";
+import { kelompokkanTugasSaya, unitDari, unitPendek, type BarisTugasSaya, type KelompokTugasSaya } from "@/lib/tugas-saya";
 import { cn } from "@/lib/utils";
 import { keUtc, labelTanggal, labelTanggalPanjang, periodeDari, rentangTanggal } from "@/lib/waktu";
 
@@ -41,10 +41,11 @@ export async function TugasSaya({
   const kelompok = kelompokkanTugasSaya(pilihUnit ? baris.filter((b) => b.unitId === pilihUnit) : baris, hariIni, keUtc(rentangTanggal("pekan", hariIni).awal, sesi.kantor));
   const catat = sesi.penugasan.some((p) => p.peranKerja === "SBK");
   const labelUnit = rangkap ? (b: BarisTugasSaya) => unitPendek(b.unitNama) : () => null;
+  const usul = sesi.penugasan.some((p) => p.peranKerja === "SK");
 
   return (
-    <div className="mx-auto max-w-xl pb-24 lg:pb-0">
-      <header className="mb-4 flex items-start justify-between gap-3">
+    <div className="mx-auto max-w-xl pb-24 lg:max-w-none lg:pb-0">
+      <header className="mb-4 flex items-start justify-between gap-3 lg:items-end">
         <div className="flex flex-col gap-1">
           <p className="text-[13px] text-muted-foreground">{sub ?? labelTanggalPanjang(hariIni)}</p>
           <h1 className="text-xl font-bold text-heading">{segmen ? "Tugas" : "Tugas saya"}</h1>
@@ -54,16 +55,28 @@ export async function TugasSaya({
             <ChevronRight className="size-3 text-muted-foreground" aria-hidden />
           </Link>
         </div>
-        <Link href="/akun" aria-label="Akun">
+        <Link href="/akun" aria-label="Akun" className="lg:hidden">
           <Avatar nama={sesi.nama} ukuran="lg" />
         </Link>
+        {/* Desktop: aksi di kepala halaman, bukan tombol mengambang / tautan di bawah daftar. */}
+        <div className="hidden flex-wrap gap-2.5 lg:flex">
+          {usul && (
+            <Link
+              href="/tugas/usulan"
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-primary hover:bg-muted"
+            >
+              <ListPlus className="size-4" aria-hidden /> Usulkan tugas rutin
+            </Link>
+          )}
+          {catat && <TombolCatat />}
+        </div>
       </header>
 
-      {segmen}
+      {segmen && <div className="lg:max-w-xs">{segmen}</div>}
 
       {sp.akses === "ditolak" && <p className="mb-4 rounded-xl bg-flame-500/10 px-4 py-3 text-sm font-medium text-flame-700 dark:text-flame-100">Halaman itu tidak tersedia untuk peran Anda.</p>}
 
-      <div className="mb-3 grid grid-cols-3 gap-2">
+      <div className="mb-3 grid grid-cols-3 gap-2 lg:hidden">
         <Angka n={kelompok.terlambat.length} label="Terlambat" nada="flame" />
         <Angka n={kelompok.hariIni.length} label="Hari ini" nada="brand" />
         <Angka n={kelompok.pekanIni.length + kelompok.hariIni.length + kelompok.terlambat.length} label="Pekan ini" nada="netral" />
@@ -87,7 +100,9 @@ export async function TugasSaya({
         </nav>
       )}
 
-      <div className="space-y-2">
+      <DaftarDesktop kelompok={kelompok} unit={labelUnit} hariIni={hariIni} sp={sp} dasar={dasar} pilihUnit={pilihUnit} />
+
+      <div className="space-y-2 lg:hidden">
         {kelompok.perbaiki.length > 0 && (
           <Bagian judul="Perlu diperbaiki" nada="flame">
             {kelompok.perbaiki.map((b) => (
@@ -136,7 +151,7 @@ export async function TugasSaya({
           />
         </div>
 
-        {sesi.penugasan.some((p) => p.peranKerja === "SK") && (
+        {usul && (
           <Link
             href="/tugas/usulan"
             className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/10 text-sm font-semibold text-primary hover:bg-primary/15"
@@ -146,7 +161,11 @@ export async function TugasSaya({
         )}
       </div>
 
-      {catat && <TombolCatatMengambang />}
+      {catat && (
+        <div className="lg:hidden">
+          <TombolCatatMengambang />
+        </div>
+      )}
     </div>
   );
 }
@@ -241,5 +260,148 @@ function Lipat({ judul, ringkas, baris, unit, hariIni, titik = false }: { judul:
         {baris.length ? baris.map((b) => <Baris key={b.id} b={b} unit={unit(b)} hariIni={hariIni} />) : <p className="px-2 pb-2 text-sm text-muted-foreground">Kosong.</p>}
       </div>
     </details>
+  );
+}
+
+const TAB = [
+  { id: "perbaiki", judul: "Perlu diperbaiki", ambil: (k: KelompokTugasSaya) => k.perbaiki, merah: true, opsional: true },
+  { id: "terlambat", judul: "Terlambat", ambil: (k: KelompokTugasSaya) => k.terlambat, merah: true },
+  { id: "hari-ini", judul: "Hari ini", ambil: (k: KelompokTugasSaya) => k.hariIni },
+  { id: "pekan-ini", judul: "Pekan ini", ambil: (k: KelompokTugasSaya) => k.pekanIni },
+  { id: "nanti", judul: "Nanti", ambil: (k: KelompokTugasSaya) => k.nanti },
+  { id: "pending", judul: "Pending dana", ambil: (k: KelompokTugasSaya) => k.pending, opsional: true },
+  { id: "selesai", judul: "Selesai minggu ini", ambil: (k: KelompokTugasSaya) => [...k.selesai.menunggu, ...k.selesai.disetujui] },
+] as const;
+
+const KOSONG: Record<(typeof TAB)[number]["id"], string> = {
+  perbaiki: "Tidak ada yang perlu diperbaiki.",
+  terlambat: "Tidak ada tugas terlambat.",
+  "hari-ini": "Tidak ada tugas bertenggat hari ini.",
+  "pekan-ini": "Tidak ada tugas lain pekan ini.",
+  nanti: "Belum ada tugas sesudah pekan ini.",
+  pending: "Tidak ada SPB yang menunggu dana.",
+  selesai: "Belum ada tugas yang diselesaikan minggu ini.",
+};
+
+/**
+ * Tampilan desktop (lg+): kelompok tenggat jadi tab berangka (?tab=, filter unit ikut) dan tugas jadi tabel
+ * Tugas · Jenis · Asal/Unit · Tenggat. Tab bawaan: yang paling mendesak dan berisi.
+ */
+function DaftarDesktop({
+  kelompok,
+  unit,
+  hariIni,
+  sp,
+  dasar,
+  pilihUnit,
+}: {
+  kelompok: KelompokTugasSaya;
+  unit: (b: BarisTugasSaya) => string | null;
+  hariIni: string;
+  sp: Record<string, string | string[] | undefined>;
+  dasar: string;
+  pilihUnit: string | null;
+}) {
+  const tab = TAB.filter((t) => !("opsional" in t) || t.ambil(kelompok).length > 0);
+  const bawaan = tab.find((t) => ["perbaiki", "terlambat"].includes(t.id) && t.ambil(kelompok).length)?.id ?? "hari-ini";
+  const aktif = tab.find((t) => t.id === sp.tab) ?? tab.find((t) => t.id === bawaan)!;
+  const href = (id: string) => dasar + new URLSearchParams({ ...(pilihUnit ? { unit: pilihUnit } : {}), tab: id }).toString();
+  const baris = aktif.ambil(kelompok);
+
+  return (
+    <div className="hidden lg:block">
+      <nav aria-label="Kelompok tugas" className="mb-4 flex flex-wrap gap-1 border-b border-border">
+        {tab.map((t) => {
+          const on = t.id === aktif.id;
+          const n = t.ambil(kelompok).length;
+          const merah = "merah" in t && n > 0;
+          return (
+            <Link
+              key={t.id}
+              href={href(t.id)}
+              scroll={false}
+              aria-current={on ? "page" : undefined}
+              className={cn(
+                "-mb-px inline-flex h-11 items-center gap-2 border-b-2 px-3.5 text-sm",
+                on ? (merah ? "border-flame-600 font-semibold text-flame-700 dark:text-flame-100" : "border-primary font-semibold text-heading") : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {t.judul}
+              <span className={cn("rounded-full px-2 text-xs tabular-nums", merah ? "bg-flame-500/12 text-flame-700 dark:text-flame-100" : "bg-muted text-muted-foreground")}>{n}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      {baris.length ? (
+        <div className="overflow-hidden rounded-2xl border border-border bg-card">
+          <div className="grid grid-cols-[2.75rem_minmax(0,2.2fr)_6rem_minmax(0,2.4fr)_9rem] items-center gap-3 border-b border-border bg-muted/50 px-5 py-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            <span />
+            <span>Tugas</span>
+            <span>Jenis</span>
+            <span>{aktif.id === "perbaiki" ? "Alasan ditolak" : "Asal / unit"}</span>
+            <span className="text-right">Tenggat</span>
+          </div>
+          <ul>
+            {baris.map((b) => (
+              <BarisTabel key={b.id} b={b} unit={unit(b)} hariIni={hariIni} />
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <p className="flex items-center gap-2 rounded-2xl border border-dashed border-border px-5 py-5 text-sm text-muted-foreground">
+          <CircleCheck className="size-4 text-mint-500" aria-hidden /> {KOSONG[aktif.id]}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function BarisTabel({ b, unit, hariIni }: { b: BarisTugasSaya; unit: string | null; hariIni: string }) {
+  const s = b.status === "ditolak" ? { teks: "Ditolak", nada: "flame" as const } : sisa(b, hariIni);
+  const buka = b.status === "buka" || b.status === "ditolak";
+  const jenis = b.jenis === "item" ? "Item" : b.rutin ? "Rutin" : "Delegasi";
+  const asal = b.status === "ditolak" ? (b.alasanTolak ? `“${b.alasanTolak}”` : "Perbaiki lalu ajukan lagi.") : [b.konteks, unit].filter(Boolean).join(" · ") || "—";
+  return (
+    <li className="grid min-h-14 grid-cols-[2.75rem_minmax(0,2.2fr)_6rem_minmax(0,2.4fr)_9rem] items-center gap-3 border-b border-border/60 px-5 last:border-b-0 hover:bg-muted/40">
+      {buka ? (
+        <Link href={b.jenis === "item" ? `${b.href}?selesai=1` : b.href} aria-label={`Tandai selesai: ${b.judul}`} className="grid size-11 place-items-center -ml-2">
+          <span className="size-6.5 rounded-full border-2 border-primary bg-card" />
+        </Link>
+      ) : b.status === "disetujui" ? (
+        <CircleCheck className="size-6.5 text-mint-500" aria-hidden />
+      ) : (
+        <Clock3 className="size-6.5 text-gold-500" aria-hidden />
+      )}
+      <Link href={b.href} className="truncate text-[15px] font-semibold text-heading hover:underline">
+        {b.judul}
+      </Link>
+      <span>
+        <span
+          className={cn(
+            "inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold",
+            jenis === "Rutin" && "bg-primary/10 text-brand-700 dark:text-brand-200",
+            jenis === "Delegasi" && "bg-indigo-500/10 text-indigo-700 dark:text-indigo-200",
+            jenis === "Item" && "bg-gold-400/25 text-gold-700 dark:text-gold-100",
+          )}
+        >
+          {jenis}
+        </span>
+      </span>
+      <span className={cn("truncate text-[13px]", b.status === "ditolak" ? "text-flame-700 dark:text-flame-100" : "text-muted-foreground")} title={asal}>
+        {asal}
+      </span>
+      <span
+        className={cn(
+          "text-right text-[13px] font-semibold",
+          s.nada === "flame" && "text-flame-600 dark:text-flame-100",
+          s.nada === "gold" && "text-gold-700 dark:text-gold-100",
+          s.nada === "mint" && "text-mint-700 dark:text-mint-100",
+          s.nada === "netral" && "font-medium text-muted-foreground",
+        )}
+      >
+        {s.teks}
+      </span>
+    </li>
   );
 }
