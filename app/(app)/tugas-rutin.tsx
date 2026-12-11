@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { and, gte, inArray, lte, or } from "drizzle-orm";
-import { ChevronRight, CircleCheck, Folder } from "lucide-react";
+import { ChevronRight, CircleCheck, Folder, ListPlus } from "lucide-react";
 import { CentangCepat } from "@/components/app/selesai-tugas";
 import { Avatar } from "@/components/app/ui";
 import { getDb, schema as s } from "@/lib/db";
@@ -166,6 +166,12 @@ export async function TugasRutin({
             "Tidak ada tugas rutin hari ini."
           )}
         </p>
+        <Link
+          href="/tugas/usulan"
+          className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white/12 text-sm font-semibold text-white hover:bg-white/20"
+        >
+          <ListPlus className="size-4" aria-hidden /> Usulkan tugas rutin
+        </Link>
       </section>
 
       <div className="space-y-2">
@@ -274,12 +280,6 @@ export async function TugasRutin({
             {rutinBesok.length} tugas{" "}
             <ChevronRight className="size-4" aria-hidden />
           </span>
-        </Link>
-        <Link
-          href="/tugas/usulan"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-primary"
-        >
-          Usulkan tugas rutin baru
         </Link>
       </div>
     </div>
