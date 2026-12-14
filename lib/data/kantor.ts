@@ -15,7 +15,7 @@ export async function ringkasanKantor(kantorPengguna: Kantor) {
   const today = hariIni(kantorPengguna);
   const periode = periodeDari(today);
   const { awal } = rentangPeriode(periode);
-  const libur = await liburPerKantor(db);
+  const libur = await liburPerKantor();
 
   const [unit, pn, { hasil }, param] = await Promise.all([
     db.select().from(s.unit).where(inArray(s.unit.jenis, ["bidang", "unit_pendukung", "staf_khusus"])).orderBy(s.unit.nama),
@@ -25,7 +25,7 @@ export async function ringkasanKantor(kantorPengguna: Kantor) {
       .innerJoin(s.pegawai, eq(s.pegawai.id, s.penugasan.pegawaiId))
       .where(and(eq(s.pegawai.aktif, true), kondisiPenugasanBerlaku(periode))),
     hasilPeriode(periode),
-    paramIndikator(db),
+    paramIndikator(),
   ]);
   const dinilai = pn.filter((p) => p.peran !== "KAKAN" && p.peran !== "WAKA");
   const pegawaiIds = [...new Set(dinilai.map((p) => p.pegawaiId))];

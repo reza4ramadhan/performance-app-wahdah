@@ -11,9 +11,10 @@ import { buatAkun, resetPassword } from "@/lib/auth";
 import { getDb, schema as s, type Db } from "@/lib/db";
 import { kondisiPenugasanBerlaku } from "@/lib/data/kondisi";
 import { nomor } from "@/lib/nomor";
-import { petaBidang, petaWaka } from "@/lib/data/unit";
+import { segarkanReferensi } from "@/lib/data/referensi";
 import { PERAN_KERJA, PERAN_MANUAL, STATUS_KEPEGAWAIAN, type PeranManual } from "@/lib/ikp/tipe";
 import { wajibPeran } from "@/lib/sesi";
+import { bidangDari, wakaDari } from "@/lib/unit";
 import { hariIni, periodeDari } from "@/lib/waktu";
 
 const opsional = z.string().trim().optional().transform((v) => (v ? v : undefined));
@@ -186,6 +187,7 @@ export async function simpanUnit(id: string | null, _: HasilAksi | null, fd: For
   const nilai = { ...p.data, indukId: p.data.indukId ?? null, wakaId: p.data.wakaId ?? null, polaKerja: p.data.polaKerja || null };
   const [u] = id ? await db.update(s.unit).set(nilai).where(eq(s.unit.id, id)).returning() : await db.insert(s.unit).values(nilai).returning();
   await catatAudit(db, { aktorId: sesi.pegawaiId, aksi: id ? "ubah" : "buat", entitas: "unit", entitasId: u.id, sesudah: u });
+  segarkanReferensi("unit");
   refresh();
   return berhasil(id ? "Unit diperbarui." : "Unit ditambahkan.");
 }
@@ -205,12 +207,16 @@ const skemaPenugasan = z.object({
   wakil: z.literal("on").optional(),
 });
 
+/** Struktur unit dibaca langsung (bukan cache referensi): keputusan Admin harus memakai data terbaru. */
+const unitSegar = (db: Db) => db.select().from(s.unit);
+
 /** Unit berjenis Kantor (puncak struktur); dibuat bila belum ada. */
 async function unitKantor(db: Db, aktorId: string) {
   const [ada] = await db.select({ id: s.unit.id }).from(s.unit).where(eq(s.unit.jenis, "kantor")).limit(1);
   if (ada) return ada.id;
   const [u] = await db.insert(s.unit).values({ jenis: "kantor", nama: "Kantor Pusat" }).returning();
   await catatAudit(db, { aktorId, aksi: "buat", entitas: "unit", entitasId: u.id, sesudah: u });
+  segarkanReferensi("unit");
   return u.id;
 }
 
@@ -219,7 +225,7 @@ async function unitKantor(db: Db, aktorId: string) {
  * KSBK di unit itu sendiri bila di luar bidang (unit tugas rutin N–R).
  */
 async function ksbkBidang(db: Db, unitId: string, periode: string) {
-  const bidangId = (await petaBidang(db)).get(unitId) ?? unitId;
+  const bidangId = bidangDari(await unitSegar(db)).get(unitId) ?? unitId;
   const rows = await db
     .select({ pegawaiId: s.penugasan.pegawaiId })
     .from(s.penugasan)
@@ -230,7 +236,7 @@ async function ksbkBidang(db: Db, unitId: string, periode: string) {
 /** Koordinator bawaan bila Admin tidak memilih: SBK/SK → koordinator unitnya; KSBK/KU → WaKa unitnya. */
 async function koordinatorBawaan(db: Db, pn: { peranKerja: string; unitId: string; periode: string }) {
   if (pn.peranKerja === "SBK" || pn.peranKerja === "SK") return (await ksbkBidang(db, pn.unitId, pn.periode))[0] ?? null;
-  if (pn.peranKerja === "KSBK" || pn.peranKerja === "KU") return (await petaWaka(db)).get(pn.unitId) ?? null;
+  if (pn.peranKerja === "KSBK" || pn.peranKerja === "KU") return wakaDari(await unitSegar(db)).get(pn.unitId) ?? null;
   return null;
 }
 
@@ -354,6 +360,7 @@ export async function ubahIndikator(kode: string, _: HasilAksi | null, fd: FormD
   const nilai = { standarCapaian: p.data.standar / 100, tenggat: typeof p.data.tenggat === "number" ? p.data.tenggat : null, verifikatorPeran: p.data.verifikator, aktif: fd.get("aktif") === "on" };
   await db.update(s.indikator).set(nilai).where(eq(s.indikator.kode, kode));
   await catatAudit(db, { aktorId: sesi.pegawaiId, aksi: "ubah", entitas: "indikator", entitasId: kode, sebelum: lama, sesudah: nilai });
+  segarkanReferensi("indikator");
   refresh();
   return berhasil(`${kode} diperbarui.`);
 }
@@ -367,6 +374,7 @@ export async function tambahLibur(_: HasilAksi | null, fd: FormData): Promise<Ha
   const db = await getDb();
   await db.insert(s.hariLibur).values({ tanggal: p.data.tanggal, keterangan: p.data.keterangan, kantor: p.data.kantor || null }).onConflictDoNothing();
   await catatAudit(db, { aktorId: sesi.pegawaiId, aksi: "buat", entitas: "hari_libur", entitasId: p.data.tanggal, sesudah: p.data });
+  segarkanReferensi("libur");
   refresh();
   return berhasil("Hari libur ditambahkan.");
 }
@@ -379,6 +387,7 @@ export async function hapusLibur(tanggal: string, kantor: string | null): Promis
   if (!target) return gagal("Hari libur tidak ditemukan.");
   await db.delete(s.hariLibur).where(and(eq(s.hariLibur.tanggal, tanggal), kantor ? eq(s.hariLibur.kantor, kantor as "makassar" | "jakarta") : isNull(s.hariLibur.kantor)));
   await catatAudit(db, { aktorId: sesi.pegawaiId, aksi: "hapus", entitas: "hari_libur", entitasId: tanggal, sebelum: target });
+  segarkanReferensi("libur");
   refresh();
   return berhasil("Hari libur dihapus.");
 }

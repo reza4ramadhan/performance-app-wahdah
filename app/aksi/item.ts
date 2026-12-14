@@ -35,7 +35,7 @@ async function siapkan(sesi: Sesi, x: IsianItem, tanggalLama: string[] = []) {
   if (!pn) return { error: gagal("Penugasan tidak ditemukan untuk akun ini.") } as const;
   const def = indikatorDari(x.indikatorKode);
   const db = await getDb();
-  const param = (await paramIndikator(db)).get(x.indikatorKode);
+  const param = (await paramIndikator()).get(x.indikatorKode);
   if (!def || def.peran !== pn.peranKerja || !param?.aktif) return { error: gagal("Indikator ini tidak berlaku untuk penugasan Anda.") } as const;
 
   const { galat } = periksaIsian(x);

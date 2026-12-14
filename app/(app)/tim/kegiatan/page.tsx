@@ -104,7 +104,7 @@ async function Isi({
         ),
       )
       .orderBy(asc(s.kegiatan.tanggal)),
-    unitDalamBidang(db, unit.id).then((ids) =>
+    unitDalamBidang(unit.id).then((ids) =>
       db
         .select({ id: s.unit.id, nama: s.unit.nama })
         .from(s.unit)

@@ -13,7 +13,6 @@ import { muatTimKoordinator, unitKoordinator } from "@/lib/data/tim-koordinator"
 import { muatTimRutin, unitRutin } from "@/lib/data/tim-rutin";
 import { jumlahTugasMenunggu } from "@/lib/data/tugas";
 import { muatTugasKoordinator, type PrioritasKoordinator } from "@/lib/data/tugas-koordinator";
-import { getDb } from "@/lib/db";
 import { angka } from "@/lib/format";
 import { jendelaAkhirBulan } from "@/lib/jendela";
 import type { Sesi } from "@/lib/sesi";
@@ -61,8 +60,7 @@ function Segmen({ aktif, nTim }: { aktif: string; nTim: number }) {
 }
 
 async function SegmenTim({ sesi, hariIni, sub, tab }: { sesi: Sesi; hariIni: string; sub: string; tab: React.ReactNode }) {
-  const db = await getDb();
-  const [t, libur] = await Promise.all([muatTimKoordinator(sesi), liburPerKantor(db)]);
+  const [t, libur] = await Promise.all([muatTimKoordinator(sesi), liburPerKantor()]);
   const jendela = jendelaAkhirBulan(hariIni, libur(sesi.kantor));
   // Wakil Koordinator tidak mengisi K3 (kecuali ia juga koordinator penugasan lain).
   const penilai = !sesi.wakilDari?.size || sesi.binaan.some((b) => b.koordinatorId === sesi.pegawaiId);

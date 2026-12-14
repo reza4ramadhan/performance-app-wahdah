@@ -43,7 +43,7 @@ async function Isi() {
 
   const per = await Promise.all(
     unit.map(async (u) => {
-      const ids = (await unitDalamBidang(db, u.unitId)).filter((x) => x !== u.unitId);
+      const ids = (await unitDalamBidang(u.unitId)).filter((x) => x !== u.unitId);
       const [departemen, staf, plot, kegiatan] = await Promise.all([
         ids.length ? db.select({ id: s.unit.id, nama: s.unit.nama }).from(s.unit).where(inArray(s.unit.id, ids)).then((r) => r.sort((a, b) => urutNama(a.nama, b.nama))) : Promise.resolve([]),
         stafBidang(db, u.unitId, periode),

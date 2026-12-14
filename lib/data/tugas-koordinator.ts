@@ -43,7 +43,7 @@ async function kegiatanBelumDiinput(sesi: Sesi, today: string) {
   const departemen = (
     await Promise.all(
       unit.map(async (u) => {
-        const skuo = (await unitDalamBidang(db, u.unitId)).filter((x) => x !== u.unitId);
+        const skuo = (await unitDalamBidang(u.unitId)).filter((x) => x !== u.unitId);
         return skuo.length ? skuo.map((x) => ({ unitId: u.unitId, skuoId: x as string | null })) : [{ unitId: u.unitId, skuoId: null }];
       }),
     )
@@ -73,7 +73,7 @@ async function kegiatanBelumDiinput(sesi: Sesi, today: string) {
 export async function muatTugasKoordinator(sesi: Sesi, today: string): Promise<{ baris: BarisTugasSaya[]; prioritas: PrioritasKoordinator | null }> {
   const db = await getDb();
   const rutin = unitRutin(sesi).length > 0;
-  const libur = (await liburPerKantor(db))(sesi.kantor);
+  const libur = (await liburPerKantor())(sesi.kantor);
   const jendela = jendelaAkhirBulan(today, libur);
   const tim = sesi.tim.filter((b) => b.pegawaiId !== sesi.pegawaiId).map((b) => b.id);
   // Wakil Koordinator tidak mengisi K3 (kecuali ia juga koordinator penugasan lain).

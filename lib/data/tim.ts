@@ -8,6 +8,7 @@ import type { Sesi } from "../sesi";
 import { bidangDari } from "../unit";
 import { hariIni, keUtc, periodeDari, tambahHari, type Kantor } from "../waktu";
 import { kondisiPenugasanBerlaku } from "./kondisi";
+import { barisUnit } from "./referensi";
 import { unitDalamBidang } from "./unit";
 
 export type AnggotaTim = {
@@ -36,7 +37,7 @@ export async function anggotaTim(sesi: Pick<Sesi, "pegawaiId" | "kantor" | "tim"
       .innerJoin(s.pegawai, eq(s.pegawai.id, s.penugasan.pegawaiId))
       .innerJoin(s.unit, eq(s.unit.id, s.penugasan.unitId))
       .where(and(inArray(s.penugasan.id, binaan), eq(s.pegawai.aktif, true), kondisiPenugasanBerlaku(periode))),
-    db.select({ id: s.unit.id, jenis: s.unit.jenis, indukId: s.unit.indukId }).from(s.unit),
+    barisUnit(),
   ]);
   const bidang = bidangDari(unit);
   if (!rows.length) return [];
@@ -70,7 +71,7 @@ export type StafBidang = { id: string; nama: string; /** Nama SKUO tempat ia dit
 
 /** Staf SBK sebuah bidang pada satu periode: yang ditugaskan di bidang itu atau di SKUO di bawahnya. Satu baris per pegawai. */
 export async function stafBidang(db: Db, bidangId: string, periode: string): Promise<StafBidang[]> {
-  const unitIds = await unitDalamBidang(db, bidangId);
+  const unitIds = await unitDalamBidang(bidangId);
   if (!unitIds.length) return [];
   const rows = await db
     .select({ id: s.pegawai.id, nama: s.pegawai.nama, unitId: s.unit.id, unitNama: s.unit.nama })

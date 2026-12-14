@@ -2,15 +2,14 @@
 
 import "server-only";
 import { and, eq, inArray } from "drizzle-orm";
-import { getDb, schema as s, type Db } from "../db";
+import { schema as s, type Db } from "../db";
 import { jendelaAkhirBulan } from "../jendela";
 import { hariIni, type Kantor } from "../waktu";
 import { liburPerKantor } from "./ikp";
 
 /** Jendela pengajuan K4 (rombak v2): hanya bulan lalu, ≤ 5 hari kerja setelah bulan berakhir. */
 export async function jendelaK4(kantor: Kantor) {
-  const db = await getDb();
-  const libur = await liburPerKantor(db);
+  const libur = await liburPerKantor();
   return jendelaAkhirBulan(hariIni(kantor), libur(kantor));
 }
 

@@ -43,7 +43,7 @@ async function Isi({ params, searchParams }: { params: Promise<{ id: string }>; 
   const db = await getDb();
   const [item] = await daftarItem(eq(s.item.id, id), { kantor: sesi.kantor, batas: 1 });
   if (!item) notFound();
-  const [[pn], param] = await Promise.all([db.select().from(s.penugasan).where(eq(s.penugasan.id, item.penugasanId)), paramIndikator(db)]);
+  const [[pn], param] = await Promise.all([db.select().from(s.penugasan).where(eq(s.penugasan.id, item.penugasanId)), paramIndikator()]);
   const def = indikatorDari(item.indikatorKode)!;
   const verifikator = param.get(item.indikatorKode)?.verifikator ?? "koordinator";
   const pemilik = item.pemilikId === sesi.pegawaiId;

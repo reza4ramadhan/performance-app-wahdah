@@ -55,7 +55,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
       .orderBy(asc(s.unit.nama), asc(s.pegawai.nama)),
     db.select({ id: s.pegawai.id, nama: s.pegawai.nama }).from(s.pegawai).where(eq(s.pegawai.aktif, true)).orderBy(asc(s.pegawai.nama)),
     db.select({ id: s.unit.id, nama: s.unit.nama, jenis: s.unit.jenis, indukId: s.unit.indukId }).from(s.unit),
-    petaWaka(db),
+    petaWaka(),
   ]);
   const namaPegawai = new Map(pegawai.map((p) => [p.id, p.nama]));
   // Urutan nomor: 1., 1.1, 2., …, 10. (bukan 1., 10., 2.).

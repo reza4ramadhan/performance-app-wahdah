@@ -5,6 +5,7 @@ import { and, eq, gte, inArray, lt, lte } from "drizzle-orm";
 import { getDb, schema as s } from "../db";
 import { isHariKerja, hariIni, keUtc, periodeDari, tambahHari, tanggalLokal, type Kantor } from "../waktu";
 import { liburPerKantor } from "./ikp";
+import { barisUnit } from "./referensi";
 import { kondisiPenugasanBerlaku } from "./kondisi";
 import { petaBidang } from "./unit";
 
@@ -38,9 +39,9 @@ export async function aktivitasK1(awal: string, akhir: string) {
           kondisiPenugasanBerlaku(periodeDari(awal), periodeDari(akhir)),
         ),
       ),
-    db.select({ id: s.unit.id, nama: s.unit.nama }).from(s.unit),
-    petaBidang(db),
-    liburPerKantor(db),
+    barisUnit(),
+    petaBidang(),
+    liburPerKantor(),
   ]);
   // Sama dengan dashboard kantor: Kepala Kantor & WaKa tidak dinilai K1.
   const dinilai = pn.filter((p) => p.peran !== "KAKAN" && p.peran !== "WAKA");

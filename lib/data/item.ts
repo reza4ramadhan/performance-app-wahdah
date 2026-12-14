@@ -73,8 +73,8 @@ export async function daftarItem(where: SQL | undefined, opsi: { kantor: Kantor;
       .where(where)
       .orderBy(desc(s.item.dibuatPada))
       .limit(opsi.batas ?? 300),
-    liburPerKantor(db),
-    paramIndikator(db),
+    liburPerKantor(),
+    paramIndikator(),
   ]);
   return rows.map((r) => {
     const kantor = r.kantor as Kantor;
