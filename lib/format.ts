@@ -23,6 +23,15 @@ export function labelDurasi(menit: number | null | undefined) {
   return [j && `${j} jam`, m && `${m} mnt`].filter(Boolean).join(" ");
 }
 
+/** Keterlambatan dalam menit → dua satuan terbesar: 45 → "45 menit", 90 → "1 jam 30 menit", 1884 → "1 hari 7 jam" */
+export function labelLewatMenit(menit: number) {
+  const h = Math.floor(menit / 1440);
+  const j = Math.floor((menit % 1440) / 60);
+  const m = menit % 60;
+  const bagian = h ? [`${h} hari`, j && `${j} jam`] : j ? [`${j} jam`, m && `${m} menit`] : [`${m} menit`];
+  return bagian.filter(Boolean).join(" ");
+}
+
 /** "Ahmad Fauzan" → "AF" */
 export const inisial = (nama: string) =>
   nama

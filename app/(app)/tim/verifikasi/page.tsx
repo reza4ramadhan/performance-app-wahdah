@@ -12,6 +12,7 @@ import { daftarItem } from "@/lib/data/item";
 import { kontrolStaf, tepatWaktuItem } from "@/lib/data/kontrol-staf";
 import { aksiItem } from "@/lib/data/tugas-saya";
 import { wajibSesi } from "@/lib/sesi";
+import { labelLewatMenit } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { hariKerjaAntara, jamLokal, labelTanggal, tanggalLokal } from "@/lib/waktu";
 import { kondisiSpbPending } from "@/lib/data/kondisi";
@@ -68,7 +69,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
         ket: `${t.setNama ? `${t.setNama} · ${jamLokal(t.tenggat, t.kantor).replace(":", ".")}` : "Delegasi"} · ${nama(t.stafNama)}`,
         linkBukti: t.linkBukti,
         tepat,
-        label: tepat === false ? `Terlambat ${Math.max(1, Math.round((t.selesaiPada!.getTime() - t.tenggat.getTime()) / 60_000))} menit` : "Tepat waktu",
+        label: tepat === false ? `Terlambat ${labelLewatMenit(Math.max(1, Math.round((t.selesaiPada!.getTime() - t.tenggat.getTime()) / 60_000)))}` : "Tepat waktu",
         href: `/tim/tugas#${t.id}`,
       };
     }),
