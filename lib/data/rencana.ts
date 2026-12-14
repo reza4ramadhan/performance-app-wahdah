@@ -14,16 +14,21 @@ import { barisUnit } from "./referensi";
 export async function ekstrakPdf(data: Uint8Array): Promise<ItemPdf[][]> {
   const { getDocumentProxy } = await import("unpdf");
   const pdf = await getDocumentProxy(data);
-  const hasil: ItemPdf[][] = [];
-  for (let n = 1; n <= pdf.numPages; n++) {
-    const tc = await (await pdf.getPage(n)).getTextContent();
-    hasil.push(
-      (tc.items as { str?: string; transform?: number[]; width?: number }[])
-        .filter((i) => typeof i.str === "string" && i.transform)
-        .map((i) => ({ teks: i.str!, x: i.transform![4], y: i.transform![5], lebar: i.width ?? 0 })),
-    );
+  try {
+    const hasil: ItemPdf[][] = [];
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const tc = await (await pdf.getPage(n)).getTextContent();
+      hasil.push(
+        (tc.items as { str?: string; transform?: number[]; width?: number }[])
+          .filter((i) => typeof i.str === "string" && i.transform)
+          .map((i) => ({ teks: i.str!, x: i.transform![4], y: i.transform![5], lebar: i.width ?? 0 })),
+      );
+    }
+    return hasil;
+  } finally {
+    // unpdf: dokumen tetap terbuka sampai loadingTask dihancurkan; proses server dipakai ulang antarpermintaan.
+    await pdf.loadingTask.destroy();
   }
-  return hasil;
 }
 
 export type Departemen = { id: string; nama: string; bidangId: string; bidangNama: string };
