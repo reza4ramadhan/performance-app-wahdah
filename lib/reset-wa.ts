@@ -7,6 +7,7 @@ import { createHmac, randomInt, randomUUID, timingSafeEqual } from "node:crypto"
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { schema as s, type Db } from "./db";
+import { hitung as hitung_, naikkan as naikkan_ } from "./penghitung";
 
 export const BERLAKU_MS = 5 * 60_000;
 export const MAKS_SALAH = 5;
@@ -15,29 +16,30 @@ const JENDELA_MS = 60 * 60_000;
 export const MAKS_KIRIM_PER_AKUN = 3;
 export const MAKS_KIRIM_PER_IP = 20;
 
-/** IP peminta kode (untuk batas per IP). */
+/**
+ * IP peminta (untuk batas per IP saat login, lupa password, daftar No. HP).
+ * Yang dipercaya: `x-vercel-forwarded-for`, diisi Vercel sendiri dan tetap benar walau ada proxy lain di depan Vercel.
+ * `x-forwarded-for` hanya cadangan untuk lokal dan pengujian: di luar Vercel isinya bisa dipalsukan klien.
+ */
 export async function ipPeminta() {
   const h = await headers();
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "lokal";
+  const ip = h.get("x-vercel-forwarded-for") ?? h.get("x-forwarded-for");
+  return ip?.split(",")[0]?.trim() || "lokal";
+}
+
+/** Kunci HMAC kode WA. Tanpa BETTER_AUTH_SECRET di produksi, kode bisa dipalsukan, jadi gagal saja. */
+function rahasia() {
+  const r = process.env.BETTER_AUTH_SECRET;
+  if (r) return r;
+  if (process.env.NODE_ENV === "production") throw new Error("BETTER_AUTH_SECRET belum diatur.");
+  return "ikp-dev";
 }
 
 const idKode = (userId: string) => `reset-wa:${userId}`;
-const hash = (userId: string, kode: string) =>
-  createHmac("sha256", process.env.BETTER_AUTH_SECRET || "ikp-dev").update(`${userId}:${kode}`).digest("hex");
+const hash = (userId: string, kode: string) => createHmac("sha256", rahasia()).update(`${userId}:${kode}`).digest("hex");
 
-async function hitung(db: Db, key: string) {
-  const [r] = await db.select().from(s.rateLimit).where(eq(s.rateLimit.key, key));
-  if (!r || Date.now() - r.lastRequest > JENDELA_MS) return 0;
-  return r.count;
-}
-
-const naikkan = async (db: Db, key: string) => {
-  const n = (await hitung(db, key)) + 1;
-  await db
-    .insert(s.rateLimit)
-    .values({ id: key, key, count: n, lastRequest: Date.now() })
-    .onConflictDoUpdate({ target: s.rateLimit.key, set: { count: n, lastRequest: Date.now() } });
-};
+const hitung = (db: Db, key: string) => hitung_(db, key, JENDELA_MS);
+const naikkan = (db: Db, key: string) => naikkan_(db, key, JENDELA_MS);
 
 /** IP ini sudah melewati batas (kode terkirim + pencarian nomor tak terdaftar) dalam 1 jam? */
 export const ipTerbatas = async (db: Db, ip: string) => (await hitung(db, `reset-wa-ip:${ip}`)) >= MAKS_KIRIM_PER_IP;

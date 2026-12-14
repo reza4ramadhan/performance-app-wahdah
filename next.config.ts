@@ -1,6 +1,22 @@
 import type { NextConfig } from "next";
 
+// Header keamanan dasar untuk semua respons.
+// - frame-ancestors / X-Frame-Options: aplikasi tidak boleh dimuat di dalam iframe situs lain (clickjacking).
+// - nosniff: browser tidak menebak jenis berkas (mis. unduhan Excel) di luar Content-Type.
+// - Referrer-Policy: alamat lengkap halaman (berisi id pegawai/tugas) tidak dikirim ke situs luar.
+// - Permissions-Policy: kamera, mikrofon, dan lokasi tidak dipakai; tutup aksesnya. Notifikasi push tidak terpengaruh.
+const HEADER_KEAMANAN = [
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+];
+
 const nextConfig: NextConfig = {
+  async headers() {
+    return [{ source: "/:path*", headers: HEADER_KEAMANAN }];
+  },
   experimental: {
     agentFeedback: true,
   },
