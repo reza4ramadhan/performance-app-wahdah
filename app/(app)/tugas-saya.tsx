@@ -3,16 +3,18 @@
 // yang dicatat sendiri. + Catat hanya untuk Staf Administrasi.
 
 import Link from "next/link";
-import { ChevronRight, CircleCheck, ClipboardList, Clock3, ListPlus } from "lucide-react";
+import { and, count, eq, gte } from "drizzle-orm";
+import { BookOpen, ChevronRight, CircleCheck, ClipboardList, Clock3, ListPlus, NotebookPen } from "lucide-react";
 import { TombolCatat, TombolCatatMengambang } from "@/components/app/tombol-catat";
-import { Avatar } from "@/components/app/ui";
+import { Avatar, BarisTautan, JudulBagian, Kartu, Lencana } from "@/components/app/ui";
+import { getDb, schema as skema } from "@/lib/db";
 import { hasilPeriode } from "@/lib/data/ikp";
 import { muatTugasSaya } from "@/lib/data/tugas-saya";
 import { angka } from "@/lib/format";
 import type { Sesi } from "@/lib/sesi";
 import { kelompokkanTugasSaya, unitDari, unitPendek, type BarisTugasSaya, type KelompokTugasSaya } from "@/lib/tugas-saya";
 import { cn } from "@/lib/utils";
-import { keUtc, labelTanggal, labelTanggalPanjang, periodeDari, rentangTanggal } from "@/lib/waktu";
+import { keUtc, labelPeriode, labelTanggal, labelTanggalPanjang, periodeDari, rentangPeriode, rentangTanggal } from "@/lib/waktu";
 
 /**
  * `segmen`: tab Saya | Tim untuk koordinator (ditampilkan di bawah judul); `sub`: baris kecil di atas judul.
@@ -39,7 +41,8 @@ export async function TugasSaya({
   tambahan?: BarisTugasSaya[];
   prioritas?: React.ReactNode;
 }) {
-  const [{ baris }, { hasil }] = await Promise.all([muatTugasSaya(sesi), hasilPeriode(periodeDari(hariIni))]);
+  const periode = periodeDari(hariIni);
+  const [{ baris }, { hasil }, pribadi] = await Promise.all([muatTugasSaya(sesi), hasilPeriode(periode), muatAktivitasPribadi(sesi.pegawaiId, hariIni)]);
   const k1 = hasil.find((h) => h.pegawaiId === sesi.pegawaiId)?.k1 ?? null;
   const unit = unitDari(baris.length ? baris : sesi.penugasan.map((p) => ({ unitId: p.unitId, unitNama: p.unitNama })));
   const rangkap = new Set(sesi.penugasan.filter((p) => p.peranKerja === "SBK" || p.peranKerja === "SK").map((p) => p.unitId)).size > 1;
@@ -84,7 +87,7 @@ export async function TugasSaya({
 
       {sp.akses === "ditolak" && <p className="mb-4 rounded-xl bg-flame-500/10 px-4 py-3 text-sm font-medium text-flame-700 dark:text-flame-100">Halaman itu tidak tersedia untuk peran Anda.</p>}
 
-      <div className="mb-3 grid grid-cols-3 gap-2 lg:hidden">
+      <div className="mb-3 grid grid-cols-3 gap-2 lg:mb-5">
         <Angka n={kelompok.terlambat.length} label="Terlambat" nada="flame" />
         <Angka n={kelompok.hariIni.length} label="Hari ini" nada="brand" />
         <Angka n={kelompok.pekanIni.length + kelompok.hariIni.length + kelompok.terlambat.length} label="Pekan ini" nada="netral" />
@@ -108,7 +111,26 @@ export async function TugasSaya({
         </nav>
       )}
 
-      <DaftarDesktop kelompok={kelompok} unit={labelUnit} hariIni={hariIni} sp={sp} dasar={dasar} pilihUnit={pilihUnit} />
+      {/* Desktop: daftar bertab di kiri, aktivitas pribadi (jurnal, pengembangan diri) di kanan. */}
+      <div className="hidden lg:grid lg:grid-cols-[minmax(0,1fr)_310px] lg:items-start lg:gap-5">
+        <DaftarDesktop kelompok={kelompok} unit={labelUnit} hariIni={hariIni} sp={sp} dasar={dasar} pilihUnit={pilihUnit} />
+        <aside>
+          <Kartu className="p-2">
+            <div className="px-2 pt-2">
+              <JudulBagian>Aktivitas pribadi · {labelPeriode(periode)}</JudulBagian>
+            </div>
+            <BarisTautan
+              href="/jurnal"
+              ikon={NotebookPen}
+              nada="gold"
+              judul="Jurnal harian"
+              sub={`${pribadi.jurnalBulanIni} entri bulan ini`}
+              kanan={pribadi.jurnalHariIni ? <Lencana nada="mint">Sudah isi</Lencana> : <Lencana nada="gold">Belum hari ini</Lencana>}
+            />
+            <BarisTautan href="/jurnal?tab=belajar" ikon={BookOpen} nada="mint" judul="Pengembangan diri" sub={pribadi.pdBulanIni ? `${pribadi.pdBulanIni} catatan bulan ini` : "Belum ada catatan bulan ini"} />
+          </Kartu>
+        </aside>
+      </div>
 
       <div className="space-y-2 lg:hidden">
         {kelompok.perbaiki.length > 0 && (
@@ -176,6 +198,18 @@ export async function TugasSaya({
       )}
     </div>
   );
+}
+
+/** Ringkasan jurnal & pengembangan diri pegawai untuk panel kanan desktop. */
+async function muatAktivitasPribadi(pegawaiId: string, hariIni: string) {
+  const db = await getDb();
+  const { awal } = rentangPeriode(periodeDari(hariIni));
+  const [jb, jh, pd] = await Promise.all([
+    db.select({ n: count() }).from(skema.jurnal).where(and(eq(skema.jurnal.pegawaiId, pegawaiId), gte(skema.jurnal.tanggal, awal))),
+    db.select({ n: count() }).from(skema.jurnal).where(and(eq(skema.jurnal.pegawaiId, pegawaiId), eq(skema.jurnal.tanggal, hariIni))),
+    db.select({ n: count() }).from(skema.pengembanganDiri).where(and(eq(skema.pengembanganDiri.pegawaiId, pegawaiId), gte(skema.pengembanganDiri.tanggal, awal))),
+  ]);
+  return { jurnalBulanIni: jb[0].n, jurnalHariIni: jh[0].n > 0, pdBulanIni: pd[0].n };
 }
 
 function Angka({ n, label, nada }: { n: number; label: string; nada: "flame" | "brand" | "netral" }) {

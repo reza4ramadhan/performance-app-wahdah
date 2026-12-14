@@ -69,19 +69,21 @@ async function SegmenTim({ sesi, hariIni, sub, tab }: { sesi: Sesi; hariIni: str
   const r = t.rencana;
 
   return (
-    <div className="mx-auto max-w-xl pb-6">
+    <div className="mx-auto max-w-xl pb-6 lg:max-w-none">
       <header className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-[13px] text-muted-foreground">{sub}</p>
           <h1 className="text-xl font-bold text-heading">Tugas</h1>
         </div>
-        <Link href="/akun" aria-label="Akun">
+        <Link href="/akun" aria-label="Akun" className="lg:hidden">
           <Avatar nama={sesi.nama} ukuran="lg" />
         </Link>
       </header>
-      {tab}
+      <div className="lg:max-w-xs">{tab}</div>
 
-      <div className="space-y-3">
+      {/* Ponsel: satu kolom (angka, banner, ubin, staf). Desktop: kiri angka + banner + staf, kanan ubin fungsi. */}
+      <div className="space-y-3 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-5 lg:gap-y-3 lg:space-y-0">
+        <div className="space-y-3 lg:col-start-1 lg:row-start-1">
         <div className="grid grid-cols-3 gap-2">
           <Link href="/tim/verifikasi" className="flex flex-col gap-px rounded-xl bg-primary px-3 py-2.5 text-primary-foreground">
             <span className="text-xl font-bold tabular-nums">{t.perluDiperiksa}</span>
@@ -111,6 +113,9 @@ async function SegmenTim({ sesi, hariIni, sub, tab }: { sesi: Sesi; hariIni: str
           </Link>
         )}
 
+        </div>
+
+        <div className="space-y-3 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <nav aria-label="Fungsi koordinator" className="grid grid-cols-2 gap-2.5">
           <Ubin href="/tim/verifikasi" ikon={ClipboardCheck} judul="Verifikasi" sub={t.perluDiperiksa ? `${t.perluDiperiksa} menunggu` : "Tidak ada antrean"} />
           <Ubin href="/tim/kegiatan" ikon={CalendarDays} judul="Jadwal" sub="Konfirmasi rencana" />
@@ -130,7 +135,9 @@ async function SegmenTim({ sesi, hariIni, sub, tab }: { sesi: Sesi; hariIni: str
           </section>
         )}
 
-        <section id="staf" className="scroll-mt-6 space-y-1.5">
+        </div>
+
+        <section id="staf" className="scroll-mt-6 space-y-1.5 lg:col-start-1 lg:row-start-2">
           <h2 className="text-[12.5px] font-semibold tracking-wide text-muted-foreground uppercase">Staf</h2>
           {t.stafRingkas.length ? (
             <ul className="overflow-hidden rounded-2xl border border-border bg-card">
@@ -161,18 +168,20 @@ async function SegmenTim({ sesi, hariIni, sub, tab }: { sesi: Sesi; hariIni: str
 async function SegmenTimRutin({ sesi, sub, tab }: { sesi: Sesi; sub: string; tab: React.ReactNode }) {
   const t = await muatTimRutin(sesi);
   return (
-    <div className="mx-auto max-w-xl pb-6">
+    <div className="mx-auto max-w-xl pb-6 lg:max-w-none">
       <header className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-[13px] text-muted-foreground">{sub}</p>
           <h1 className="text-xl font-bold text-heading">Tugas</h1>
         </div>
-        <Link href="/akun" aria-label="Akun">
+        <Link href="/akun" aria-label="Akun" className="lg:hidden">
           <Avatar nama={sesi.nama} ukuran="lg" />
         </Link>
       </header>
-      {tab}
-      <div className="space-y-3">
+      <div className="lg:max-w-xs">{tab}</div>
+      {/* Ponsel: satu kolom (angka, banner, ubin, staf). Desktop: kiri angka + banner + staf, kanan ubin fungsi. */}
+      <div className="space-y-3 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-5 lg:gap-y-3 lg:space-y-0">
+        <div className="space-y-3 lg:col-start-1 lg:row-start-1">
         <div className="grid grid-cols-3 gap-2">
           <Link href="/tim/verifikasi" className="flex flex-col gap-px rounded-xl bg-primary px-3 py-2.5 text-primary-foreground">
             <span className="text-xl font-bold tabular-nums">{t.perluDiperiksa}</span>
@@ -198,14 +207,19 @@ async function SegmenTimRutin({ sesi, sub, tab }: { sesi: Sesi; sub: string; tab
           </Link>
         )}
 
+        </div>
+
+        <div className="space-y-3 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <nav aria-label="Fungsi koordinator" className="grid grid-cols-2 gap-2.5">
           <Ubin href="/tim/verifikasi" ikon={ClipboardCheck} judul="Verifikasi" sub={t.perluDiperiksa ? `${t.perluDiperiksa} menunggu` : "Tidak ada antrean"} />
           <Ubin href="/tim/set-tugas" ikon={Folder} judul="Set Tugas" sub={`${t.jumlahSet} set`} />
-          <Ubin href="/tim/atur-tugas" ikon={CalendarDays} judul="Atur Tugas Staf" sub="Set tugas per pekan" />
+          <Ubin href="/tim/atur-tugas" ikon={CalendarDays} judul="Atur Tugas Staf" sub="Set tugas per bulan" />
           <Ubin href="/tim/tugas" ikon={Send} judul="Delegasi" sub="Beri tugas sekali" />
         </nav>
 
-        <section id="staf" className="scroll-mt-6 space-y-1.5">
+        </div>
+
+        <section id="staf" className="scroll-mt-6 space-y-1.5 lg:col-start-1 lg:row-start-2">
           <h2 className="text-[12.5px] font-semibold tracking-wide text-muted-foreground uppercase">Staf hari ini · {t.staf.length}</h2>
           {t.staf.length ? (
             <ul className="overflow-hidden rounded-2xl border border-border bg-card">

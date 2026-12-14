@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prototipe Dashboard Per Role (Web & Mobile) — IKP Pegawai Wahdah</title>
+  <style>
+    :root {
+      --bg: #f3f7f8;
+      --fg: #1c2a33;
+      --heading: #1f1b5c;
+      --card: #ffffff;
+      --primary: #0c7883;
+      --primary-fg: #ffffff;
+      --brand-50: #eefafa;
+      --brand-100: #d3f0f2;
+      --brand-200: #a8e0e5;
+      --brand-300: #6fcad2;
+      --brand-500: #1494a1;
+      --brand-700: #0e606a;
+      --brand-900: #134149;
+      --mint-100: #d8f2e6;
+      --mint-500: #3fae86;
+      --mint-700: #237357;
+      --gold-100: #fff3c2;
+      --gold-400: #ffd60a;
+      --gold-500: #ebb800;
+      --gold-700: #8a6500;
+      --flame-100: #fde1d7;
+      --flame-500: #e2401c;
+      --flame-600: #c43515;
+      --flame-700: #a12a11;
+      --indigo-100: #e0e7ff;
+      --indigo-700: #3730a3;
+      --muted: #eef4f5;
+      --muted-fg: #5e707c;
+      --border: #e1ebed;
+      --shadow: 0 1px 2px rgb(16 60 70 / 0.04), 0 4px 16px -8px rgb(16 60 70 / 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #e6eef0;
+      color: var(--fg);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    /* Top Prototype Control Bar */
+    .proto-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #10252a;
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.18);
+    }
+    .proto-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .proto-badge {
+      background: var(--gold-400);
+      color: var(--heading);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .proto-title h1 { font-size: 14px; font-weight: 700; }
+    .proto-title p { font-size: 11.5px; color: #9ec0c7; }
+
+    .proto-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .pill-group {
+      display: inline-flex;
+      background: rgba(255,255,255,0.1);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+    .pill-btn {
+      border: none;
+      background: transparent;
+      color: #cfe3e7;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.15s;
+      font-family: inherit;
+    }
+    .pill-btn:hover { color: #fff; background: rgba(255,255,255,0.08); }
+    .pill-btn.active {
+      background: #fff;
+      color: var(--heading);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+    }
+
+    /* Stage */
+    .stage {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* Improvement Callout Banner */
+    .diff-banner {
+      width: 100%;
+      max-width: 1220px;
+      background: #fff;
+      border: 1px solid var(--brand-200);
+      border-left: 4px solid var(--primary);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+    .diff-banner h2 {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--heading);
+      margin-bottom: 4px;
+    }
+    .diff-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      list-style: none;
+    }
+    .diff-chip {
+      font-size: 12px;
+      background: var(--brand-50);
+      color: var(--brand-700);
+      border: 1px solid var(--brand-100);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+
+    /* Device Frames */
+    .frame-web {
+      width: 100%;
+      max-width: 1220px;
+      min-height: 760px;
+      background: var(--bg);
+      border-radius: 20px;
+      border: 1px solid #cbd9dc;
+      box-shadow: 0 20px 50px -15px rgba(16, 40, 48, 0.22);
+      overflow: hidden;
+      display: flex;
+    }
+
+    .frame-mobile {
+      width: 390px;
+      min-height: 780px;
+      max-height: 844px;
+      background: var(--bg);
+      border-radius: 40px;
+      border: 10px solid #182328;
+      box-shadow: 0 25px 60px -15px rgba(16, 40, 48, 0.35);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .mobile-notch {
+      height: 24px;
+      background: var(--bg);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .mobile-notch span {
+      width: 90px;
+      height: 5px;
+      border-radius: 999px;
+      background: #cbd6d8;
+    }
+    .mobile-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 16px 96px;
+    }
+
+    /* Web Sidebar */
+    .sidebar {
+      width: 248px;
+      flex-shrink: 0;
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 18px 12px 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 8px 18px;
+    }
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--primary), var(--brand-900));
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .brand-name { font-size: 14.5px; font-weight: 700; color: var(--heading); line-height: 1.2; }
+    .brand-sub { font-size: 11.5px; color: var(--primary); font-weight: 600; }
+
+    .nav-groups { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+    .nav-group-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted-fg);
+      padding: 0 10px 4px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--muted-fg);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .nav-item.active {
+      background: rgba(12, 120, 131, 0.1);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .nav-item:hover:not(.active) { background: var(--muted); color: var(--fg); }
+    .badge-count {
+      background: var(--flame-500);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 700;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+    }
+    .sidebar-user {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 14px;
+      background: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      background: var(--gold-400);
+      color: var(--heading);
+      font-weight: 800;
+      font-size: 13px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .avatar.lg { width: 42px; height: 42px; font-size: 15px; }
+    .avatar.sm { width: 32px; height: 32px; font-size: 12px; }
+
+    /* Web Main */
+    .web-main {
+      flex: 1;
+      min-width: 0;
+      padding: 28px 34px;
+      overflow-y: auto;
+    }
+    .web-container { max-width: 960px; margin: 0 auto; }
+
+    /* Mobile Bottom Nav */
+    .bottom-nav {
+      position: absolute;
+      inset: auto 0 0 0;
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 6px 6px 14px;
+      z-index: 20;
+    }
+    .bnav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted-fg);
+      position: relative;
+      padding: 4px 0;
+    }
+    .bnav-item.active { color: var(--primary); }
+    .bnav-badge {
+      position: absolute;
+      top: 0;
+      right: 22%;
+      background: var(--flame-500);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      min-width: 15px;
+      height: 15px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      border: 2px solid #fff;
+    }
+    .fab-catat {
+      position: absolute;
+      right: 16px;
+      bottom: 76px;
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13.5px;
+      border: none;
+      box-shadow: 0 8px 20px rgba(12, 120, 131, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      z-index: 15;
+    }
+    .bnav-plus {
+      width: 48px;
+      height: 48px;
+      margin-top: -22px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 24px;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 16px rgba(12, 120, 131, 0.35);
+      border: 4px solid var(--bg);
+    }
+
+    /* Shared UI Primitives */
+    .page-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .page-sub { font-size: 12.5px; color: var(--muted-fg); }
+    .page-title { font-size: 22px; font-weight: 800; color: var(--heading); letter-spacing: -0.02em; }
+    .k1-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 12px;
+    }
+    .k1-pill strong { color: var(--primary); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 9px 15px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+    }
+    .btn-outline {
+      background: var(--card);
+      color: var(--primary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted-fg);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .section-title.flame { color: var(--flame-700); }
+
+    /* Grids */
+    .grid-2col {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 16px;
+      align-items: start;
+    }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+
+    /* Stat Cards */
+    .stat-box {
+      border-radius: 14px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .stat-box.brand { background: rgba(12,120,131,0.1); color: var(--brand-700); }
+    .stat-box.flame { background: rgba(226,64,28,0.1); color: var(--flame-700); }
+    .stat-box.gold { background: rgba(255,214,10,0.22); color: var(--gold-700); }
+    .stat-box.mint { background: rgba(63,174,134,0.14); color: var(--mint-700); }
+    .stat-box.netral { background: var(--card); border: 1px solid var(--border); color: var(--heading); }
+    .stat-box.primary-solid { background: var(--primary); color: #fff; }
+    .stat-val { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; }
+    .stat-lbl { font-size: 11.5px; font-weight: 600; opacity: 0.9; }
+
+    /* Tabs */
+    .seg-control {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--muted);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      max-width: 300px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted-fg);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+    }
+    .seg-btn.active {
+      background: var(--card);
+      color: var(--heading);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .underline-tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+      overflow-x: auto;
+    }
+    .utab {
+      border: none;
+      background: transparent;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted-fg);
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .utab.active {
+      color: var(--heading);
+      font-weight: 700;
+      border-bottom-color: var(--primary);
+    }
+    .utab.flame.active {
+      color: var(--flame-700);
+      border-bottom-color: var(--flame-600);
+    }
+    .utab-count {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--muted);
+      color: var(--muted-fg);
+      font-weight: 700;
+    }
+    .utab.flame .utab-count { background: rgba(226,64,28,0.12); color: var(--flame-700); }
+
+    /* Badges & Pills */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .chip.rutin { background: rgba(12,120,131,0.1); color: var(--brand-700); }
+    .chip.delegasi { background: var(--indigo-100); color: var(--indigo-700); }
+    .chip.item { background: rgba(255,214,10,0.25); color: var(--gold-700); }
+    .chip.mint { background: rgba(63,174,134,0.14); color: var(--mint-700); }
+    .chip.flame { background: rgba(226,64,28,0.12); color: var(--flame-700); }
+    .chip.gold { background: rgba(255,214,10,0.28); color: var(--gold-700); }
+
+    /* Task Row / Table */
+    .task-list {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .task-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .task-row:last-child { border-bottom: none; }
+    .task-row.highlight { background: rgba(12,120,131,0.06); }
+    .check-circle {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 2px solid var(--primary);
+      flex-shrink: 0;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      background: #fff;
+      font-size: 12px;
+      color: #fff;
+    }
+    .check-circle.done {
+      background: var(--mint-500);
+      border-color: var(--mint-500);
+    }
+    .task-main { flex: 1; min-width: 0; }
+    .task-title { font-size: 14px; font-weight: 600; color: var(--heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .task-title.done { text-decoration: line-through; color: var(--muted-fg); font-weight: 500; }
+    .task-meta { font-size: 12px; color: var(--muted-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Dark Hero (SK) */
+    .hero-dark {
+      background: linear-gradient(135deg, var(--heading), var(--brand-900));
+      color: #fff;
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .progress-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.2);
+      overflow: hidden;
+      flex: 1;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--brand-300);
+      border-radius: 999px;
+      transition: width 0.25s;
+    }
+
+    /* Progress Bar Light */
+    .bar-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--muted);
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .bar-fill.mint { background: var(--mint-500); }
+    .bar-fill.gold { background: var(--gold-500); }
+
+    /* Table */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted-fg);
+      padding: 10px 12px;
+      background: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    tr:last-child td { border-bottom: none; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    /* Ubin (Coordinator Functions) */
+    .ubin {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ubin-title { font-size: 14px; font-weight: 700; color: var(--heading); }
+    .ubin-sub { font-size: 12px; color: var(--muted-fg); }
+
+    /* Priority Card */
+    .priority-card {
+      background: rgba(255,214,10,0.16);
+      border: 1px solid rgba(235,184,0,0.55);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .priority-card.dark {
+      background: var(--heading);
+      border-color: var(--heading);
+      color: #fff;
+    }
+
+    /* Quick Link Row */
+    .link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--heading);
+      cursor: pointer;
+    }
+    .link-row:hover { background: var(--muted); }
+
+    .alert-gold {
+      background: rgba(255,214,10,0.2);
+      color: var(--gold-700);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header class="proto-bar">
+    <div class="proto-title">
+      <span class="proto-badge">Prototipe UX</span>
+      <div>
+        <h1>Dashboard Per Role — Web &amp; Mobile (Tanpa Mengubah Alur)</h1>
+        <p>IKP Pegawai Kantor Pusat Wahdah · Pilih role dan mode tampilan di kanan</p>
+      </div>
+    </div>
+    <div class="proto-controls">
+      <div class="pill-group" id="role-pills">
+        <button class="pill-btn active" data-role="sbk">Staf Adm (SBK)</button>
+        <button class="pill-btn" data-role="sk">Staf Rutin (SK)</button>
+        <button class="pill-btn" data-role="ksbk-adm">Koord. Adm (KSBK)</button>
+        <button class="pill-btn" data-role="ksbk-rutin">Koord. Rutin (KSBK)</button>
+        <button class="pill-btn" data-role="waka">WaKa / Kakan / Kantor</button>
+        <button class="pill-btn" data-role="fungsi">Admin / Keuangan</button>
+      </div>
+      <div class="pill-group" id="view-pills">
+        <button class="pill-btn active" data-view="web">Web (Desktop)</button>
+        <button class="pill-btn" data-view="mobile">Mobile (390px)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="diff-banner" id="diff-banner"></div>
+    <div id="preview-root" style="width:100%; display:flex; justify-content:center;"></div>
+  </main>
+
+  <script>
+    const state = {
+      role: "sbk",
+      view: "web",
+      ksbkSegmen: "tim", // "saya" | "tim"
+      sbkTab: "hari-ini",
+      rutinDone: { r1: true, r2: true, r3: false, r4: false }
+    };
+
+    const RECOMMENDATIONS = {
+      sbk: {
+        title: "Staf Administrasi (SBK) — Tugas Saya",
+        chips: [
+          "Web: Tampilkan 3 kartu ringkasan (Terlambat · Hari ini · Pekan ini) di atas tab (saat ini tersembunyi lg:hidden)",
+          "Web: Tambah panel kanan (310px) untuk Skor K1, Jurnal Hari Ini & Pengembangan Diri agar ruang 5xl tidak kosong",
+          "Mobile: Pertahankan tab/lipat & tombol mengambang + Catat tanpa ubah alur"
+        ]
+      },
+      sk: {
+        title: "Staf Tugas Rutin (SK) — Tugas Hari Ini",
+        chips: [
+          "Web: Perbaiki max-w-xl yang membuat tampilan desktop sempit seperti layar HP",
+          "Web: Layout 2 kolom — Kiri: Hero Set Tugas + Checklist Rutin Hari Ini; Kanan: Perlu Diperbaiki, Delegasi & Besok",
+          "Web: Sembunyikan Avatar duplikat di header (sudah ada di Sidebar)"
+        ]
+      },
+      "ksbk-adm": {
+        title: "Koordinator Administrasi (KSBK A–M) — Segmen Saya | Tim",
+        chips: [
+          "Web: Perbaiki Segmen Tim yang terjebak max-w-xl menjadi 2 kolom (KPI + Prioritas + Staf di kiri, Fungsi & Penilaian di kanan)",
+          "Web: Segmen Saya melebarkan KartuPrioritas + menambah panel ringkas tim di kanan",
+          "Mobile: Tetap 1 kolom dengan segmen Saya | Tim & 4 Ubin fungsi"
+        ]
+      },
+      "ksbk-rutin": {
+        title: "Koordinator Tugas Rutin (KSBK N–R) — Segmen Saya | Tim",
+        chips: [
+          "Web: Perbaiki SegmenTimRutin dari max-w-xl ke grid 2 kolom agar tabel staf hari ini & progres set tugas lega dibaca",
+          "Web: Banner usulan tugas rutin staf tampil penuh di kolom utama",
+          "Mobile: Ringkas, urutan KPI → Usulan → Ubin → Staf hari ini tetap sama"
+        ]
+      },
+      waka: {
+        title: "Wakil Kepala Kantor / Kepala Kantor — Dashboard Kantor",
+        chips: [
+          "Mobile: Naikkan 4 aksi cepat pimpinan (Rekap, Kalibrasi, K4, Verifikasi) ke atas daftar unit agar tidak perlu scroll jauh",
+          "Web: Baris 'Verifikasi tertunda' bisa langsung diklik menuju /verifikasi",
+          "Web: Tambah indikator status target >= 80% di tabel Per bidang / unit"
+        ]
+      },
+      fungsi: {
+        title: "Peran Fungsi Murni (Admin / Keuangan / Personalia di /)",
+        chips: [
+          "Web & Mobile: Sembunyikan cincin '0 dari 0 item selesai' jika pegawai tidak punya penugasan SBK/SK",
+          "Web & Mobile: Angkat kartu tugas fungsi (Verifikasi Keuangan / Unggah Absensi / Dashboard Kantor) ke posisi utama",
+          "Pertahankan Jurnal Harian & Pengembangan Diri sebagai aktivitas pribadi"
+        ]
+      }
+    };
+
+    const NAV_CONFIG = {
+      sbk: {
+        nama: "Ahmad Fauzan",
+        peran: "Staf Administrasi · Dept. Dakwah",
+        groups: [
+          { title: "Saya", items: [
+            { label: "Tugas", active: true, badge: 0 },
+            { label: "Jurnal", badge: 0 },
+            { label: "Progres", badge: 0 },
+            { label: "Akun", badge: 0 },
+          ]}
+        ],
+        bottom: [
+          { label: "Tugas", active: true },
+          { label: "Jurnal" },
+          { label: "Progres" },
+          { label: "Akun" }
+        ],
+        fab: true
+      },
+      sk: {
+        nama: "Hendra Wijaya",
+        peran: "Staf Tugas Rutin · Unit Keamanan",
+        groups: [
+          { title: "Saya", items: [
+            { label: "Tugas", active: true, badge: 0 },
+            { label: "Usulan tugas", badge: 0 },
+            { label: "Jurnal", badge: 0 },
+            { label: "Progres", badge: 0 },
+            { label: "Akun", badge: 0 },
+          ]}
+        ],
+        bottom: [
+          { label: "Tugas", active: true },
+          { label: "Jurnal" },
+          { label: "Progres" },
+          { label: "Akun" }
+        ]
+      },
+      "ksbk-adm": {
+        nama: "Ust. Rahmat Hidayat",
+        peran: "Koordinator · Bidang Dakwah",
+        groups: [
+          { title: "Utama", items: [
+            { label: "Tugas", active: true, badge: 5 },
+            { label: "Jurnal", badge: 0 },
+            { label: "Progres", badge: 0 },
+            { label: "Akun", badge: 0 },
+          ]},
+          { title: "Tim", items: [
+            { label: "Verifikasi", badge: 5 },
+            { label: "Jadwal", badge: 0 },
+            { label: "Delegasi", badge: 0 },
+            { label: "Manage tim", badge: 0 },
+          ]}
+        ],
+        bottom: [
+          { label: "Tugas", active: true, badge: 5 },
+          { label: "Jurnal" },
+          { label: "Progres" },
+          { label: "Akun" }
+        ]
+      },
+      "ksbk-rutin": {
+        nama: "Samsul Bahri",
+        peran: "Koordinator · Unit Kebersihan & Taman",
+        groups: [
+          { title: "Utama", items: [
+            { label: "Tugas", active: true, badge: 3 },
+            { label: "Jurnal", badge: 0 },
+            { label: "Progres", badge: 0 },
+            { label: "Akun", badge: 0 },
+          ]},
+          { title: "Tim", items: [
+            { label: "Verifikasi", badge: 3 },
+            { label: "Set Tugas", badge: 0 },
+            { label: "Atur Tugas Staf", badge: 0 },
+            { label: "Delegasi", badge: 0 },
+            { label: "Usulan", badge: 2 },
+          ]}
+        ],
+        bottom: [
+          { label: "Tugas", active: true, badge: 3 },
+          { label: "Jurnal" },
+          { label: "Progres" },
+          { label: "Akun" }
+        ]
+      },
+      waka: {
+        nama: "Dr. H. Muh. Idris",
+        peran: "Wakil Kepala Kantor",
+        groups: [
+          { title: "Kantor", items: [
+            { label: "Kantor", active: true, badge: 0 },
+            { label: "Penetapan K4", badge: 0 },
+            { label: "Kalibrasi K3", badge: 0 },
+            { label: "Rekap IKP", badge: 0 },
+          ]},
+          { title: "Tim", items: [
+            { label: "Tim hari ini", badge: 0 },
+            { label: "Verifikasi", badge: 4 },
+            { label: "Delegasi", badge: 0 },
+            { label: "Penilaian K3", badge: 0 },
+          ]},
+          { title: "Saya", items: [
+            { label: "Jurnal", badge: 0 },
+            { label: "Progres", badge: 0 },
+            { label: "Akun", badge: 0 },
+          ]}
+        ],
+        bottom: [
+          { label: "Kantor", active: true, badge: 4 },
+          { label: "Tim" },
+          { label: "Jurnal" },
+          { label: "Akun" }
+        ]
+      },
+      fungsi: {
+        nama: "Nurul Aini",
+        peran: "Keuangan · Admin",
+        groups: [
+          { title: "Saya", items: [
+            { label: "Hari Ini", active: true, badge: 0 },
+            { label: "Jurnal", badge: 0 },
+            { label: "Progres", badge: 0 },
+          ]},
+          { title: "Admin & Keuangan", items: [
+            { label: "Verifikasi SPP/SPB", badge: 6 },
+            { label: "Dashboard kantor", badge: 0 },
+            { label: "Rekap IKP", badge: 0 },
+            { label: "Unggah absensi", badge: 0 },
+          ]}
+        ],
+        bottom: [
+          { label: "Hari Ini", active: true },
+          { label: "Item" },
+          { label: "+", plus: true },
+          { label: "Kelola", badge: 6 },
+          { label: "Akun" }
+        ]
+      }
+    };
+
+    function renderSidebar(cfg) {
+      return `
+        <aside class="sidebar">
+          <div class="brand">
+            <div class="brand-logo">WI</div>
+            <div>
+              <div class="brand-name">IKP Pegawai</div>
+              <div class="brand-sub">Kantor Pusat Wahdah</div>
+            </div>
+          </div>
+          <nav class="nav-groups">
+            ${cfg.groups.map(g => `
+              <div>
+                <div class="nav-group-title">${g.title}</div>
+                ${g.items.map(it => `
+                  <div class="nav-item ${it.active ? "active" : ""}">
+                    <span>${it.label}</span>
+                    ${it.badge ? `<span class="badge-count">${it.badge}</span>` : ""}
+                  </div>
+                `).join("")}
+              </div>
+            `).join("")}
+          </nav>
+          <div class="sidebar-user">
+            <div class="avatar">${cfg.nama[0]}</div>
+            <div style="min-width:0">
+              <div style="font-size:13px;font-weight:700;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${cfg.nama}</div>
+              <div style="font-size:11px;color:var(--muted-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${cfg.peran}</div>
+            </div>
+          </div>
+        </aside>
+      `;
+    }
+
+    function renderBottomNav(cfg) {
+      return `
+        ${cfg.fab ? `<button class="fab-catat">+ Catat</button>` : ""}
+        <nav class="bottom-nav">
+          ${cfg.bottom.map(b => b.plus ? `
+            <div class="bnav-item"><div class="bnav-plus">+</div></div>
+          ` : `
+            <div class="bnav-item ${b.active ? "active" : ""}">
+              ${b.badge ? `<span class="bnav-badge">${b.badge}</span>` : ""}
+              <span style="font-size:16px;line-height:1">●</span>
+              <span>${b.label}</span>
+            </div>
+          `).join("")}
+        </nav>
+      `;
+    }
+
+    function renderSBK(isMobile, extra = {}) {
+      const tasks = {
+        perbaiki: [
+          { title: "Laporan Bulanan Dept. Dakwah", jenis: "Item", asal: "Alasan: Lampiran belum lengkap", due: "Ditolak", tone: "flame" }
+        ],
+        terlambat: [
+          { title: "Arsip Dokumentasi Kajian", jenis: "Item", asal: "Kajian Umum Pekanan", due: "Lewat · 12 Des", tone: "flame" }
+        ],
+        "hari-ini": [
+          { title: "Ajukan SPP Rapat Koordinasi", jenis: "Item", asal: "Rakor Bidang Dakwah · SPP", due: "Hari ini", tone: "gold" },
+          { title: "Rekap Daftar Hadir Pembinaan", jenis: "Delegasi", asal: "Ust. Rahmat · Dept. Dakwah", due: "s.d. 14 Des 16.00", tone: "gold" },
+          { title: "Siapkan Notulensi Rapat", jenis: "Item", asal: "Rapat Evaluasi · Catatan", due: "s.d. 15 Des", tone: "netral" }
+        ],
+        "pekan-ini": [
+          { title: "SPB Konsumsi Pelatihan", jenis: "Item", asal: "Pelatihan Dai · SPB", due: "s.d. 17 Des", tone: "netral" },
+          { title: "Publikasi Jadwal Imam", jenis: "Delegasi", asal: "Ust. Rahmat", due: "s.d. 18 Des", tone: "netral" }
+        ]
+      };
+      const tabs = [
+        { id: "perbaiki", label: "Perlu diperbaiki", count: 1, flame: true },
+        { id: "terlambat", label: "Terlambat", count: 1, flame: true },
+        { id: "hari-ini", label: "Hari ini", count: 3 },
+        { id: "pekan-ini", label: "Pekan ini", count: 2 },
+        { id: "nanti", label: "Nanti", count: 4 },
+      ];
+      const activeList = tasks[state.sbkTab] || tasks["hari-ini"];
+
+      const header = `
+        <div class="page-header">
+          <div>
+            <div class="page-sub">${extra.sub || "Senin, 14 Desember 2026"}</div>
+            <div class="page-title">${extra.segmen ? "Tugas" : "Tugas saya"}</div>
+            <div class="k1-pill">Skor K1 berjalan <strong>84.5</strong> ›</div>
+          </div>
+          ${isMobile
+            ? `<div class="avatar lg">${NAV_CONFIG[state.role].nama[0]}</div>`
+            : `<button class="btn-primary">+ Catat</button>`
+          }
+        </div>
+        ${extra.segmen || ""}
+        ${extra.prioritas || ""}
+      `;
+
+      const kpi3 = `
+        <div class="grid-3" style="margin-bottom:12px;">
+          <div class="stat-box flame"><span class="stat-val">1</span><span class="stat-lbl">Terlambat</span></div>
+          <div class="stat-box brand"><span class="stat-val">3</span><span class="stat-lbl">Hari ini</span></div>
+          <div class="stat-box netral"><span class="stat-val">6</span><span class="stat-lbl">Pekan ini</span></div>
+        </div>
+      `;
+
+      const rightPanel = `
+        <aside class="stack">
+          <div class="card">
+            <div class="section-title">Aktivitas Pribadi <span style="color:var(--primary)">Des 2026</span></div>
+            <div class="stack" style="gap:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                  <div style="font-size:13.5px;font-weight:700;color:var(--heading);">Jurnal harian</div>
+                  <div style="font-size:12px;color:var(--muted-fg);">9 entri bulan ini</div>
+                </div>
+                <span class="chip mint">Sudah isi</span>
+              </div>
+              <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                  <div style="font-size:13.5px;font-weight:700;color:var(--heading);">Pengembangan diri</div>
+                  <div style="font-size:12px;color:var(--muted-fg);">2 sesi bulan ini</div>
+                </div>
+                <span class="chip rutin">K1 +4</span>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-title">Kegiatan SKUO Mendatang</div>
+            <div style="font-size:13.5px;font-weight:600;color:var(--heading);">Rakor Bidang Dakwah</div>
+            <div style="font-size:12px;color:var(--muted-fg);margin:2px 0 8px;">16 Des 2026 · SPP &amp; SPB</div>
+            <div class="bar-track"><div class="bar-fill mint" style="width:60%"></div></div>
+            <div style="font-size:11.5px;color:var(--muted-fg);margin-top:5px;">3 dari 5 item selesai</div>
+          </div>
+        </aside>
+      `;
+
+      if (isMobile) {
+        return `
+          ${header}
+          ${kpi3}
+          <div class="stack">
+            <div>
+              <div class="section-title flame">Perlu diperbaiki</div>
+              <div class="task-list" style="border-color:rgba(226,64,28,0.35);">
+                ${tasks.perbaiki.map(t => `
+                  <div class="task-row">
+                    <div class="task-main">
+                      <div class="task-title">${t.title}</div>
+                      <div class="task-meta" style="color:var(--flame-700)">${t.asal}</div>
+                    </div>
+                    <span class="chip flame">Ditolak</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+            <div>
+              <div class="section-title">Hari ini</div>
+              <div class="task-list">
+                ${tasks["hari-ini"].map(t => `
+                  <div class="task-row">
+                    <div class="check-circle"></div>
+                    <div class="task-main">
+                      <div class="task-title">${t.title}</div>
+                      <div class="task-meta">${t.asal}</div>
+                    </div>
+                    <span style="font-size:11.5px;font-weight:700;color:var(--gold-700)">${t.due}</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+            <div class="task-list">
+              <div class="task-row" style="justify-content:space-between;">
+                <span style="font-size:13.5px;font-weight:600;">Pekan ini</span>
+                <span style="font-size:12.5px;color:var(--muted-fg);">2 tugas ›</span>
+              </div>
+              <div class="task-row" style="justify-content:space-between;">
+                <span style="font-size:13.5px;font-weight:600;">Selesai minggu ini</span>
+                <span style="font-size:12.5px;color:var(--muted-fg);">4 disetujui ›</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        ${header}
+        ${kpi3}
+        <div class="grid-2col">
+          <div>
+            <div class="underline-tabs">
+              ${tabs.map(tb => `
+                <button class="utab ${tb.flame ? "flame" : ""} ${state.sbkTab === tb.id ? "active" : ""}" onclick="setSbkTab('${tb.id}')">
+                  ${tb.label} <span class="utab-count">${tb.count}</span>
+                </button>
+              `).join("")}
+            </div>
+            <div class="task-list">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:36px;"></th>
+                    <th>Tugas</th>
+                    <th>Jenis</th>
+                    <th>Asal / Unit</th>
+                    <th class="num">Tenggat</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${activeList.map(t => `
+                    <tr>
+                      <td><div class="check-circle"></div></td>
+                      <td style="font-weight:600;color:var(--heading);">${t.title}</td>
+                      <td><span class="chip ${t.jenis === "Delegasi" ? "delegasi" : "item"}">${t.jenis}</span></td>
+                      <td style="color:${t.tone === "flame" ? "var(--flame-700)" : "var(--muted-fg)"}">${t.asal}</td>
+                      <td class="num" style="font-weight:700;color:${t.tone === "flame" ? "var(--flame-600)" : t.tone === "gold" ? "var(--gold-700)" : "var(--muted-fg)"}">${t.due}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          ${rightPanel}
+        </div>
+      `;
+    }
+
+    function renderSK(isMobile) {
+      const items = [
+        { id: "r1", time: "06.30", title: "Buka gerbang utama & cek CCTV", wajib: false },
+        { id: "r2", time: "08.00", title: "Patroli area parkir & aula", wajib: false },
+        { id: "r3", time: "11.30", title: "Pengamanan jamaah Dzuhur", wajib: false },
+        { id: "r4", time: "16.00", title: "Laporan serah terima shift", wajib: true }
+      ];
+      const doneCount = items.filter(i => state.rutinDone[i.id]).length;
+      const pct = Math.round((doneCount / items.length) * 100);
+      const nextItem = items.find(i => !state.rutinDone[i.id]);
+
+      const header = `
+        <div class="page-header">
+          <div>
+            <div class="page-sub">Senin, 14 Desember 2026</div>
+            <div class="page-title">Tugas hari ini</div>
+          </div>
+          ${isMobile
+            ? `<div class="avatar lg">H</div>`
+            : `<button class="btn-outline">+ Usulkan tugas rutin</button>`
+          }
+        </div>
+      `;
+
+      const hero = `
+        <div class="hero-dark">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div>
+              <div style="font-size:14.5px;font-weight:700;">Shift Pagi + Gerbang</div>
+              <div style="font-size:12px;opacity:0.75;">2 set tugas aktif bulan ini · Unit Keamanan</div>
+            </div>
+            <span style="background:rgba(255,255,255,0.14);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;">K1 88.2</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+            <span style="font-size:12.5px;font-weight:700;">${doneCount} / ${items.length}</span>
+          </div>
+          <div style="font-size:12.5px;">
+            ${nextItem ? `Berikutnya: <strong>${nextItem.title}</strong>, pukul ${nextItem.time}` : "Semua tugas rutin hari ini sudah ditandai selesai."}
+          </div>
+          ${isMobile ? `<button class="btn-outline" style="background:rgba(255,255,255,0.14);border:none;color:#fff;justify-content:center;">+ Usulkan tugas rutin</button>` : ""}
+        </div>
+      `;
+
+      const listRutin = `
+        <div>
+          <div class="section-title">Rutin hari ini <span class="chip rutin">2 set · ${items.length}</span></div>
+          <div class="task-list">
+            ${items.map(it => {
+              const done = state.rutinDone[it.id];
+              const isNext = nextItem && nextItem.id === it.id;
+              return `
+                <div class="task-row ${isNext ? "highlight" : ""}">
+                  <span style="width:42px;font-size:12px;font-weight:700;color:${isNext ? "var(--primary)" : "var(--muted-fg)"};font-variant-numeric:tabular-nums;">${it.time}</span>
+                  <div class="task-main">
+                    <div class="task-title ${done ? "done" : ""}">${it.title}</div>
+                    ${!done && it.wajib ? `<div class="task-meta">Link bukti wajib</div>` : ""}
+                  </div>
+                  ${done
+                    ? `<span class="chip mint">Disetujui</span>`
+                    : `<button class="check-circle" onclick="toggleRutin('${it.id}')" title="Centang cepat"></button>`
+                  }
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+
+      const sideBlocks = `
+        <div class="stack">
+          <div>
+            <div class="section-title flame">Perlu diperbaiki</div>
+            <div class="task-list" style="border-color:rgba(226,64,28,0.35);">
+              <div class="task-row">
+                <div class="task-main">
+                  <div class="task-title">Cek Hydrant Gedung B</div>
+                  <div class="task-meta" style="color:var(--flame-700)">Kemarin · “Foto tekanan belum jelas”</div>
+                </div>
+                <span class="chip flame">Ditolak</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="section-title">Delegasi</div>
+            <div class="task-list">
+              <div class="task-row">
+                <div class="check-circle"></div>
+                <div class="task-main">
+                  <div class="task-title">Pengawalan Tamu Wilayah</div>
+                  <div class="task-meta">Samsul Bahri · hari ini 14.00</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;">
+            <span style="font-size:13.5px;font-weight:600;color:var(--heading);">Besok · Shift Pagi + Gerbang</span>
+            <span style="font-size:12.5px;color:var(--muted-fg);">4 tugas ›</span>
+          </div>
+        </div>
+      `;
+
+      if (isMobile) {
+        return `${header}<div class="stack">${hero}${listRutin}${sideBlocks}</div>`;
+      }
+      return `
+        ${header}
+        <div class="grid-2col">
+          <div class="stack">${hero}${listRutin}</div>
+          ${sideBlocks}
+        </div>
+      `;
+    }
+
+    function renderKSBK(isMobile, rutin = false) {
+      const segmen = `
+        <div class="seg-control">
+          <button class="seg-btn ${state.ksbkSegmen === "saya" ? "active" : ""}" onclick="setKsbkSegmen('saya')">Saya</button>
+          <button class="seg-btn ${state.ksbkSegmen === "tim" ? "active" : ""}" onclick="setKsbkSegmen('tim')">
+            Tim <span class="badge-count">${rutin ? 3 : 5}</span>
+          </button>
+        </div>
+      `;
+
+      if (state.ksbkSegmen === "saya") {
+        const prioritas = !rutin ? `
+          <div class="priority-card" style="margin-bottom:14px;">
+            <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--gold-700);">Prioritas · batas 20 Des</span>
+            <div style="font-size:15.5px;font-weight:800;color:var(--heading);">Konfirmasi rencana Desember</div>
+            <div style="font-size:12.5px;color:var(--gold-700);">12 kegiatan · 8 dikonfirmasi. Jalan, Geser, Ditunda, atau Batal.</div>
+            <div><button class="btn-primary" style="background:var(--heading);margin-top:4px;">Konfirmasi</button></div>
+          </div>
+        ` : "";
+        return renderSBK(isMobile, {
+          sub: `${rutin ? "Koordinator · Unit Kebersihan & Taman" : "Koordinator · Bidang Dakwah"}`,
+          segmen,
+          prioritas
+        });
+      }
+
+      const header = `
+        <div class="page-header">
+          <div>
+            <div class="page-sub">${rutin ? "Koordinator · Unit Kebersihan & Taman" : "Koordinator · Bidang Dakwah"}</div>
+            <div class="page-title">Tugas</div>
+          </div>
+          ${isMobile ? `<div class="avatar lg">${NAV_CONFIG[state.role].nama[0]}</div>` : ""}
+        </div>
+        ${segmen}
+      `;
+
+      const kpi3 = rutin ? `
+        <div class="grid-3">
+          <div class="stat-box primary-solid"><span class="stat-val">3</span><span class="stat-lbl">Perlu diperiksa</span></div>
+          <div class="stat-box flame"><span class="stat-val">1</span><span class="stat-lbl">Terlambat</span></div>
+          <div class="stat-box gold"><span class="stat-val">2</span><span class="stat-lbl">Belum mulai</span></div>
+        </div>
+      ` : `
+        <div class="grid-3">
+          <div class="stat-box primary-solid"><span class="stat-val">5</span><span class="stat-lbl">Perlu diperiksa</span></div>
+          <div class="stat-box flame"><span class="stat-val">2</span><span class="stat-lbl">Terlambat</span></div>
+          <div class="stat-box gold"><span class="stat-val">1</span><span class="stat-lbl">Pending dana</span></div>
+        </div>
+      `;
+
+      const banner = rutin ? `
+        <div class="priority-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div>
+              <div style="font-size:13.5px;font-weight:700;color:var(--heading);">2 usulan tugas rutin dari staf</div>
+              <div style="font-size:12px;color:var(--gold-700);">Setujui lalu pilih set tugas tujuannya</div>
+            </div>
+            <button class="btn-primary" style="background:var(--heading);">Tinjau</button>
+          </div>
+        </div>
+      ` : `
+        <div class="priority-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div>
+              <div style="font-size:13.5px;font-weight:700;color:var(--heading);">Rencana Desember: 12 kegiatan</div>
+              <div style="font-size:12px;color:var(--gold-700);">8 sudah dikonfirmasi · batas 20 Des</div>
+            </div>
+            <button class="btn-primary" style="background:var(--heading);">Konfirmasi</button>
+          </div>
+        </div>
+      `;
+
+      const ubin = rutin ? `
+        <div class="grid-2">
+          <div class="ubin"><div class="ubin-title">Verifikasi</div><div class="ubin-sub">3 menunggu</div></div>
+          <div class="ubin"><div class="ubin-title">Set Tugas</div><div class="ubin-sub">4 set</div></div>
+          <div class="ubin"><div class="ubin-title">Atur Tugas Staf</div><div class="ubin-sub">Set tugas per pekan</div></div>
+          <div class="ubin"><div class="ubin-title">Delegasi</div><div class="ubin-sub">Beri tugas sekali</div></div>
+        </div>
+      ` : `
+        <div class="grid-2">
+          <div class="ubin"><div class="ubin-title">Verifikasi</div><div class="ubin-sub">5 menunggu</div></div>
+          <div class="ubin"><div class="ubin-title">Jadwal</div><div class="ubin-sub">Konfirmasi rencana</div></div>
+          <div class="ubin"><div class="ubin-title">Delegasi</div><div class="ubin-sub">3 berjalan</div></div>
+          <div class="ubin"><div class="ubin-title">Manage tim</div><div class="ubin-sub">Plot staf ke departemen</div></div>
+        </div>
+      `;
+
+      const staf = `
+        <div>
+          <div class="section-title">${rutin ? "Staf hari ini · 4" : "Staf · 4"}</div>
+          <div class="task-list">
+            ${[
+              { nama: "Ahmad Fauzan", sub: rutin ? "Shift Pagi · 3/4" : "4 tugas pekan ini · K1 84.5", st: "Lancar", tone: "mint" },
+              { nama: "Hendra Wijaya", sub: rutin ? "Shift Pagi + Gerbang · 2/4" : "3 tugas pekan ini · K1 81.0", st: "1 terlambat", tone: "flame" },
+              { nama: "M. Ridwan", sub: rutin ? "Kebersihan Aula · 0/3" : "2 tugas pekan ini · K1 78.4", st: rutin ? "Belum mulai" : "Lancar", tone: rutin ? "gold" : "mint" },
+              { nama: "Fajar Pratama", sub: rutin ? "Taman Depan · 4/4" : "5 tugas pekan ini · K1 89.1", st: "Lancar", tone: "mint" }
+            ].map(s => `
+              <div class="task-row">
+                <div class="avatar sm">${s.nama[0]}</div>
+                <div class="task-main">
+                  <div class="task-title">${s.nama}</div>
+                  <div class="task-meta">${s.sub}</div>
+                </div>
+                <span class="chip ${s.tone}">${s.st}</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+
+      const penilaian = !rutin ? `
+        <div class="card">
+          <div class="section-title">Kartu Penilaian Des 2026</div>
+          <div style="font-size:12px;color:var(--muted-fg);margin-bottom:8px;">Terbuka s.d. 31 Des 2026.</div>
+          <div class="link-row">Nilai K3 staf <span>›</span></div>
+          <div class="link-row">Periksa usulan K4 <span>›</span></div>
+          <div class="link-row">Uji petik arsip <span>›</span></div>
+        </div>
+      ` : "";
+
+      if (isMobile) {
+        return `${header}<div class="stack">${kpi3}${banner}${ubin}${penilaian}${staf}</div>`;
+      }
+      return `
+        ${header}
+        <div class="grid-2col">
+          <div class="stack">${kpi3}${banner}${staf}</div>
+          <aside class="stack">${ubin}${penilaian}</aside>
+        </div>
+      `;
+    }
+
+    function renderWaka(isMobile) {
+      const units = [
+        { nama: "Bidang Dakwah", peg: 12, isi: "11/12", pct: 92, k1: "86.4" },
+        { nama: "Bidang Pendidikan", peg: 10, isi: "8/10", pct: 80, k1: "83.1" },
+        { nama: "Sekretariat & Umum", peg: 8, isi: "5/8", pct: 63, k1: "76.8" },
+        { nama: "Unit Keamanan & Taman", peg: 9, isi: "8/9", pct: 89, k1: "88.0" },
+        { nama: "Keuangan Pusat", peg: 5, isi: "5/5", pct: 100, k1: "91.2" }
+      ];
+
+      const header = `
+        <div class="page-header">
+          <div>
+            <div class="page-title">Kantor</div>
+            <div class="page-sub">Wakil Kepala Kantor · Senin, 14 Desember 2026 · Desember 2026</div>
+          </div>
+        </div>
+        <div class="alert-gold">⚠ 9 dari 38 pegawai menerima K4 bulan ini (lebih dari 20%). Periksa kembali kriteria inovasi.</div>
+      `;
+
+      const kpi4 = `
+        <div class="${isMobile ? "grid-2" : "grid-4"}" style="margin-bottom:14px;">
+          <div class="stat-box mint"><span class="stat-val">37/44</span><span class="stat-lbl">Mengisi hari ini</span></div>
+          <div class="stat-box brand"><span class="stat-val">84.9</span><span class="stat-lbl">K1 berjalan kantor</span></div>
+          <div class="stat-box gold"><span class="stat-val">14</span><span class="stat-lbl">Menunggu verifikasi</span></div>
+          <div class="stat-box netral"><span class="stat-val">9/38</span><span class="stat-lbl">Penerima K4</span></div>
+        </div>
+      `;
+
+      const quickLinks = `
+        <div class="card" style="padding:10px;">
+          <div class="section-title" style="padding:4px 8px 0;">Aksi Pimpinan</div>
+          <div class="${isMobile ? "grid-2" : "stack"}" style="gap:4px;">
+            <div class="link-row">Rekap &amp; pengesahan IKP <span>›</span></div>
+            <div class="link-row">Kalibrasi K3 <span>›</span></div>
+            <div class="link-row">Penetapan K4 <span>›</span></div>
+            <div class="link-row">Antrean verifikasi saya <span>›</span></div>
+          </div>
+        </div>
+      `;
+
+      const unitBlock = isMobile ? `
+        <div class="card">
+          <div class="section-title">Per bidang / unit</div>
+          <div class="stack">
+            ${units.map(u => `
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                  <strong style="font-size:13.5px;color:var(--heading);">${u.nama}</strong>
+                  <strong style="font-size:13px;color:var(--heading);">K1 ${u.k1}</strong>
+                </div>
+                <div style="font-size:11.5px;color:var(--muted-fg);margin:2px 0 5px;">Hari ini ${u.isi} · bulan ini ${u.pct}%</div>
+                <div class="bar-track"><div class="bar-fill ${u.pct >= 80 ? "mint" : "gold"}" style="width:${u.pct}%"></div></div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      ` : `
+        <div class="card">
+          <div class="section-title">Per bidang / unit <span style="font-weight:500;text-transform:none;">Target uji coba: ≥ 80%</span></div>
+          <table>
+            <thead>
+              <tr>
+                <th>Bidang / unit</th>
+                <th class="num">Pegawai</th>
+                <th class="num">Isi hari ini</th>
+                <th>Pengisian bulan ini</th>
+                <th class="num">K1 berjalan</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${units.map(u => `
+                <tr>
+                  <td style="font-weight:600;color:var(--heading);">${u.nama}</td>
+                  <td class="num">${u.peg}</td>
+                  <td class="num">${u.isi}</td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <div class="bar-track" style="width:110px;"><div class="bar-fill ${u.pct >= 80 ? "mint" : "gold"}" style="width:${u.pct}%"></div></div>
+                      <span style="font-weight:600;font-variant-numeric:tabular-nums;">${u.pct}%</span>
+                    </div>
+                  </td>
+                  <td class="num" style="font-weight:700;color:var(--heading);">${u.k1}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      const asideCards = `
+        ${!isMobile ? quickLinks : ""}
+        <div class="card">
+          <div class="section-title">Verifikasi tertunda</div>
+          <div class="stack" style="gap:8px;font-size:13px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span>Ust. Rahmat Hidayat</span>
+              <span><strong>5</strong> <span class="chip flame">3 hari kerja</span></span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span>Keuangan (SPP/SPB)</span>
+              <strong>6</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span>Admin (laporan bidang)</span>
+              <strong>3</strong>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-title">Beban rangkap vs K1</div>
+          <div class="stack" style="gap:7px;font-size:13px;">
+            <div style="display:flex;justify-content:space-between;"><span>1 penugasan <span style="color:var(--muted-fg)">(29)</span></span><strong>85.4</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span>2 penugasan <span style="color:var(--muted-fg)">(11)</span></span><strong>83.8</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span>3+ penugasan <span style="color:var(--muted-fg)">(4)</span></span><strong>81.2</strong></div>
+          </div>
+        </div>
+      `;
+
+      if (isMobile) {
+        return `${header}${kpi4}<div class="stack">${quickLinks}${unitBlock}${asideCards}</div>`;
+      }
+      return `${header}${kpi4}<div class="grid-2col">${unitBlock}<aside class="stack">${asideCards}</aside></div>`;
+    }
+
+    function renderFungsi(isMobile) {
+      const header = `
+        <div class="page-header">
+          <div>
+            <div class="page-sub">Senin, 14 Desember 2026</div>
+            <div class="page-title">Assalamu’alaikum, Nurul Aini</div>
+          </div>
+          ${isMobile ? `<div class="avatar lg">N</div>` : ""}
+        </div>
+      `;
+
+      const mainCards = `
+        <div class="stack">
+          <div class="card">
+            <div class="section-title">Tugas Peran Fungsi</div>
+            <div class="stack" style="gap:6px;">
+              <div class="link-row" style="background:var(--brand-50);">
+                <div>
+                  <div>Verifikasi Keuangan (SPP / SPB)</div>
+                  <div style="font-size:12px;font-weight:500;color:var(--muted-fg);">6 berkas menunggu pencairan</div>
+                </div>
+                <span class="badge-count">6</span>
+              </div>
+              <div class="link-row">
+                <div>
+                  <div>Dashboard Kantor</div>
+                  <div style="font-size:12px;font-weight:500;color:var(--muted-fg);">Pengisian &amp; K1 berjalan per bidang</div>
+                </div>
+                <span>›</span>
+              </div>
+              <div class="link-row">
+                <div>
+                  <div>Unggah Absensi</div>
+                  <div style="font-size:12px;font-weight:500;color:var(--muted-fg);">Sinkronisasi K2 bulan Desember</div>
+                </div>
+                <span>›</span>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-title">Jurnal Hari Ini</div>
+            <div style="font-size:13.5px;color:var(--muted-fg);">Belum ada catatan jurnal hari ini.</div>
+            <button class="btn-outline" style="margin-top:10px;">Tulis jurnal hari ini</button>
+          </div>
+        </div>
+      `;
+
+      const rightCard = `
+        <div class="card">
+          <div class="section-title">Pengembangan Diri</div>
+          <div style="font-size:14px;font-weight:700;color:var(--heading);">2 sesi bulan ini</div>
+          <div style="font-size:12px;color:var(--muted-fg);margin:4px 0 10px;">Target minimal 2 sesi per bulan terpenuhi.</div>
+          <span class="chip mint">Aktif</span>
+        </div>
+      `;
+
+      if (isMobile) return `${header}<div class="stack">${mainCards}${rightCard}</div>`;
+      return `${header}<div class="grid-2col">${mainCards}<aside class="stack">${rightCard}</aside></div>`;
+    }
+
+    function render() {
+      const rec = RECOMMENDATIONS[state.role];
+      document.getElementById("diff-banner").innerHTML = `
+        <div>
+          <h2>${rec.title}</h2>
+          <ul class="diff-list">
+            ${rec.chips.map(c => `<li class="diff-chip">✓ ${c}</li>`).join("")}
+          </ul>
+        </div>
+      `;
+
+      const cfg = NAV_CONFIG[state.role];
+      const isMobile = state.view === "mobile";
+      let content = "";
+      if (state.role === "sbk") content = renderSBK(isMobile);
+      else if (state.role === "sk") content = renderSK(isMobile);
+      else if (state.role === "ksbk-adm") content = renderKSBK(isMobile, false);
+      else if (state.role === "ksbk-rutin") content = renderKSBK(isMobile, true);
+      else if (state.role === "waka") content = renderWaka(isMobile);
+      else if (state.role === "fungsi") content = renderFungsi(isMobile);
+
+      const root = document.getElementById("preview-root");
+      if (isMobile) {
+        root.innerHTML = `
+          <div class="frame-mobile">
+            <div class="mobile-notch"><span></span></div>
+            <div class="mobile-scroll">${content}</div>
+            ${renderBottomNav(cfg)}
+          </div>
+        `;
+      } else {
+        root.innerHTML = `
+          <div class="frame-web">
+            ${renderSidebar(cfg)}
+            <main class="web-main">
+              <div class="web-container">${content}</div>
+            </main>
+          </div>
+        `;
+      }
+    }
+
+    window.setSbkTab = (tab) => { state.sbkTab = tab; render(); };
+    window.setKsbkSegmen = (seg) => { state.ksbkSegmen = seg; render(); };
+    window.toggleRutin = (id) => { state.rutinDone[id] = !state.rutinDone[id]; render(); };
+
+    document.querySelectorAll("#role-pills .pill-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#role-pills .pill-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.role = btn.dataset.role;
+        render();
+      });
+    });
+
+    document.querySelectorAll("#view-pills .pill-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#view-pills .pill-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.view = btn.dataset.view;
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>

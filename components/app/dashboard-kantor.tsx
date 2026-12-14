@@ -11,6 +11,16 @@ import { hariKerjaAntara, labelPeriode, labelTanggalPanjang, tanggalLokal } from
 
 export async function DashboardKantor({ sesi, judul = "Dashboard kantor", peran }: { sesi: Sesi; judul?: string; peran?: string }) {
   const r = await ringkasanKantor(sesi.kantor);
+  // Aksi pimpinan: di ponsel tampil di atas daftar unit (tidak perlu gulir jauh), di desktop di kolom kanan.
+  const aksi = (
+    <Kartu className="p-2">
+      <BarisTautan href="/kantor/rekap" ikon={FileSpreadsheet} nada="brand" judul="Rekap & pengesahan IKP" />
+      {/* Kalibrasi K3 hanya untuk WaKa/Kepala (halamannya menolak Admin). */}
+      {punya(sesi, "waka", "kepala") && <BarisTautan href="/kantor/kalibrasi" ikon={Scale} nada="gold" judul="Kalibrasi K3" />}
+      <BarisTautan href="/kantor/k4" ikon={Lightbulb} nada="ink" judul="Penetapan K4" />
+      <BarisTautan href="/verifikasi" ikon={Users} nada="mint" judul="Antrean verifikasi saya" />
+    </Kartu>
+  );
 
   return (
     <>
@@ -26,6 +36,8 @@ export async function DashboardKantor({ sesi, judul = "Dashboard kantor", peran 
         <Statistik ikon={BadgeCheck} nada="gold" label="Menunggu verifikasi" nilai={r.koordinator.reduce((a, k) => a + k.n, 0) + r.antreanKeuangan + r.antreanSekretariat} />
         <Statistik ikon={Lightbulb} nada="ink" label="Penerima K4" nilai={`${r.k4.penerima}/${r.k4.total}`} href="/kantor/k4" />
       </div>
+
+      <div className="mb-4 lg:hidden">{aksi}</div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <Kartu>
@@ -80,13 +92,7 @@ export async function DashboardKantor({ sesi, judul = "Dashboard kantor", peran 
         </Kartu>
 
         <aside className="space-y-4">
-          <Kartu className="p-2">
-            <BarisTautan href="/kantor/rekap" ikon={FileSpreadsheet} nada="brand" judul="Rekap & pengesahan IKP" />
-            {/* Kalibrasi K3 hanya untuk WaKa/Kepala (halamannya menolak Admin). */}
-            {punya(sesi, "waka", "kepala") && <BarisTautan href="/kantor/kalibrasi" ikon={Scale} nada="gold" judul="Kalibrasi K3" />}
-            <BarisTautan href="/kantor/k4" ikon={Lightbulb} nada="ink" judul="Penetapan K4" />
-            <BarisTautan href="/verifikasi" ikon={Users} nada="mint" judul="Antrean verifikasi saya" />
-          </Kartu>
+          <div className="hidden lg:block">{aksi}</div>
 
           <Kartu>
             <JudulBagian>Verifikasi tertunda</JudulBagian>
