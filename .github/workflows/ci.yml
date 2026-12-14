@@ -1,0 +1,48 @@
+# Pemeriksaan otomatis untuk setiap push ke main dan setiap pull request:
+# tipe (tsc), lint (ESLint), uji (Vitest, memakai PGlite tanpa basis data luar), dan build produksi.
+# Tidak memakai secret apa pun: build dan uji tidak menyentuh basis data produksi.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  periksa:
+    name: Typecheck, lint, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+
+      - run: npm ci
+
+      # PageProps, LayoutProps, dan RouteContext dibuat Next.js di .next/types; checkout baru belum punya.
+      - name: Generate route types
+        run: npx next typegen
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
