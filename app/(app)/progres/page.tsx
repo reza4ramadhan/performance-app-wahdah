@@ -42,7 +42,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
 
   const [{ hasil, status, snapshot }, libur, unit, riwayat, hariItem, hariJurnal, k4] = await Promise.all([
     hasilPeriode(periode),
-    liburPerKantor(db),
+    liburPerKantor(),
     db.select({ id: s.unit.id, nama: s.unit.nama }).from(s.unit),
     db.select().from(s.hasilIkp).where(eq(s.hasilIkp.pegawaiId, sesi.pegawaiId)).orderBy(desc(s.hasilIkp.periodeId)).limit(12),
     db

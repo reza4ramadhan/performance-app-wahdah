@@ -24,7 +24,7 @@ export async function regenerasiRutin(db: Db, penugasanIds: string[], dari?: str
       .innerJoin(s.pegawai, eq(s.pegawai.id, s.penugasan.pegawaiId))
       .where(inArray(s.penugasan.id, penugasanIds)),
     db.select().from(s.setTugasStaf).where(inArray(s.setTugasStaf.penugasanId, penugasanIds)),
-    liburPerKantor(db),
+    liburPerKantor(),
     db.select().from(s.periode),
   ]);
   const setIds = [...new Set(pasang.flatMap(isiPasang))];

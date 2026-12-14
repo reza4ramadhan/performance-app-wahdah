@@ -27,7 +27,7 @@ export async function verifikasiItem(ids: string[], keputusan: "setuju" | "tolak
       .from(s.item)
       .innerJoin(s.penugasan, eq(s.penugasan.id, s.item.penugasanId))
       .where(inArray(s.item.id, ids)),
-    paramIndikator(db),
+    paramIndikator(),
     db.select().from(s.periode),
   ]);
 

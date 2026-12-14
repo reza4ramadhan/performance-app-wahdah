@@ -15,8 +15,7 @@ import type { BarisItem } from "./item";
  * jalur koordinator (rangkap jabatan: ia koordinator penugasannya sendiri), tidak lewat Keuangan/Admin.
  */
 export async function kondisiAntrean(sesi: Sesi): Promise<SQL | undefined> {
-  const db = await getDb();
-  const param = [...(await paramIndikator(db)).values()];
+  const param = [...(await paramIndikator()).values()];
   const kode = (v: string) => param.filter((p) => p.verifikator === v).map((p) => p.kode);
   const jalur: SQL[] = [];
   const ko = kode("koordinator");

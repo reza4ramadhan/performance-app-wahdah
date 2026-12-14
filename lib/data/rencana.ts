@@ -8,6 +8,7 @@ import { bacaRpka, namaDepartemen, normalNama, rencanaDariRpka, type ItemPdf, ty
 import { bidangDari } from "../unit";
 import { hariIni, rentangPeriode, periodeDari } from "../waktu";
 import { pjKegiatan } from "./kegiatan";
+import { barisUnit } from "./referensi";
 
 /** Teks berposisi per halaman dari PDF (unpdf/pdf.js, berjalan di Vercel tanpa biner tambahan). */
 export async function ekstrakPdf(data: Uint8Array): Promise<ItemPdf[][]> {
@@ -38,7 +39,7 @@ export function bidangImpor(sesi: { peran: ReadonlySet<string>; penugasan: reado
 
 /** Departemen (SKUO) yang bisa menjadi tujuan impor: unit di bawah bidang/unit administrasi, dibatasi `bidang` bila diisi. */
 export async function daftarDepartemen(db: Db, bidangIzin: string[] | null = null): Promise<Departemen[]> {
-  const unit = await db.select().from(s.unit);
+  const unit = await barisUnit();
   const bidang = bidangDari(unit);
   const nama = new Map(unit.map((u) => [u.id, u.nama]));
   return unit

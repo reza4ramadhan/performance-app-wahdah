@@ -16,7 +16,7 @@ vi.mock("@/lib/wa", () => ({
     return true;
   },
 }));
-vi.mock("next/cache", () => ({ refresh: () => {} }));
+vi.mock("next/cache", () => import("./next-cache"));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded-for": "10.0.0.2" }) }));
 vi.mock("next/navigation", () => ({
   redirect: (u: string) => {

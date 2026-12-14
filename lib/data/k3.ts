@@ -20,7 +20,7 @@ export async function penugasanDinilai(db: Db, periode: string, pegawaiId?: stri
       .innerJoin(s.unit, eq(s.unit.id, s.penugasan.unitId))
       .where(and(kondisiPenugasanBerlaku(periode), notInArray(s.penugasan.peranKerja, ["KAKAN", "WAKA"]), eq(s.pegawai.aktif, true), pegawaiId ? eq(s.penugasan.pegawaiId, pegawaiId) : undefined))
       .orderBy(asc(s.pegawai.nama)),
-    petaWaka(db),
+    petaWaka(),
   ]);
   return rows.map(({ pn, nama, unitNama }) => ({ id: pn.id, pegawaiId: pn.pegawaiId, nama, peranKerja: pn.peranKerja, unitNama, penilaiId: penilaiK3(pn, waka.get(pn.unitId) ?? null) }));
 }

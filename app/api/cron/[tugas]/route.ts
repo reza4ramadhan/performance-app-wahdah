@@ -51,7 +51,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/cron/[tugas]">)
  */
 async function pengingatHarian(kantor: Kantor) {
   const db = await getDb();
-  const libur = await liburPerKantor(db);
+  const libur = await liburPerKantor();
   const today = hariIni(kantor);
   if (!isHariKerja(today, libur(kantor))) return { dikirim: 0, alasan: "Bukan hari kerja" };
   const periode = periodeDari(today);
@@ -118,10 +118,10 @@ async function pengingatHarian(kantor: Kantor) {
  */
 async function pengingatVerifikasi() {
   const db = await getDb();
-  const libur = await liburPerKantor(db);
+  const libur = await liburPerKantor();
   const today = hariIni("makassar");
   const lama = (d: Date | null) => !!d && hariKerjaAntara(tanggalLokal(d, "makassar"), today, libur("makassar")) >= 1;
-  const kodeKoordinator = [...(await paramIndikator(db)).values()].filter((p) => p.verifikator === "koordinator").map((p) => p.kode);
+  const kodeKoordinator = [...(await paramIndikator()).values()].filter((p) => p.verifikator === "koordinator").map((p) => p.kode);
   const [item, tugas] = await Promise.all([
     db
       .select({ koordinatorId: s.penugasan.koordinatorId, diajukan: s.item.diajukanPada })

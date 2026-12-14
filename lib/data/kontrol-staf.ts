@@ -3,7 +3,7 @@
 
 import "server-only";
 import { and, lte } from "drizzle-orm";
-import { getDb, schema as s } from "../db";
+import { schema as s } from "../db";
 import { idPenugasan } from "../ikp/hitung";
 import { rataRata, type HasilIndikator } from "../ikp/k1";
 import type { Sesi } from "../sesi";
@@ -37,7 +37,6 @@ export type Pita = "baik" | "sedang" | "rendah" | "kosong";
 export const pitaK1 = (k1: number | null, acuan: number): Pita => (k1 === null ? "kosong" : k1 >= acuan ? "baik" : k1 >= 70 ? "sedang" : "rendah");
 
 export async function kontrolStaf(sesi: Sesi) {
-  const db = await getDb();
   const today = hariIni(sesi.kantor);
   const periode = periodeDari(today);
   const pnSaya = sesi.amanahPn.map((p) => p.id);
@@ -45,8 +44,8 @@ export async function kontrolStaf(sesi: Sesi) {
   const [tim, { hasil }, param, libur, antrean, tugasMenunggu, usulanMenunggu] = await Promise.all([
     anggotaTim(sesi),
     hasilPeriode(periode),
-    paramIndikator(db),
-    liburPerKantor(db),
+    paramIndikator(),
+    liburPerKantor(),
     kondisiAntrean(sesi).then((k) => daftarItem(k, { kantor: sesi.kantor, batas: 300 })),
     daftarTugas(kondisiTugasMenunggu(idKoordinator(sesi))),
     jumlahUsulanMenunggu(idKoordinator(sesi)),

@@ -12,7 +12,7 @@ import { geserHariKerja, hariIni, periodeBerikut, periodeDari, tambahHari, tangg
 process.env.IKP_PGLITE_DIR = mkdtempSync(path.join(tmpdir(), "ikp-uji-"));
 
 let sesiAktif: Sesi | null = null;
-vi.mock("next/cache", () => ({ refresh: () => {}, revalidatePath: () => {} }));
+vi.mock("next/cache", () => import("./next-cache"));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({
   redirect: (u: string) => {
@@ -42,6 +42,7 @@ const harian = await import("@/app/aksi/harian");
 const tugas = await import("@/app/aksi/tugas");
 const k4 = await import("@/app/aksi/k4");
 const admin = await import("@/app/aksi/admin");
+const { tagDiperbarui } = await import("./next-cache");
 const { tanggalJadwal } = await import("@/lib/ikp/tugas");
 const { and, eq, inArray } = await import("drizzle-orm");
 
@@ -930,5 +931,24 @@ describe("aktivitas K1", () => {
     const hari = await aktivitasK1("2020-03-09", "2020-03-09");
     expect(hari.pegawai.find((p) => p.id === rajin.pegawaiId)).toMatchObject({ item: 1, tugas: 0, jurnal: 0 });
     expect(hari.pegawai.find((p) => p.id === diam.pegawaiId)?.item).toBe(0);
+  });
+});
+
+describe("cache data referensi", () => {
+  it("aksi Admin yang mengubah libur, indikator, dan unit membuang cache-nya", async () => {
+    sebagai("sekr", ["admin"]);
+    tagDiperbarui.length = 0;
+    expect(await admin.tambahLibur(null, fd({ tanggal: "2031-01-02", keterangan: "Libur uji", kantor: "" }))).toMatchObject({ ok: true });
+    expect(await admin.hapusLibur("2031-01-02", null)).toMatchObject({ ok: true });
+    expect(await admin.ubahIndikator("SBK-1", null, fd({ standar: "90", tenggat: "3", verifikator: "koordinator", aktif: "on" }))).toMatchObject({ ok: true });
+    expect(await admin.simpanUnit(null, null, fd({ jenis: "unit_pendukung", nama: "Unit Uji Cache" }))).toMatchObject({ ok: true });
+    expect(tagDiperbarui).toEqual(["ref-libur", "ref-libur", "ref-indikator", "ref-unit"]);
+  });
+
+  it("aksi yang gagal validasi tidak membuang cache", async () => {
+    sebagai("sekr", ["admin"]);
+    tagDiperbarui.length = 0;
+    expect(await admin.tambahLibur(null, fd({ tanggal: "bukan-tanggal", keterangan: "x", kantor: "" }))).toMatchObject({ ok: false });
+    expect(tagDiperbarui).toEqual([]);
   });
 });

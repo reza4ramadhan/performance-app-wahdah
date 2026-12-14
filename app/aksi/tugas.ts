@@ -41,7 +41,7 @@ type RencanaTugas = { judul: string; uraian?: string | null; frekuensi: Frekuens
 async function rencanaJadwal(db: Db, kantor: Kantor, x: Omit<RencanaTugas, "judul" | "uraian" | "jamTenggat">): Promise<{ daftar: string[] } | Extract<HasilAksi, { ok: false }>> {
   if (x.tanggalMulai < hariIni(kantor)) return { ok: false, pesan: "Periksa tanggal.", galat: { tanggalMulai: "Tanggal tidak boleh di masa lalu." } };
   const akhir = x.frekuensi === "sekali" ? x.tanggalMulai : x.tanggalAkhir!;
-  const daftar = tanggalJadwal(x.frekuensi, x.tanggalMulai, akhir, (await liburPerKantor(db))(kantor));
+  const daftar = tanggalJadwal(x.frekuensi, x.tanggalMulai, akhir, (await liburPerKantor())(kantor));
   if (!daftar.length) return { ok: false, pesan: "Periksa tanggal.", galat: { tanggalAkhir: "Tidak ada hari kerja dalam rentang ini." } };
   if (daftar.length > MAKS_JADWAL) return { ok: false, pesan: "Periksa tanggal.", galat: { tanggalAkhir: `Rentang terlalu panjang (maks. ${MAKS_JADWAL} jadwal). Buat ulang untuk periode berikutnya.` } };
   const status = await statusPeriode([...new Set(daftar.map(periodeDari))]);

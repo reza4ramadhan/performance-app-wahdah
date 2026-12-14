@@ -56,7 +56,7 @@ async function Isi({ params }: { params: Promise<{ pegawaiId: string }> }) {
       .innerJoin(s.unit, eq(s.unit.id, s.penugasan.unitId))
       .where(and(eq(s.penugasan.pegawaiId, pegawaiId), inArray(s.penugasan.peranKerja, ["SBK", "SK"]), kondisiPenugasanBerlaku(k.periode))),
   ]);
-  const bidang = await petaBidang(db);
+  const bidang = await petaBidang();
   const lain = [...new Set(unitLain.filter((u) => !unitSaya.includes(bidang.get(u.unitId) ?? u.unitId)).map((u) => unitPendek(u.nama).split(" ")[0]))];
   const berlaku = plotBerlaku(plot, k.hariIni);
   const namaSkuo = berlaku.length ? new Map((await db.select({ id: s.unit.id, nama: s.unit.nama }).from(s.unit).where(inArray(s.unit.id, berlaku.map((x) => x.skuoId)))).map((u) => [u.id, u.nama])) : new Map<string, string>();

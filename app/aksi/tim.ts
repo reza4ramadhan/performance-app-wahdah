@@ -49,7 +49,7 @@ export async function simpanKegiatan(_: HasilAksi | null, fd: FormData): Promise
   if (periodeDikunci(await periodeStatus(periode))) return gagal("Periode kegiatan itu sudah dikunci.");
 
   const db = await getDb();
-  if (p.data.skuoId === p.data.unitId || !(await unitDalamBidang(db, p.data.unitId)).includes(p.data.skuoId))
+  if (p.data.skuoId === p.data.unitId || !(await unitDalamBidang(p.data.unitId)).includes(p.data.skuoId))
     return gagal("Periksa SKUO.", { skuoId: "SKUO ini tidak berada di bawah bidang tersebut." });
   // Penanggung jawab boleh staf SKUO lain di bidang yang sama (saling backup); ia yang dinilai.
   // Bila tidak dipilih, diambil dari plot Manage tim (PJ utama departemen pada tanggal kegiatan).
@@ -180,7 +180,7 @@ export async function simpanPlot(unitId: string, skuoId: string, pegawaiIds: str
   const db = await getDb();
   const today = hariIni(sesi.kantor);
   const periode = periodeDari(today);
-  if (!(await unitDalamBidang(db, unitId)).includes(skuoId) || skuoId === unitId) return gagal("Departemen tidak berada di unit ini.");
+  if (!(await unitDalamBidang(unitId)).includes(skuoId) || skuoId === unitId) return gagal("Departemen tidak berada di unit ini.");
   const staf = new Set((await stafBidang(db, unitId, periode)).map((x) => x.id));
   const pilih = [...new Set(pegawaiIds)];
   if (pilih.some((x) => !staf.has(x))) return gagal("Hanya staf unit ini (sesuai SK) yang bisa diplot.");

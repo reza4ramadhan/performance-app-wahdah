@@ -39,7 +39,7 @@ async function Isi() {
     db.select({ n: count() }).from(s.item).where(and(inArray(s.item.penugasanId, pnIds), eq(s.item.periodeId, periode))),
     db.selectDistinct({ d: sql<string>`(${s.item.dibuatPada} at time zone ${tz})::date::text` }).from(s.item).where(inArray(s.item.penugasanId, pnIds)),
     db.selectDistinct({ d: s.jurnal.tanggal }).from(s.jurnal).where(and(eq(s.jurnal.pegawaiId, sesi.pegawaiId), gte(s.jurnal.tanggal, geserHariKerja(today, -60, new Set())), lte(s.jurnal.tanggal, akhir))),
-    liburPerKantor(db),
+    liburPerKantor(),
     koordinatorIds.length ? db.select({ id: s.pegawai.id, nama: s.pegawai.nama }).from(s.pegawai).where(inArray(s.pegawai.id, koordinatorIds)) : Promise.resolve([]),
   ]);
   const terisi = new Set([...hariItem.map((x) => x.d), ...hariJurnal.map((x) => x.d)]);

@@ -4,7 +4,7 @@
 import "server-only";
 import { and, eq, inArray } from "drizzle-orm";
 import { schema as s, type Db } from "../db";
-import { pemikulKegiatan } from "../ikp/k1";
+import { pemikulKegiatan, type ParamIndikator } from "../ikp/k1";
 import { indikatorDari } from "../ikp/katalog";
 import { PARAMETER } from "../ikp/tipe";
 import { periodeDari } from "../waktu";
@@ -44,14 +44,14 @@ const samaRancangan = (i: { indikatorKode: string; data: Record<string, string> 
  * jadi dipakai juga untuk kegiatan lama yang dibuat sebelum item otomatis ada. Pengingat lama yang dicatat
  * manual tanpa nomor diberi nomor yang masih kosong (urut tanggal kirim). Mengembalikan jumlah item yang dibuat.
  */
-export async function buatItemOtomatis(db: Db, kegiatan: Kegiatan[], aktorId: string) {
-  const param = await paramIndikator(db);
+export async function buatItemOtomatis(db: Db, kegiatan: Kegiatan[], aktorId: string, opsi: { param?: Map<string, ParamIndikator> } = {}) {
+  const param = opsi.param ?? (await paramIndikator());
   const ada = kegiatan.length ? await db.select().from(s.item).where(inArray(s.item.kegiatanId, kegiatan.map((k) => k.id))) : [];
   const nilai: (typeof s.item.$inferInsert)[] = [];
   for (const k of kegiatan) {
     // Checklist staf hanya untuk kegiatan yang pasti berjalan (rombak v2: rencana/tunda/batal bukan target).
     if (!k.penanggungJawabId || !KEGIATAN_BERJALAN.includes(k.status)) continue;
-    const unitIds = await unitDalamBidang(db, k.unitId);
+    const unitIds = await unitDalamBidang(k.unitId);
     const calon = await db
       .select({ id: s.penugasan.id, unitId: s.penugasan.unitId })
       .from(s.penugasan)

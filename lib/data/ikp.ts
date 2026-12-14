@@ -11,18 +11,24 @@ import { PARAMETER, type StatusPeriode, periodeDikunci, periodeTerbuka, itemKelu
 import { geserHariKerja, keUtc, rentangPeriode, tanggalLokal, type Kantor } from "../waktu";
 import { penilaiK3 } from "../akses";
 import { kondisiPenugasanBerlaku } from "./kondisi";
+import { barisIndikator, barisLibur } from "./referensi";
 import { petaBidang, petaWaka } from "./unit";
 
 
-export async function liburPerKantor(db: Db) {
-  const rows = await db.select().from(s.hariLibur);
+/** Hari libur per kantor (data referensi, lib/data/referensi.ts). */
+export async function liburPerKantor() {
+  const rows = await barisLibur();
   const set = (k: Kantor) => new Set(rows.filter((r) => !r.kantor || r.kantor === k).map((r) => r.tanggal));
   const cache = { makassar: set("makassar"), jakarta: set("jakarta") };
   return (k: Kantor) => cache[k];
 }
 
-export async function paramIndikator(db: Db): Promise<Map<string, ParamIndikator>> {
-  const rows = await db.select().from(s.indikator);
+/**
+ * Parameter indikator (standar, tenggat, verifikator). Tanpa `db`: dari cache referensi (lib/data/referensi.ts).
+ * Dengan `db`: dibaca langsung dari koneksi itu, untuk skrip di luar Next.js yang tidak punya "use cache".
+ */
+export async function paramIndikator(db?: Db): Promise<Map<string, ParamIndikator>> {
+  const rows = db ? await db.select().from(s.indikator) : await barisIndikator();
   const m = new Map<string, ParamIndikator>();
   for (const d of KATALOG) {
     const r = rows.find((x) => x.kode === d.kode);
@@ -40,16 +46,16 @@ export function batasVerifikasi(periode: string, libur: (k: Kantor) => ReadonlyS
 
 export async function muatMasukanIkp(db: Db, periode: string, sekarang = new Date(), status: StatusPeriode = "berjalan"): Promise<MasukanIkp> {
   const { awal, akhir } = rentangPeriode(periode);
-  const libur = await liburPerKantor(db);
+  const libur = await liburPerKantor();
   const batas = batasVerifikasi(periode, libur);
   const lewatBatas = sekarang > batas || !periodeTerbuka(status);
 
   const [pegawai, penugasan, param, bidang, waka] = await Promise.all([
     db.select().from(s.pegawai).where(eq(s.pegawai.aktif, true)),
     db.select().from(s.penugasan).where(kondisiPenugasanBerlaku(periode)),
-    paramIndikator(db),
-    petaBidang(db),
-    petaWaka(db),
+    paramIndikator(),
+    petaBidang(),
+    petaWaka(),
   ]);
   const kantorOf = new Map(pegawai.map((p) => [p.id, p.kantor as Kantor]));
   const pnAktif = penugasan.filter((p) => kantorOf.has(p.pegawaiId));

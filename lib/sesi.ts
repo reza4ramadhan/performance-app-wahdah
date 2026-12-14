@@ -11,6 +11,7 @@ import { getAuth } from "./auth";
 import { PERAN_SUPER_ADMIN } from "./auth-config";
 import { getDb, schema as s } from "./db";
 import { kondisiPenugasanBerlaku } from "./data/kondisi";
+import { barisUnit } from "./data/referensi";
 import { peranTertinggi } from "./amanah";
 import type { PeranKerja, PeranSistem } from "./ikp/tipe";
 import { bidangDari, polaBawaan, wakaDari, type PolaKerja } from "./unit";
@@ -76,7 +77,7 @@ export const bacaSesi = cache(async (): Promise<Sesi | null> => {
   const kantor = pg.kantor as Kantor;
   const periode = periodeDari(hariIni(kantor));
   const [unit, wakilDari] = await Promise.all([
-    db.select({ id: s.unit.id, jenis: s.unit.jenis, indukId: s.unit.indukId, wakaId: s.unit.wakaId }).from(s.unit),
+    barisUnit(),
     koordinatorYangDiwakili(pg.id, periode),
   ]);
   const bidang = bidangDari(unit);

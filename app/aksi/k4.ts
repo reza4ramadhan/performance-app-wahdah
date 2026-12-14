@@ -53,7 +53,7 @@ export async function ajukanK4(_: HasilAksi | null, fd: FormData): Promise<Hasil
  */
 async function atasanK4(db: Db, k4: { diajukanOleh: string; penugasanId: string | null }) {
   if (k4.penugasanId) {
-    const [[pn], waka] = await Promise.all([db.select().from(s.penugasan).where(eq(s.penugasan.id, k4.penugasanId)), petaWaka(db)]);
+    const [[pn], waka] = await Promise.all([db.select().from(s.penugasan).where(eq(s.penugasan.id, k4.penugasanId)), petaWaka()]);
     const atasan = pn ? penilaiK3(pn, waka.get(pn.unitId) ?? null) : null;
     return atasan ? [atasan] : [];
   }

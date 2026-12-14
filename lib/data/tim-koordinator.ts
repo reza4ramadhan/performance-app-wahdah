@@ -77,7 +77,7 @@ export async function departemenTanpaPj(sesi: Sesi) {
   const today = hariIni(sesi.kantor);
   let n = 0;
   for (const u of unitKoordinator(sesi)) {
-    const skuo = (await unitDalamBidang(db, u.unitId)).filter((x) => x !== u.unitId);
+    const skuo = (await unitDalamBidang(u.unitId)).filter((x) => x !== u.unitId);
     if (!skuo.length) continue;
     const plot = plotBerlaku(await db.select().from(s.plotSkuo).where(eq(s.plotSkuo.unitId, u.unitId)), today);
     n += skuo.filter((x) => !plot.some((p) => p.skuoId === x)).length;
@@ -111,7 +111,7 @@ export async function muatTimKoordinator(sesi: Sesi) {
     .select({ n: count() })
     .from(s.item)
     .where(kondisiSpbPending(sesi.tim.map((b) => b.id)));
-  const bidang = await petaBidang(db);
+  const bidang = await petaBidang();
   const diUnitSaya = (unitId: string) => unitSaya.has(bidang.get(unitId) ?? unitId);
 
   return {

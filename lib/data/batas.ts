@@ -9,7 +9,7 @@ import { liburPerKantor } from "./ikp";
 
 /** Tanggal paling awal yang masih boleh diisi/diubah oleh pegawai ini. */
 export async function tanggalPalingAwal(db: Db, pegawaiId: string, kantor: Kantor, sekarang = new Date()) {
-  const libur = await liburPerKantor(db);
+  const libur = await liburPerKantor();
   const normal = geserHariKerja(hariIni(kantor, sekarang), -PARAMETER.batasEditHariKerja, libur(kantor));
   const buka = await db
     .select({ dari: s.bukaKunci.dariTanggal })

@@ -37,7 +37,7 @@ async function Navigasi() {
   const db = await getDb();
   const { grup, tabBawah, catat } = menuUntuk(sesi);
   const [param, minTanggal, mengantre] = await Promise.all([
-    paramIndikator(db),
+    paramIndikator(),
     tanggalPalingAwal(db, sesi.pegawaiId, sesi.kantor),
     jumlahMengantre(sesi, hrefMenu(grup, tabBawah)),
   ]);
