@@ -4,6 +4,7 @@
 import "server-only";
 import { and, eq, inArray, ne, or } from "drizzle-orm";
 import { headers } from "next/headers";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { punya, type Aktor } from "./akses";
@@ -58,6 +59,11 @@ export function peranTurunan(penugasan: readonly { peranKerja: PeranKerja }[], b
 export const bacaSesi = cache(async (): Promise<Sesi | null> => {
   // Baca header dulu: prerender berhenti di sini, jadi build tidak pernah menyentuh basis data.
   const h = await headers();
+  // Partial Prefetching juga merender App Shell (prefetch) dengan header asli. Kueri basis data yang belum selesai
+  // saat render itu berakhir dibatalkan, dan dengan driver HTTP Neon pembatalan itu tercatat sebagai galat Better
+  // Auth. connection(): sesi dan semua kueri sesudahnya hanya berjalan untuk permintaan sungguhan, tidak di prerender
+  // atau prefetch mana pun.
+  await connection();
   const auth = await getAuth();
   const data = await auth.api.getSession({ headers: h });
   const pegawaiId = (data?.user as { pegawaiId?: string } | undefined)?.pegawaiId;
