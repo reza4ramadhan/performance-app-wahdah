@@ -23,7 +23,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   // Dimuat langsung dari node_modules di server (PGlite memakai berkas WASM).
-  serverExternalPackages: ["@electric-sql/pglite", "ws", "exceljs", "web-push"],
+  serverExternalPackages: ["@electric-sql/pglite", "exceljs", "web-push"],
   turbopack: {
     rules: {
       "*.css": {

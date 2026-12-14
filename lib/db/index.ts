@@ -1,5 +1,6 @@
 // Koneksi basis data untuk aplikasi.
-// - Produksi (Vercel): DATABASE_URL = connection string Neon *pooled*. Driver WebSocket mendukung transaksi.
+// - Produksi (Vercel): DATABASE_URL = connection string Neon *pooled*. Kueri lewat HTTP; transaksi membuka
+//   koneksi WebSocket sendiri (lib/db/koneksi.ts).
 // - Pengembangan lokal tanpa DATABASE_URL: PGlite (PostgreSQL tertanam) di ./data/pglite, migrasi otomatis.
 
 import "server-only";
@@ -15,7 +16,7 @@ export function getDb(): Promise<Db> {
     if (!url && process.env.NODE_ENV === "production" && !process.env.IKP_IZINKAN_PGLITE) {
       throw new Error("DATABASE_URL belum diatur. Isi dengan connection string Neon (pooled).");
     }
-    return (await buatDb(url)).db;
+    return (await buatDb(url, { aplikasi: true })).db;
   })().catch((e) => {
     global_.__ikpDb = undefined;
     throw e;
