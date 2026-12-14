@@ -3,7 +3,7 @@
 // yang dicatat sendiri. + Catat hanya untuk Staf Administrasi.
 
 import Link from "next/link";
-import { ChevronRight, CircleCheck, Clock3, ListPlus } from "lucide-react";
+import { ChevronRight, CircleCheck, ClipboardList, Clock3, ListPlus } from "lucide-react";
 import { TombolCatat, TombolCatatMengambang } from "@/components/app/tombol-catat";
 import { Avatar } from "@/components/app/ui";
 import { hasilPeriode } from "@/lib/data/ikp";
@@ -17,6 +17,8 @@ import { keUtc, labelTanggal, labelTanggalPanjang, periodeDari, rentangTanggal }
 /**
  * `segmen`: tab Saya | Tim untuk koordinator (ditampilkan di bawah judul); `sub`: baris kecil di atas judul.
  * `dasar`: awalan URL filter unit (koordinator: "/?segmen=saya&").
+ * `tambahan`: tugas koordinator otomatis (lib/data/tugas-koordinator.ts), selalu tampil apa pun filter unitnya.
+ * `prioritas`: kartu Prioritas koordinator di atas daftar.
  */
 export async function TugasSaya({
   sesi,
@@ -25,6 +27,8 @@ export async function TugasSaya({
   segmen,
   sub,
   dasar = "/?",
+  tambahan = [],
+  prioritas,
 }: {
   sesi: Sesi;
   hariIni: string;
@@ -32,13 +36,15 @@ export async function TugasSaya({
   segmen?: React.ReactNode;
   sub?: string;
   dasar?: string;
+  tambahan?: BarisTugasSaya[];
+  prioritas?: React.ReactNode;
 }) {
   const [{ baris }, { hasil }] = await Promise.all([muatTugasSaya(sesi), hasilPeriode(periodeDari(hariIni))]);
   const k1 = hasil.find((h) => h.pegawaiId === sesi.pegawaiId)?.k1 ?? null;
   const unit = unitDari(baris.length ? baris : sesi.penugasan.map((p) => ({ unitId: p.unitId, unitNama: p.unitNama })));
   const rangkap = new Set(sesi.penugasan.filter((p) => p.peranKerja === "SBK" || p.peranKerja === "SK").map((p) => p.unitId)).size > 1;
   const pilihUnit = typeof sp.unit === "string" && unit.some((u) => u.id === sp.unit) ? sp.unit : null;
-  const kelompok = kelompokkanTugasSaya(pilihUnit ? baris.filter((b) => b.unitId === pilihUnit) : baris, hariIni, keUtc(rentangTanggal("pekan", hariIni).awal, sesi.kantor));
+  const kelompok = kelompokkanTugasSaya([...tambahan, ...(pilihUnit ? baris.filter((b) => b.unitId === pilihUnit) : baris)], hariIni, keUtc(rentangTanggal("pekan", hariIni).awal, sesi.kantor));
   const catat = sesi.penugasan.some((p) => p.peranKerja === "SBK");
   const labelUnit = rangkap ? (b: BarisTugasSaya) => unitPendek(b.unitNama) : () => null;
   const usul = sesi.penugasan.some((p) => p.peranKerja === "SK");
@@ -73,6 +79,8 @@ export async function TugasSaya({
       </header>
 
       {segmen && <div className="lg:max-w-xs">{segmen}</div>}
+
+      {prioritas && <div className="mb-3 lg:max-w-xl">{prioritas}</div>}
 
       {sp.akses === "ditolak" && <p className="mb-4 rounded-xl bg-flame-500/10 px-4 py-3 text-sm font-medium text-flame-700 dark:text-flame-100">Halaman itu tidak tersedia untuk peran Anda.</p>}
 
@@ -211,7 +219,11 @@ function Baris({ b, unit, hariIni }: { b: BarisTugasSaya; unit: string | null; h
   const buka = b.status === "buka" || b.status === "ditolak";
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-3">
-      {buka ? (
+      {b.jenis === "koordinator" ? (
+        <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+          <ClipboardList className="size-4" />
+        </span>
+      ) : buka ? (
         <Link href={b.jenis === "item" ? `${b.href}?selesai=1` : b.href} aria-label={`Tandai selesai: ${b.judul}`} className="grid size-11 shrink-0 place-items-center -m-2">
           <span className="size-7 rounded-full border-2 border-primary bg-card" />
         </Link>
@@ -225,6 +237,7 @@ function Baris({ b, unit, hariIni }: { b: BarisTugasSaya; unit: string | null; h
         <span className="truncate text-[12.5px] text-muted-foreground">
           {b.jenis === "delegasi" &&
             (b.rutin ? <span className="font-semibold text-primary">Rutin · </span> : <span className="font-semibold text-indigo-700 dark:text-indigo-200">Delegasi · </span>)}
+          {b.jenis === "koordinator" && (b.rutin ? <span className="font-semibold text-primary">Rutin · </span> : <span className="font-semibold text-brand-700 dark:text-brand-200">Koordinator · </span>)}
           {[b.konteks, unit].filter(Boolean).join(" · ") || "—"}
         </span>
       </Link>
@@ -360,11 +373,15 @@ function DaftarDesktop({
 function BarisTabel({ b, unit, hariIni }: { b: BarisTugasSaya; unit: string | null; hariIni: string }) {
   const s = b.status === "ditolak" ? { teks: "Ditolak", nada: "flame" as const } : sisa(b, hariIni);
   const buka = b.status === "buka" || b.status === "ditolak";
-  const jenis = b.jenis === "item" ? "Item" : b.rutin ? "Rutin" : "Delegasi";
+  const jenis = b.jenis === "item" ? "Item" : b.rutin ? "Rutin" : b.jenis === "koordinator" ? "Koordinator" : "Delegasi";
   const asal = b.status === "ditolak" ? (b.alasanTolak ? `“${b.alasanTolak}”` : "Perbaiki lalu ajukan lagi.") : [b.konteks, unit].filter(Boolean).join(" · ") || "—";
   return (
     <li className="grid min-h-14 grid-cols-[2.75rem_minmax(0,2.2fr)_6rem_minmax(0,2.4fr)_9rem] items-center gap-3 border-b border-border/60 px-5 last:border-b-0 hover:bg-muted/40">
-      {buka ? (
+      {b.jenis === "koordinator" ? (
+        <span aria-hidden className="grid size-6.5 place-items-center rounded-full bg-primary/10 text-primary">
+          <ClipboardList className="size-3.5" />
+        </span>
+      ) : buka ? (
         <Link href={b.jenis === "item" ? `${b.href}?selesai=1` : b.href} aria-label={`Tandai selesai: ${b.judul}`} className="grid size-11 place-items-center -ml-2">
           <span className="size-6.5 rounded-full border-2 border-primary bg-card" />
         </Link>
@@ -382,6 +399,7 @@ function BarisTabel({ b, unit, hariIni }: { b: BarisTugasSaya; unit: string | nu
             "inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold",
             jenis === "Rutin" && "bg-primary/10 text-brand-700 dark:text-brand-200",
             jenis === "Delegasi" && "bg-indigo-500/10 text-indigo-700 dark:text-indigo-200",
+            jenis === "Koordinator" && "bg-heading/8 text-heading",
             jenis === "Item" && "bg-gold-400/25 text-gold-700 dark:text-gold-100",
           )}
         >

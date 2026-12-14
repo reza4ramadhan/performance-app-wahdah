@@ -31,7 +31,8 @@ export async function bebanPekanIni(pegawaiIds: string[], kantor: Sesi["kantor"]
   const pn = await db
     .select({ id: s.penugasan.id, pegawaiId: s.penugasan.pegawaiId })
     .from(s.penugasan)
-    .where(and(inArray(s.penugasan.pegawaiId, pegawaiIds), inArray(s.penugasan.peranKerja, ["SBK", "SK"]), kondisiPenugasanBerlaku(periodeDari(today))));
+    // KSBK ikut: delegasi WaKa kepada koordinator tercatat di penugasan KSBK-nya.
+    .where(and(inArray(s.penugasan.pegawaiId, pegawaiIds), inArray(s.penugasan.peranKerja, ["SBK", "SK", "KSBK"]), kondisiPenugasanBerlaku(periodeDari(today))));
   const ids = pn.map((p) => p.id);
   if (!ids.length) return peta;
   const [item, tugas] = await Promise.all([

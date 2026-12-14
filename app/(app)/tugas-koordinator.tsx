@@ -1,8 +1,9 @@
-// Tab Tugas koordinator (docs/rombak-v2/04 bagian A.1, mockup Kor-1): segmen Saya | Tim. Segmen Tim terbuka
-// bawaan bila ada pekerjaan staf yang menunggu diperiksa; selain itu Saya.
+// Tab Tugas koordinator (docs/rombak-v2/04 bagian A.1, mockup Kor-1): segmen Saya | Tim. Segmen Saya terbuka
+// bawaan: berisi kartu Prioritas (Koordinator Administrasi: input kegiatan SIMAKPRO, lalu konfirmasi rencana),
+// pekerjaan koordinator yang tercatat di aplikasi (lib/data/tugas-koordinator.ts), dan tugas pribadinya.
 
 import Link from "next/link";
-import { CalendarDays, ChevronRight, ClipboardCheck, Folder, Send, Users } from "lucide-react";
+import { CalendarDays, ChevronRight, ClipboardCheck, FileUp, Folder, Send, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Avatar } from "@/components/app/ui";
 import { idKoordinator } from "@/lib/akses";
@@ -11,6 +12,7 @@ import { liburPerKantor } from "@/lib/data/ikp";
 import { muatTimKoordinator, unitKoordinator } from "@/lib/data/tim-koordinator";
 import { muatTimRutin, unitRutin } from "@/lib/data/tim-rutin";
 import { jumlahTugasMenunggu } from "@/lib/data/tugas";
+import { muatTugasKoordinator, type PrioritasKoordinator } from "@/lib/data/tugas-koordinator";
 import { getDb } from "@/lib/db";
 import { angka } from "@/lib/format";
 import { jendelaAkhirBulan } from "@/lib/jendela";
@@ -23,12 +25,15 @@ import { TugasSaya } from "./tugas-saya";
 export async function TugasKoordinator({ sesi, hariIni, sp }: { sesi: Sesi; hariIni: string; sp: Record<string, string | string[] | undefined> }) {
   const [nItem, nTugas] = await Promise.all([jumlahAntrean(sesi), jumlahTugasMenunggu(idKoordinator(sesi))]);
   const nPeriksa = nItem + nTugas;
-  const segmen = sp.segmen === "saya" || sp.segmen === "tim" ? sp.segmen : nPeriksa ? "tim" : "saya";
+  const segmen = sp.segmen === "tim" ? "tim" : "saya";
   const unit = unitKoordinator(sesi);
   const wakil = sesi.wakilDari && sesi.wakilDari.size > 0;
   const sub = `${wakil ? "Wakil Koordinator" : "Koordinator"} · ${unit.map((u) => u.unitNama).join(", ")}`;
   const tab = <Segmen aktif={segmen} nTim={nPeriksa} />;
-  if (segmen === "saya") return <TugasSaya sesi={sesi} hariIni={hariIni} sp={sp} segmen={tab} sub={sub} dasar="/?segmen=saya&" />;
+  if (segmen === "saya") {
+    const k = await muatTugasKoordinator(sesi, hariIni);
+    return <TugasSaya sesi={sesi} hariIni={hariIni} sp={sp} segmen={tab} sub={sub} dasar="/?segmen=saya&" tambahan={k.baris} prioritas={k.prioritas && <KartuPrioritas p={k.prioritas} hariIni={hariIni} />} />;
+  }
   // Unit tugas rutin (N–R): Set Tugas & Atur Tugas Staf menggantikan Jadwal dan Manage tim.
   if (unitRutin(sesi).length) return <SegmenTimRutin sesi={sesi} sub={sub} tab={tab} />;
   return <SegmenTim sesi={sesi} hariIni={hariIni} sub={sub} tab={tab} />;
@@ -248,5 +253,43 @@ function BarisTautan({ href, judul }: { href: string; judul: string }) {
         {judul} <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
       </Link>
     </li>
+  );
+}
+
+/** Satu kartu Prioritas dengan satu tombol; sesudahnya satu baris "Setelah itu". */
+function KartuPrioritas({ p, hariIni }: { p: PrioritasKoordinator; hariIni: string }) {
+  const bulan = labelPeriode(p.periode).split(" ")[0];
+  const batas = `${hariIni > p.batas ? "lewat batas" : "batas"} ${labelTanggal(p.batas)}`;
+  if (p.jenis === "input")
+    return (
+      <div className="space-y-2">
+        <section aria-label="Prioritas" className="flex flex-col gap-2 rounded-2xl bg-heading p-3.5 text-white dark:bg-primary">
+          <span className="text-[11.5px] font-semibold tracking-wider text-gold-100 uppercase">Prioritas · {batas}</span>
+          <h2 className="text-[17px] font-bold">Input kegiatan {bulan} dari SIMAKPRO</h2>
+          <p className="text-[13px] text-white/80">
+            {p.kurang === p.total ? `Belum ada kegiatan ${bulan} di unit Anda.` : `${p.kurang} dari ${p.total} departemen belum punya kegiatan ${bulan}.`}
+          </p>
+          <Link href="/tim/kegiatan/impor" className="mt-1 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white text-[15px] font-semibold text-heading">
+            <FileUp className="size-4" aria-hidden /> Impor dari SIMAKPRO
+          </Link>
+        </section>
+        {p.setelah && (
+          <p className="px-0.5 text-[12.5px] text-muted-foreground">
+            <span className="font-semibold text-foreground">Setelah itu:</span> {p.setelah}.
+          </p>
+        )}
+      </div>
+    );
+  return (
+    <section aria-label="Prioritas" className="flex flex-col gap-2 rounded-2xl border border-gold-400/60 bg-gold-400/15 p-3.5">
+      <span className="text-[11.5px] font-semibold tracking-wider text-gold-700 uppercase dark:text-gold-100">Prioritas · {batas}</span>
+      <h2 className="text-[17px] font-bold text-heading">Konfirmasi rencana {bulan}</h2>
+      <p className="text-[13px] text-gold-700 dark:text-gold-100">
+        {p.total} kegiatan · {p.total - p.belum} dikonfirmasi. Jalan, Geser, Ditunda, atau Batal.
+      </p>
+      <Link href={`/tim/kegiatan?periode=${p.periode}`} className="mt-1 inline-flex h-11 items-center justify-center rounded-xl bg-heading text-[15px] font-semibold text-white dark:bg-primary">
+        Konfirmasi
+      </Link>
+    </section>
   );
 }

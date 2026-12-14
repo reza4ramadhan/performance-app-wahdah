@@ -28,7 +28,7 @@ const BULAN_RIWAYAT = 6;
 export default function HalamanTugasStaf(props: PageProps<"/tim/tugas">) {
   return (
     <>
-      <Kepala judul="Delegasi" kembali="/?segmen=tim" sub="Tugas sekali untuk staf, dengan tenggat tanggal dan jam. Selesai tepat waktu menambah K1 staf; pemeriksaan ada di Verifikasi." />
+      <Kepala judul="Delegasi" kembali="/?segmen=tim" sub="Tugas sekali dengan tenggat tanggal dan jam. Selesai tepat waktu menambah K1 staf; pemeriksaan ada di Verifikasi." />
       <Suspense fallback={<Kerangka />}>
         <Isi searchParams={props.searchParams} />
       </Suspense>
@@ -47,7 +47,8 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
   // Satu pilihan per amanah: staf yang rangkap SKUO di bidang yang sama cukup tampil sekali (K1-nya pun gabungan).
   const tim = await anggotaTim(sesi);
   const staf = tim.flatMap((t) => {
-    const amanah = kelompokAmanah(t.penugasan.filter((p) => (p.peranKerja === "SBK" || p.peranKerja === "SK") && koordinatorAtauWakil(sesi, p.koordinatorId)));
+    // Staf (SBK/SK); WaKa juga mendelegasikan ke KSBK yang ia koordinasikan.
+    const amanah = kelompokAmanah(t.penugasan.filter((p) => (p.peranKerja === "SBK" || p.peranKerja === "SK" || p.peranKerja === "KSBK") && koordinatorAtauWakil(sesi, p.koordinatorId)));
     return amanah.map((g) => ({ id: g[0].id, pegawaiId: t.pegawaiId, label: amanah.length > 1 ? `${t.nama} · ${LABEL_PERAN_KERJA[g[0].peranKerja]} ${g.map((p) => p.unitNama).join(", ")}` : t.nama }));
   });
   // Beban lintas unit: jumlah tugas staf pekan ini dari semua unit (docs/rombak-v2/01 Rangkap jabatan).
@@ -84,7 +85,7 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
   // Usulan yang dikirim sekaligus diputuskan bersama.
   const kelompok = [...new Set(usulan.map((u) => u.kelompok))].map((k) => usulan.filter((u) => u.kelompok === k));
 
-  if (!staf.length && !induk.length && !menunggu.length && !usulan.length && periode === kini) return <Kosong ikon={ClipboardList} judul="Tidak ada SBK atau Staf Khusus di tim Anda" />;
+  if (!staf.length && !induk.length && !menunggu.length && !usulan.length && periode === kini) return <Kosong ikon={ClipboardList} judul="Belum ada pegawai yang bisa Anda beri tugas" />;
 
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">

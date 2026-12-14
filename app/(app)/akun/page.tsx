@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { and, count, eq, gte, inArray, lte, sql } from "drizzle-orm";
-import { BookOpen, KeyRound, Lightbulb, LogOut, NotebookPen, Smartphone } from "lucide-react";
+import { BookOpen, ChartColumn, KeyRound, Lightbulb, LogOut, NotebookPen, Smartphone } from "lucide-react";
 import { TombolKembali } from "@/components/app/masuk-sebagai";
 import { PanduanPasang, SakelarNotifikasi } from "@/components/app/pwa";
 import { PilihanTema } from "@/components/app/tema";
@@ -53,6 +53,7 @@ async function Isi() {
     if (beruntun > 300) break;
   }
   const bisaTugas = sesi.amanah?.peranKerja === "SBK" || sesi.amanah?.peranKerja === "SK";
+  const waka = sesi.amanah?.peranKerja === "WAKA";
   const peran = [...sesi.peran].filter((p) => p !== "pegawai");
   const namaKoordinator = new Map(koordinator.map((k) => [k.id, k.nama]));
 
@@ -119,12 +120,20 @@ async function Isi() {
 
       <Kartu className="p-2">
         {/* Staf: Jurnal, Belajar, Tugas, dan K4 sudah ada di tab masing-masing (rombak v2). */}
-        {!bisaTugas && (
+        {/* WaKa: Jurnal & Pengembangan diri ada di tab Jurnal; Progres tidak punya tab sendiri. */}
+        {waka ? (
           <>
-            <BarisTautan href="/jurnal" ikon={NotebookPen} nada="gold" judul="Jurnal kerja" />
-            <BarisTautan href="/jurnal?tab=belajar" ikon={BookOpen} nada="mint" judul="Pengembangan diri" />
-            <BarisTautan href="/k4" ikon={Lightbulb} nada="brand" judul="Inovasi Plus (K4)" />
+            <BarisTautan href="/progres" ikon={ChartColumn} nada="brand" judul="Progres saya" />
+            <BarisTautan href="/k4" ikon={Lightbulb} nada="gold" judul="Inovasi Plus (K4) saya" />
           </>
+        ) : (
+          !bisaTugas && (
+            <>
+              <BarisTautan href="/jurnal" ikon={NotebookPen} nada="gold" judul="Jurnal kerja" />
+              <BarisTautan href="/jurnal?tab=belajar" ikon={BookOpen} nada="mint" judul="Pengembangan diri" />
+              <BarisTautan href="/k4" ikon={Lightbulb} nada="brand" judul="Inovasi Plus (K4)" />
+            </>
+          )
         )}
         <BarisTautan href="/ganti-password" ikon={KeyRound} nada="netral" judul="Ganti password" />
       </Kartu>

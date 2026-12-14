@@ -31,7 +31,11 @@ describe("lencana navigasi bawah", () => {
   });
 
   it("koordinator lain: antrean verifikasi dan tugas staf terkumpul di tab Tim", () => {
-    expect(tab(sesi("WAKA", ["koordinator", "waka"], ["SK"]), { "/item": 1, "/verifikasi": 4, "/tim/tugas": 2 })).toEqual({ "/item": 1, "/tim": 6 });
+    expect(tab(sesi("KAKAN", ["koordinator", "kepala"], ["SK"]), { "/item": 1, "/verifikasi": 4, "/tim/tugas": 2 })).toEqual({ "/item": 1, "/tim": 6 });
+  });
+
+  it("WaKa: antrean verifikasi dan delegasi KSBK terkumpul di tab Tim", () => {
+    expect(tab(sesi("WAKA", ["koordinator", "waka"], ["KSBK"]), { "/item": 1, "/verifikasi": 4, "/tim/tugas": 2 })).toEqual({ "/tim": 6 });
   });
 
   it("Keuangan tanpa tim: verifikasi di tab Kelola", () => {
@@ -58,5 +62,33 @@ describe("menu KSBK", () => {
     const m = menuUntuk(sesi("KSBK", ["koordinator", "admin"], ["SBK"]));
     expect(m.grup.map((g) => g.judul)).toEqual(["Utama", "Tim", "Admin"]);
     expect(m.grup.at(-1)!.item.map((i) => i.href)).toEqual(expect.arrayContaining(["/kantor/rekap", "/absensi", "/kantor/k4"]));
+  });
+});
+
+describe("menu WaKa", () => {
+  const m = menuUntuk(sesi("WAKA", ["koordinator", "waka"], ["KSBK"]));
+
+  it("4 tab Kantor · Tim · Jurnal · Akun, tanpa Item dan + Catat", () => {
+    expect(m.tabBawah.map((t) => [t.href, t.label])).toEqual([
+      ["/", "Kantor"],
+      ["/tim", "Tim"],
+      ["/jurnal", "Jurnal"],
+      ["/akun", "Akun"],
+    ]);
+    expect(m).toMatchObject({ catat: false });
+    expect(hrefMenu(m.grup, m.tabBawah)).not.toContain("/item");
+  });
+
+  it("sidebar: Kantor (K4, Kalibrasi, Rekap), Tim (termasuk Delegasi), lalu Saya", () => {
+    expect(m.grup.map((g) => g.judul)).toEqual(["Kantor", "Tim", "Saya"]);
+    expect(m.grup[0].item.map((i) => i.href)).toEqual(["/", "/kantor/k4", "/kantor/kalibrasi", "/kantor/rekap"]);
+    expect(m.grup[1].item.map((i) => i.href)).toContain("/tim/tugas");
+    expect(m.grup[2].item.map((i) => i.href)).toEqual(expect.arrayContaining(["/progres", "/k4", "/jurnal?tab=belajar"]));
+  });
+
+  it("Kepala Kantor tetap memakai menu lama", () => {
+    const k = menuUntuk(sesi("KAKAN", ["kepala"]));
+    expect(k.tabBawah.map((t) => t.label)).toContain("Item");
+    expect(k.grup.map((g) => g.judul)).toContain("Kantor");
   });
 });

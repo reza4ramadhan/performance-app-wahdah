@@ -37,7 +37,8 @@ const STATUS_TUGAS = { belum: "buka", dikerjakan: "buka", ditolak: "ditolak", di
 export async function muatTugasSaya(sesi: Sesi) {
   const today = hariIni(sesi.kantor);
   const sejak = keUtc(rentangTanggal("pekan", today).awal, sesi.kantor);
-  const pn = sesi.penugasan.filter((p) => p.peranKerja === "SBK" || p.peranKerja === "SK");
+  // KSBK ikut supaya delegasi dari WaKa (tugas khusus di penugasan KSBK) tampil di segmen Saya koordinator.
+  const pn = sesi.penugasan.filter((p) => p.peranKerja === "SBK" || p.peranKerja === "SK" || p.peranKerja === "KSBK");
   const unitPn = new Map(pn.map((p) => [p.id, { unitId: p.unitId, unitNama: p.unitNama }]));
   const pnIds = pn.map((p) => p.id);
 

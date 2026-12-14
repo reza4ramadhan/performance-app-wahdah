@@ -104,10 +104,11 @@ async function Isi() {
         </div>
 
         <aside className="space-y-4 lg:hidden">
-          {grup.slice(1).map((g) => (
+          {/* Grup pertama (Saya, atau Kantor untuk WaKa) sudah punya tab sendiri; grup Saya WaKa ada di Akun/Jurnal. */}
+          {grup.slice(1).filter((g) => g.judul !== "Saya").map((g) => (
             <Kartu key={g.judul} className="p-2">
               <p className="px-2 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{g.judul}</p>
-              {g.item.map((m) => (
+              {g.item.filter((m) => m.href !== "/tim").map((m) => (
                 <BarisTautan key={m.href + m.label} href={m.href} ikon={IKON_MENU[m.ikon] ?? Users} judul={m.label} kanan={<Hitungan n={mengantre[m.href] ?? 0} className="h-5 min-w-5 text-[11px]" />} />
               ))}
             </Kartu>

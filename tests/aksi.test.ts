@@ -405,6 +405,25 @@ describe("tugas khusus", () => {
   });
 });
 
+describe("delegasi WaKa ke KSBK", () => {
+  // "kepala" = koordinator penugasan KSBK milik "koord" (WaKa unitnya).
+  const isi = (penugasanId: string) => fd({ penugasanId, judul: "Siapkan bahan rapat pimpinan", tanggal: geserHariKerja(today, 1, new Set()), jamTenggat: "15:00" });
+
+  it("WaKa boleh memberi tugas ke KSBK yang ia koordinasikan; tugas tercatat di penugasan KSBK", async () => {
+    sebagai("kepala", ["waka"]);
+    sesiAktif!.amanah = { ...pnStaf(), peranKerja: "WAKA", unitNama: "Kantor", bidangId: null, polaKerja: "administrasi" };
+    expect(await tugas.kirimDelegasi(null, isi(pn.koord))).toMatchObject({ ok: true });
+    const db = await getDb();
+    const [t] = await db.select().from(s.tugasKhusus).where(and(eq(s.tugasKhusus.penugasanId, pn.koord), eq(s.tugasKhusus.dibuatOleh, id.kepala)));
+    expect(t).toMatchObject({ judul: "Siapkan bahan rapat pimpinan", frekuensi: "sekali" });
+  });
+
+  it("KSBK lain tidak boleh memberi tugas ke KSBK yang bukan binaannya", async () => {
+    sebagai("koord2", ["koordinator"]);
+    expect(await tugas.kirimDelegasi(null, isi(pn.koord))).toMatchObject({ ok: false, galat: { penugasanId: expect.any(String) } });
+  });
+});
+
 describe("usulan tugas Staf Khusus", () => {
   const pnSk = () => ({ id: pn.sk, peranKerja: "SK" as const, unitId: id.unitSk, koordinatorId: id.koord });
   type Usulan = typeof s.usulanTugas.$inferInsert;

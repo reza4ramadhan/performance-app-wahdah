@@ -3,7 +3,8 @@
 
 import { rentangTanggal } from "./waktu";
 
-export type JenisTugasSaya = "item" | "delegasi";
+/** `koordinator`: pekerjaan koordinator yang tercatat di aplikasi (lib/data/tugas-koordinator.ts), bukan tugas yang ditandai selesai. */
+export type JenisTugasSaya = "item" | "delegasi" | "koordinator";
 export type StatusTugasSaya = "buka" | "ditolak" | "menunggu" | "disetujui";
 
 export type BarisTugasSaya = {
@@ -13,7 +14,7 @@ export type BarisTugasSaya = {
   judul: string;
   /** Nama kegiatan / pemberi tugas / nama Set Tugas. */
   konteks: string | null;
-  /** Tugas rutin hasil Set Tugas (bukan delegasi sekali dari form Delegasi). */
+  /** Tugas rutin hasil Set Tugas (bukan delegasi sekali dari form Delegasi), atau pengingat rutin koordinator (jurnal). */
   rutin?: boolean;
   unitId: string;
   unitNama: string;

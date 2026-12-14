@@ -71,6 +71,9 @@ const skemaDelegasi = z.object({
   linkWajib: z.literal("on").optional(),
 });
 
+/** Penerima delegasi: staf (SBK, SK), dan KSBK yang dikoordinasikan WaKa (koordinator KSBK = WaKa unitnya). */
+const PENERIMA_DELEGASI: readonly string[] = ["SBK", "SK", "KSBK"];
+
 /**
  * Delegasi (rombak v2, mockup Kor-4): satu tugas sekali untuk satu atau beberapa staf sekaligus, dengan tenggat
  * tanggal + jam dan pilihan link bukti wajib. Satu baris tugas per staf; semua tersimpan atau tidak sama sekali.
@@ -86,8 +89,8 @@ export async function kirimDelegasi(_: HasilAksi | null, fd: FormData): Promise<
     .from(s.penugasan)
     .innerJoin(s.pegawai, eq(s.pegawai.id, s.penugasan.pegawaiId))
     .where(and(inArray(s.penugasan.id, x.penugasanId), kondisiPenugasanBerlaku(periodeDari(hariIni(sesi.kantor)))));
-  const sah = rows.filter((r) => koordinatorAtauWakil(sesi, r.pn.koordinatorId) && r.pn.pegawaiId !== sesi.pegawaiId && ["SBK", "SK"].includes(r.pn.peranKerja));
-  if (sah.length !== new Set(x.penugasanId).size) return gagal("Periksa staf.", { penugasanId: "Delegasi hanya untuk staf yang Anda koordinasikan." });
+  const sah = rows.filter((r) => koordinatorAtauWakil(sesi, r.pn.koordinatorId) && r.pn.pegawaiId !== sesi.pegawaiId && PENERIMA_DELEGASI.includes(r.pn.peranKerja));
+  if (sah.length !== new Set(x.penugasanId).size) return gagal("Periksa penerima.", { penugasanId: "Delegasi hanya untuk pegawai yang Anda koordinasikan." });
   const rencana = { judul: x.judul, uraian: x.uraian || null, frekuensi: "sekali" as const, tanggalMulai: x.tanggal, jamTenggat: x.jamTenggat, linkWajib: x.linkWajib === "on" };
   const daftar = new Map<string, string[]>();
   for (const r of sah) {
@@ -101,7 +104,7 @@ export async function kirimDelegasi(_: HasilAksi | null, fd: FormData): Promise<
   });
   await beritahu(
     sah.map((r) => r.pn.pegawaiId),
-    { title: "Tugas baru dari koordinator", body: `${x.judul} · tenggat ${labelTanggal(x.tanggal)} ${x.jamTenggat.replace(":", ".")}${rencana.linkWajib ? " · link bukti wajib" : ""}`, url: "/", tag: `delegasi-${x.tanggal}-${x.judul.slice(0, 20)}` },
+    { title: sesi.amanah?.peranKerja === "WAKA" ? "Tugas baru dari Wakil Kepala Kantor" : "Tugas baru dari koordinator", body: `${x.judul} · tenggat ${labelTanggal(x.tanggal)} ${x.jamTenggat.replace(":", ".")}${rencana.linkWajib ? " · link bukti wajib" : ""}`, url: "/", tag: `delegasi-${x.tanggal}-${x.judul.slice(0, 20)}` },
     sesi.pegawaiId,
   );
   refresh();

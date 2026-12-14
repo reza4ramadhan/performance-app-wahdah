@@ -41,6 +41,51 @@ export const TIM_KOORDINATOR: ItemMenu[] = [
 ];
 
 /**
+ * Wakil Kepala Kantor (penyederhanaan per peran, Des 2026): 4 tab Kantor · Tim · Jurnal · Akun, tanpa Item dan
+ * + Catat (IKP pimpinan hanya K2). Grup pertama = Kantor, jadi lencana halaman kantor jatuh ke tab Kantor ("/").
+ */
+const GRUP_WAKA: GrupMenu[] = [
+  {
+    judul: "Kantor",
+    item: [
+      { href: "/", label: "Kantor", ikon: "kantor" },
+      { href: "/kantor/k4", label: "Penetapan K4", ikon: "k4" },
+      { href: "/kantor/kalibrasi", label: "Kalibrasi K3", ikon: "kalibrasi" },
+      { href: "/kantor/rekap", label: "Rekap IKP", ikon: "rekap" },
+    ],
+  },
+  {
+    judul: "Tim",
+    item: [
+      { href: "/tim", label: "Tim hari ini", ikon: "tim" },
+      { href: "/tim/verifikasi", label: "Verifikasi", ikon: "verifikasi", lencana: "/verifikasi" },
+      { href: "/tim/tugas", label: "Delegasi", ikon: "tugas" },
+      { href: "/tim/k3", label: "Penilaian K3", ikon: "k3" },
+      { href: "/tim/k4", label: "Periksa K4", ikon: "k4" },
+      { href: "/tim/catatan", label: "Catatan perilaku", ikon: "catatan" },
+      { href: "/tim/jurnal", label: "Jurnal koordinator", ikon: "jurnal" },
+    ],
+  },
+  {
+    judul: "Saya",
+    item: [
+      { href: "/jurnal", label: "Jurnal", ikon: "jurnal" },
+      { href: "/jurnal?tab=belajar", label: "Pengembangan diri", ikon: "belajar" },
+      { href: "/progres", label: "Progres", ikon: "progres" },
+      { href: "/k4", label: "Inovasi K4", ikon: "k4" },
+      { href: "/akun", label: "Akun", ikon: "akun" },
+    ],
+  },
+];
+
+const TAB_WAKA: TabBawah[] = [
+  { href: "/", label: "Kantor", ikon: "kantor" },
+  { href: "/tim", label: "Tim", ikon: "tim" },
+  { href: "/jurnal", label: "Jurnal", ikon: "jurnal" },
+  { href: "/akun", label: "Akun", ikon: "akun" },
+];
+
+/**
  * Menu kerja mengikuti peran tertinggi (Pindah Amanah dihapus); menu fungsi (Personalia, Keuangan, Admin) selalu tampil.
  * Admin juga memegang tugas Sekretariat lama dan kuasa sementara selama akun pimpinan, Personalia, dan Bendahara ditunda.
  */
@@ -54,6 +99,7 @@ export function menuUntuk(sesi: Pick<Sesi, "peran" | "amanah" | "tim">) {
   const ksbk = kerja === "KSBK";
   const pimpin = kerja === "WAKA" || kerja === "KAKAN";
   const adaTim = sesi.tim.length > 0;
+  const waka = kerja === "WAKA";
 
   // Rombak v2: staf (Administrasi & Tugas Rutin) memakai 4 tab yang sama: Tugas · Jurnal · Progres · Akun.
   const staf = tugas && !ksbk;
@@ -79,15 +125,18 @@ export function menuUntuk(sesi: Pick<Sesi, "peran" | "amanah" | "tim">) {
           { href: "/k4", label: "Inovasi K4", ikon: "k4" },
         ],
       };
-  // Koordinator: Utama (4 tab) lalu Tim (segmen Tim).
-  const grup: GrupMenu[] = ksbk
-    ? [
-        { judul: "Utama", item: UTAMA_KOORDINATOR },
-        { judul: "Tim", item: sesi.amanah?.polaKerja === "rutin" ? TIM_KOORDINATOR_RUTIN : TIM_KOORDINATOR },
-      ]
-    : [saya];
+  // Koordinator: Utama (4 tab) lalu Tim (segmen Tim). WaKa: Kantor, Tim, Saya (GRUP_WAKA).
+  const grup: GrupMenu[] = waka
+    ? [...GRUP_WAKA]
+    : ksbk
+      ? [
+          { judul: "Utama", item: UTAMA_KOORDINATOR },
+          { judul: "Tim", item: sesi.amanah?.polaKerja === "rutin" ? TIM_KOORDINATOR_RUTIN : TIM_KOORDINATOR },
+        ]
+      : [saya];
 
-  if (!ksbk && adaTim) {
+  const lama = !ksbk && !waka;
+  if (lama && adaTim) {
     grup.push({
       judul: "Tim",
       item: [
@@ -100,12 +149,12 @@ export function menuUntuk(sesi: Pick<Sesi, "peran" | "amanah" | "tim">) {
         { href: "/tim/k4", label: "Periksa K4", ikon: "k4" },
       ],
     });
-  } else if (!ksbk && ada("keuangan")) {
+  } else if (lama && ada("keuangan")) {
     grup.push({ judul: "Verifikasi", item: [{ href: "/verifikasi", label: "Verifikasi", ikon: "verifikasi" }] });
   }
 
   // Menu Kantor hanya untuk pimpinan (akun WaKa/Kepala Kantor ditunda); rekap kantor untuk Admin ada di grup Admin.
-  if (pimpin) {
+  if (pimpin && !waka) {
     grup.push({
       judul: "Kantor",
       item: [
@@ -146,11 +195,13 @@ export function menuUntuk(sesi: Pick<Sesi, "peran" | "amanah" | "tim">) {
   const kelola = grup.length > 1;
   const labelKelola = adaTim || ksbk || pimpin ? "Tim" : "Kelola";
   /**
-   * Navigasi bawah ponsel. KSBK: menu utama koordinator, tanpa tombol + Catat. Staf (SBK/SK): Tugas · Jurnal ·
+   * Navigasi bawah ponsel. WaKa: Kantor · Tim · Jurnal · Akun. KSBK: menu utama koordinator, tanpa tombol + Catat. Staf (SBK/SK): Tugas · Jurnal ·
    * Progres · Akun. Lainnya (pimpinan, fungsi): Item, + Catat di tengah, dan tab Tim/Kelola bila punya peran
    * selain pegawai biasa.
    */
-  const tabBawah: TabBawah[] = ksbk
+  const tabBawah: TabBawah[] = waka
+    ? TAB_WAKA
+    : ksbk
     ? UTAMA_KOORDINATOR
     : staf
       ? [
@@ -167,7 +218,7 @@ export function menuUntuk(sesi: Pick<Sesi, "peran" | "amanah" | "tim">) {
         { href: "/akun", label: "Akun", ikon: "akun" },
       ];
   // Staf: + Catat berupa tombol melayang di tab Tugas (bukan di tengah navigasi).
-  return { grup, kelola, labelKelola, tabBawah, catat: !ksbk && !staf };
+  return { grup, kelola, labelKelola, tabBawah, catat: !ksbk && !staf && !waka };
 }
 
 /** Semua href menu dan tab (termasuk kunci `lencana`): dasar untuk menghitung lencana antrean. */

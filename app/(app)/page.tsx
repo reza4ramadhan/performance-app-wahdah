@@ -5,6 +5,7 @@ import { and, asc, count, eq, gte, inArray, isNull, lte, ne } from "drizzle-orm"
 import { BookOpen, CalendarDays, CircleAlert, CircleCheck, ClipboardCheck, Clock3, Gauge, Hourglass, ListChecks, NotebookPen, Users } from "lucide-react";
 import { KartuItem } from "@/components/app/baris-item";
 import { BagianJurnal, PanelPengembanganDiri, SapaanHariIni } from "@/components/app/hari-ini";
+import { DashboardKantor } from "@/components/app/dashboard-kantor";
 import { KartuKegiatan } from "@/components/app/kegiatan-skuo";
 import { TombolCatat } from "@/components/app/tombol-catat";
 import { KartuTugas } from "@/components/app/tugas";
@@ -38,6 +39,8 @@ async function Isi({ searchParams }: { searchParams: Promise<Record<string, stri
   // Staf Khusus punya dashboard sendiri yang berpusat pada tugas khusus.
   // Rombak v2: Staf Tugas Rutin (unit N–R) membuka Tugas hari ini dari Set Tugas.
   if (sesi.amanah?.peranKerja === "SK") return <TugasRutin sesi={sesi} hariIni={today} />;
+  // Wakil Kepala Kantor: beranda = ringkasan kantor (tab Kantor).
+  if (sesi.amanah?.peranKerja === "WAKA") return <DashboardKantor sesi={sesi} judul="Kantor" peran="Wakil Kepala Kantor" />;
   // KSBK: dashboard pemantauan K1 staf, kegiatan SKUO, tugas khusus, dan verifikasi.
   if (sesi.amanah?.peranKerja === "KSBK") return <TugasKoordinator sesi={sesi} hariIni={today} sp={sp} />;
   // Rombak v2: Staf Administrasi membuka tab Tugas · Saya (daftar gabungan).
