@@ -8,6 +8,7 @@ import { nextCookies } from "better-auth/next-js";
 import { admin, username } from "better-auth/plugins";
 import { defaultAc } from "better-auth/plugins/admin/access";
 import type { Db } from "./db/koneksi";
+import { logAuth } from "./log-auth";
 import * as schema from "./db/schema";
 
 /** Alamat yang dipercaya: BETTER_AUTH_URL, plus alamat Vercel (variabel sistem yang selalu tersedia di Vercel). */
@@ -34,6 +35,8 @@ export function buatAuth(db: Db) {
     baseURL,
     trustedOrigins,
     secret: process.env.BETTER_AUTH_SECRET,
+    // Kueri gagal dicatat beserta parameternya (token sesi); samarkan dulu (lib/log-auth.ts).
+    logger: { log: logAuth },
     database: drizzleAdapter(db, {
       provider: "pg",
       schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification, rateLimit: schema.rateLimit },
