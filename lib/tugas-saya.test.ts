@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kelompokkanTugasSaya, unitPendek, type BarisTugasSaya } from "./tugas-saya";
+import { kelompokkanTugasSaya, tugasPadaHari, unitPendek, type BarisTugasSaya } from "./tugas-saya";
 import { rentangTanggal } from "./waktu";
 
 const b = (id: string, o: Partial<BarisTugasSaya> = {}): BarisTugasSaya => ({
@@ -62,5 +62,29 @@ describe("Tugas · Saya", () => {
   it("label pendek unit", () => {
     expect(unitPendek("A · Dakwah, Kaderisasi & PSDM")).toBe("A · Dakwah");
     expect(unitPendek("J · Pusat-Pusat")).toBe("J · Pusat-Pusat");
+  });
+});
+
+describe("Tugas hari ini per staf", () => {
+  const hari = "2026-11-26";
+  const awal = new Date("2026-11-25T16:00:00Z");
+  const kini = new Date("2026-11-26T02:00:00Z");
+
+  it("memuat semua status bertenggat hari ini dan yang selesai hari ini, urut tenggat lalu jam", () => {
+    const hasil = tugasPadaHari(
+      [
+        b("sore", { tenggat: hari, jam: "15.00" }),
+        b("pagi", { tenggat: hari, jam: "08.00", status: "disetujui", selesaiPada: kini }),
+        b("tolak", { tenggat: hari, jam: "09.00", status: "ditolak" }),
+        b("susulan", { tenggat: "2026-11-24", status: "menunggu", selesaiPada: kini }),
+        b("telat-lama", { tenggat: "2026-11-24", lewat: true }),
+        b("selesai-kemarin", { tenggat: "2026-11-25", status: "disetujui", selesaiPada: new Date("2026-11-25T03:00:00Z") }),
+        b("besok", { tenggat: "2026-11-27" }),
+        b("pending", { tenggat: hari, pending: true }),
+      ],
+      hari,
+      awal,
+    );
+    expect(hasil.map((x) => x.id)).toEqual(["susulan", "pagi", "tolak", "sore"]);
   });
 });

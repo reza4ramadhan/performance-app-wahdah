@@ -7,7 +7,7 @@ import { schema as s } from "../db";
 import { idPenugasan } from "../ikp/hitung";
 import { rataRata, type HasilIndikator } from "../ikp/k1";
 import type { Sesi } from "../sesi";
-import { hariIni, keUtc, periodeDari, tambahHari, tanggalLokal } from "../waktu";
+import { hariIni, keUtc, periodeDari, tambahHari, tanggalLokal, type Kantor } from "../waktu";
 import { kondisiAntrean } from "./antrean";
 import { hasilPeriode, liburPerKantor, paramIndikator } from "./ikp";
 import { daftarItem, kondisiItemPenugasan, type BarisItem } from "./item";
@@ -20,6 +20,9 @@ export type StafKontrol = {
   nama: string;
   isiHariIni: boolean;
   unit: string[];
+  kantor: Kantor;
+  /** Penugasan staf (SBK/SK) yang saya koordinasikan. */
+  penugasan: { id: string; unitId: string; unitNama: string }[];
   k1: number | null;
   indikator: HasilIndikator[];
   itemMenunggu: BarisItem[];
@@ -76,6 +79,8 @@ export async function kontrolStaf(sesi: Sesi) {
         nama: t.nama,
         isiHariIni: t.isiHariIni,
         unit: t.sbk.map((p) => p.unitNama),
+        kantor: t.kantor,
+        penugasan: t.sbk.map((p) => ({ id: p.id, unitId: p.unitId, unitNama: p.unitNama })),
         k1: h?.k1 ?? null,
         indikator: h?.indikator ?? [],
         itemMenunggu,

@@ -2,13 +2,14 @@
 // menjadi satu daftar berlabel unit (lib/tugas-saya.ts).
 
 import "server-only";
-import { and, gte, inArray, lte, or } from "drizzle-orm";
-import { schema as s } from "../db";
+import { and, gte, inArray, lt, lte, or } from "drizzle-orm";
+import { getDb, schema as s } from "../db";
 import type { Sesi } from "../sesi";
-import { type BarisTugasSaya } from "../tugas-saya";
-import { hariIni, jamLokal, keUtc, tambahHari, tanggalLokal, rentangTanggal } from "../waktu";
+import { tugasPadaHari, type BarisTugasSaya } from "../tugas-saya";
+import { hariIni, jamLokal, keUtc, tambahHari, tanggalLokal, rentangTanggal, type Kantor } from "../waktu";
 import { daftarItem, kondisiItemPenugasan, type BarisItem } from "./item";
-import { daftarTugas, kondisiTugasPenugasan } from "./tugas";
+import { pastikanRutin } from "./set-tugas";
+import { daftarTugas, kondisiTugasPenugasan, type BarisTugas } from "./tugas";
 import { STATUS_ITEM_TERBUKA, STATUS_TUGAS_TERBUKA, itemKeluarTarget } from "../ikp/tipe";
 
 /** Apa yang harus dilakukan untuk satu item, dalam kata kerja. */
@@ -54,7 +55,29 @@ export async function muatTugasSaya(sesi: Sesi) {
     ),
   ]);
 
-  const baris: BarisTugasSaya[] = [
+  return { baris: gabung(item, delegasi, unitPn) };
+}
+
+/** Tugas hari ini satu staf untuk koordinatornya: semua status, termasuk yang sudah disetujui. */
+export async function muatTugasHariStaf(penugasan: { id: string; unitId: string; unitNama: string }[], kantor: Kantor) {
+  const today = hariIni(kantor);
+  const awalHari = keUtc(today, kantor);
+  const pnIds = penugasan.map((p) => p.id);
+  // Jadwal rutin diterbitkan saat halaman dibuka, sama seperti di segmen Tim.
+  await pastikanRutin(await getDb(), pnIds, kantor);
+  const [item, tugas] = await Promise.all([
+    // Tenggat item dihitung di aplikasi, jadi yang terbuka dimuat semua; yang selesai cukup dari pekan ini.
+    daftarItem(and(kondisiItemPenugasan(pnIds), or(inArray(s.item.status, [...STATUS_ITEM_TERBUKA]), gte(s.item.diajukanPada, keUtc(rentangTanggal("pekan", today).awal, kantor)))), { kantor, batas: 1000 }),
+    daftarTugas(
+      and(kondisiTugasPenugasan(pnIds), or(and(gte(s.tugasKhususJadwal.tenggat, awalHari), lt(s.tugasKhususJadwal.tenggat, keUtc(tambahHari(today, 1), kantor))), gte(s.tugasKhususJadwal.selesaiPada, awalHari))),
+      300,
+    ),
+  ]);
+  return tugasPadaHari(gabung(item, tugas, new Map(penugasan.map((p) => [p.id, p]))), today, awalHari);
+}
+
+function gabung(item: BarisItem[], delegasi: BarisTugas[], unitPn: Map<string, { unitId: string; unitNama: string }>): BarisTugasSaya[] {
+  return [
     ...item.filter((i) => !itemKeluarTarget(i)).map((i) => ({
       id: i.id,
       jenis: "item" as const,
@@ -87,8 +110,8 @@ export async function muatTugasSaya(sesi: Sesi) {
       alasanTolak: t.alasanTolak,
       pending: false,
       selesaiPada: t.selesaiPada,
+      persen: t.status === "dikerjakan" ? t.persen : undefined,
       href: `/tugas/${t.id}`,
     })),
   ];
-  return { baris };
 }

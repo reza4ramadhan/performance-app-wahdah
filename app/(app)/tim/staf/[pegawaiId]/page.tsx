@@ -6,10 +6,11 @@ import { BookOpen, ChevronLeft, MessageSquareText, ScrollText, Star } from "luci
 import { KartuItem } from "@/components/app/baris-item";
 import { DaftarIndikator } from "@/components/app/rincian-ikp";
 import { KartuTugas } from "@/components/app/tugas";
-import { Avatar, BarisTautan, JudulBagian, Kartu, Kerangka, Kosong, TautanKecil } from "@/components/app/ui";
+import { Avatar, BarisTautan, JudulBagian, Kartu, Kerangka, Kosong, Lencana, TautanKecil, type Nada } from "@/components/app/ui";
 import { VerifikasiMassal } from "@/components/app/verifikasi-massal";
 import { barisAntrean } from "@/lib/data/antrean";
 import { kontrolStaf, pitaK1 } from "@/lib/data/kontrol-staf";
+import { muatTugasHariStaf } from "@/lib/data/tugas-saya";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDb, schema as s } from "@/lib/db";
 import { kondisiPenugasanBerlaku } from "@/lib/data/kondisi";
@@ -17,7 +18,7 @@ import { bebanPekanIni, unitKoordinator } from "@/lib/data/tim-koordinator";
 import { petaBidang } from "@/lib/data/unit";
 import { angka, labelDurasi } from "@/lib/format";
 import { plotBerlaku } from "@/lib/plot";
-import { unitPendek } from "@/lib/tugas-saya";
+import { unitPendek, type BarisTugasSaya } from "@/lib/tugas-saya";
 import { wajibSesi } from "@/lib/sesi";
 import { cn } from "@/lib/utils";
 import { labelPeriode, labelTanggal } from "@/lib/waktu";
@@ -46,8 +47,9 @@ async function Isi({ params }: { params: Promise<{ pegawaiId: string }> }) {
   const p = pitaK1(t.k1, k.acuan);
   const db = await getDb();
   const unitSaya = unitKoordinator(sesi).map((u) => u.unitId);
-  const [beban, plot, jurnal, unitLain] = await Promise.all([
+  const [beban, tugasHari, plot, jurnal, unitLain] = await Promise.all([
     bebanPekanIni([pegawaiId], sesi.kantor),
+    muatTugasHariStaf(t.penugasan, t.kantor),
     unitSaya.length ? db.select().from(s.plotSkuo).where(and(inArray(s.plotSkuo.unitId, unitSaya), eq(s.plotSkuo.pegawaiId, pegawaiId))) : Promise.resolve([]),
     db.select().from(s.jurnal).where(eq(s.jurnal.pegawaiId, pegawaiId)).orderBy(desc(s.jurnal.tanggal), desc(s.jurnal.dibuatPada)).limit(5),
     db
@@ -61,6 +63,11 @@ async function Isi({ params }: { params: Promise<{ pegawaiId: string }> }) {
   const berlaku = plotBerlaku(plot, k.hariIni);
   const namaSkuo = berlaku.length ? new Map((await db.select({ id: s.unit.id, nama: s.unit.nama }).from(s.unit).where(inArray(s.unit.id, berlaku.map((x) => x.skuoId)))).map((u) => [u.id, u.nama])) : new Map<string, string>();
   const b = beban.get(pegawaiId);
+  // Yang telat hari ini sudah tampil di "Tugas hari ini"; bagian Telat berisi sisanya.
+  const idHari = new Set(tugasHari.map((x) => x.id));
+  const tugasTelat = t.tugasLewat.filter((x) => !idHari.has(x.id));
+  const itemTelat = t.itemLewat.filter((x) => !idHari.has(x.id));
+  const nTelat = tugasTelat.length + itemTelat.length;
 
   return (
     <>
@@ -101,6 +108,8 @@ async function Isi({ params }: { params: Promise<{ pegawaiId: string }> }) {
           </div>
         </div>
 
+        <TugasHariIni baris={tugasHari} />
+
         <section>
           <JudulBagian aksi={<TautanKecil href="/tim/plot">Ubah</TautanKecil>}>Departemen</JudulBagian>
           {berlaku.length ? (
@@ -130,22 +139,22 @@ async function Isi({ params }: { params: Promise<{ pegawaiId: string }> }) {
           </section>
         )}
 
-        {t.lewat > 0 && (
+        {nTelat > 0 && (
           <section>
-            <JudulBagian>Telat · {t.lewat}</JudulBagian>
+            <JudulBagian>Telat dari hari sebelumnya · {nTelat}</JudulBagian>
             <ul className="space-y-2">
-              {t.tugasLewat.map((x) => (
+              {tugasTelat.map((x) => (
                 <li key={x.id}>
                   <KartuTugas tugas={x} sebagai="pemberi" />
                 </li>
               ))}
-              {t.itemLewat.slice(0, MAKS_LEWAT).map((i) => (
+              {itemTelat.slice(0, MAKS_LEWAT).map((i) => (
                 <li key={i.id}>
                   <KartuItem item={i} />
                 </li>
               ))}
             </ul>
-            {t.itemLewat.length > MAKS_LEWAT && <p className="mt-1.5 text-xs text-muted-foreground">+{t.itemLewat.length - MAKS_LEWAT} item lain</p>}
+            {itemTelat.length > MAKS_LEWAT && <p className="mt-1.5 text-xs text-muted-foreground">+{itemTelat.length - MAKS_LEWAT} item lain</p>}
           </section>
         )}
 
@@ -189,5 +198,46 @@ async function Isi({ params }: { params: Promise<{ pegawaiId: string }> }) {
         </Kartu>
       </div>
     </>
+  );
+}
+
+function statusTugas(x: BarisTugasSaya): [string, Nada] {
+  if (x.status === "disetujui") return ["Disetujui", "mint"];
+  if (x.status === "menunggu") return ["Menunggu", "gold"];
+  if (x.status === "ditolak") return ["Ditolak", "flame"];
+  if (x.lewat) return ["Terlambat", "flame"];
+  return x.persen !== undefined ? [`Dikerjakan ${x.persen}%`, "brand"] : ["Belum", "netral"];
+}
+
+/** Semua tugas staf hari ini (rutin, delegasi, item) apa pun statusnya, urut jam tenggat. */
+function TugasHariIni({ baris }: { baris: BarisTugasSaya[] }) {
+  const selesai = baris.filter((x) => x.status === "menunggu" || x.status === "disetujui").length;
+  // Item administrasi tidak punya jam tenggat; kolom jam hanya tampil bila ada yang berjam.
+  const adaJam = baris.some((x) => x.jam);
+  return (
+    <section>
+      <JudulBagian aksi={baris.length > 0 && <span className="text-sm font-semibold text-muted-foreground tabular-nums">{selesai}/{baris.length} selesai</span>}>Tugas hari ini</JudulBagian>
+      {baris.length ? (
+        <ul className="overflow-hidden rounded-2xl border border-border bg-card">
+          {baris.map((x) => {
+            const [label, nada] = statusTugas(x);
+            return (
+              <li key={x.id} className="border-b border-border/60 last:border-0">
+                <Link href={x.href} className="flex min-h-14 items-center gap-3 px-3.5 py-2.5">
+                  {adaJam && <span className="w-10 shrink-0 text-[12.5px] font-semibold text-muted-foreground tabular-nums">{x.jam}</span>}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-heading">{x.judul}</span>
+                    {x.konteks && <span className="block truncate text-xs text-muted-foreground">{x.konteks}</span>}
+                  </span>
+                  <Lencana nada={nada}>{label}</Lencana>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted-foreground">Tidak ada tugas dengan tenggat hari ini.</p>
+      )}
+    </section>
   );
 }

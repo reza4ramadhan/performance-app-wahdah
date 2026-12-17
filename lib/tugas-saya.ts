@@ -30,6 +30,8 @@ export type BarisTugasSaya = {
   pending: boolean;
   /** Waktu ditandai selesai (untuk "Selesai minggu ini"). */
   selesaiPada: Date | null;
+  /** Persentase bila sedang dikerjakan (delegasi/rutin). */
+  persen?: number;
   href: string;
 };
 
@@ -64,6 +66,15 @@ export function kelompokkanTugasSaya(baris: readonly BarisTugasSaya[], hariIni: 
     else k.nanti.push(b);
   }
   return k;
+}
+
+/**
+ * Tugas satu hari (halaman staf, dilihat koordinator): yang tenggatnya hari ini apa pun statusnya, dan yang
+ * ditandai selesai hari ini walau tenggatnya hari lain. `awalHari`: awal hari dalam UTC.
+ */
+export function tugasPadaHari(baris: readonly BarisTugasSaya[], hariIni: string, awalHari: Date): BarisTugasSaya[] {
+  const selesai = (b: BarisTugasSaya) => b.status === "menunggu" || b.status === "disetujui";
+  return baris.filter((b) => (b.tenggat === hariIni && !(b.pending && !selesai(b))) || (selesai(b) && b.selesaiPada !== null && b.selesaiPada >= awalHari)).sort(urutTenggat);
 }
 
 /** Unit unik di daftar (untuk chip filter staf rangkap). */
