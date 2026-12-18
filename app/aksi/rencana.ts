@@ -52,11 +52,18 @@ export async function imporRpka(fd: FormData): Promise<HasilAksi> {
   const departemenId = String(fd.get("departemenId") || "");
   if (!departemenId) return gagal("Pilih departemen tujuan.");
   const db = await getDb();
-  const p = await pratinjauRpka(db, b.data, departemenId, bidang);
-  if (!p.ok) return gagal(p.pesan);
-  if (!p.pilih || p.pilih.id !== departemenId) return gagal("Departemen tidak ditemukan.");
-  const n = await simpanRencana(db, { departemen: p.pilih, tahun: p.tahun, baris: p.baris, oleh: sesi.pegawaiId });
-  await catatAudit(db, { aktorId: sesi.pegawaiId, aksi: "impor-rpka", entitas: "kegiatan", entitasId: p.pilih.id, sesudah: { judul: p.judul, tahun: p.tahun, disimpan: n, barisRpka: p.jumlahBarisRpka } });
+  let p: Awaited<ReturnType<typeof pratinjauRpka>>;
+  let n: number;
+  try {
+    p = await pratinjauRpka(db, b.data, departemenId, bidang);
+    if (!p.ok) return gagal(p.pesan);
+    if (!p.pilih || p.pilih.id !== departemenId) return gagal("Departemen tidak ditemukan.");
+    n = await simpanRencana(db, { departemen: p.pilih, tahun: p.tahun, baris: p.baris, oleh: sesi.pegawaiId });
+    await catatAudit(db, { aktorId: sesi.pegawaiId, aksi: "impor-rpka", entitas: "kegiatan", entitasId: p.pilih.id, sesudah: { judul: p.judul, tahun: p.tahun, disimpan: n, barisRpka: p.jumlahBarisRpka } });
+  } catch (e) {
+    console.error("[rpka] simpan", e);
+    return gagal("Rencana gagal disimpan. Coba lagi sebentar lagi; bila terus berulang, hubungi Admin.");
+  }
   refresh();
   const belum = p.baris.filter((x) => x.keadaan === "baru" && !x.tanggal).length;
   return n ? berhasil(`${n} rencana kegiatan tersimpan untuk ${p.pilih.nama}${belum ? `, ${belum} di antaranya belum dijadwalkan` : ""}. Koordinator mengonfirmasinya tiap bulan.`) : gagal("Tidak ada rencana baru; semuanya sudah diimpor atau tanggalnya sudah lewat.");

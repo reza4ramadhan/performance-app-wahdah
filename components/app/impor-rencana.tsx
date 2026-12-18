@@ -24,20 +24,27 @@ export function ImporRencana() {
     const fd = new FormData(form.current);
     fd.set("departemenId", dep);
     mulai(async () => {
-      if (aksi === "lihat") {
-        const r = await lihatRpka(fd);
-        setHasil(r);
-        if (r.ok) setDepartemenId(r.pilih?.id ?? "");
-        else toast.error(r.pesan);
-        return;
+      // Galat yang lolos dari aksi (koneksi putus, tab dari versi sebelum deploy) jangan sampai ke error boundary:
+      // di dalam transition, galat itu mengganti seluruh halaman. Tampilkan sebagai toast saja.
+      try {
+        if (aksi === "lihat") {
+          const r = await lihatRpka(fd);
+          setHasil(r);
+          if (r.ok) setDepartemenId(r.pilih?.id ?? "");
+          else toast.error(r.pesan);
+          return;
+        }
+        const r = await imporRpka(fd);
+        if (r.ok) {
+          toast.success(r.pesan);
+          const ulang = await lihatRpka(fd);
+          setHasil(ulang);
+          router.refresh();
+        } else toast.error(r.pesan);
+      } catch (e) {
+        console.error("[impor-rpka]", e);
+        toast.error("Gagal memproses RPKA. Muat ulang halaman lalu coba lagi. Bila terus berulang, hubungi Admin.");
       }
-      const r = await imporRpka(fd);
-      if (r.ok) {
-        toast.success(r.pesan);
-        const ulang = await lihatRpka(fd);
-        setHasil(ulang);
-        router.refresh();
-      } else toast.error(r.pesan);
     });
   };
 
