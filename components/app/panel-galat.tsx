@@ -8,6 +8,8 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { RotateCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PESAN_ADMIN } from "@/lib/kontak-admin";
+import { TautanAdmin } from "./tautan-admin";
 
 export function PanelGalat({ error, retry, beranda = "/" }: { error: unknown; retry: () => void; beranda?: string | null }) {
   useEffect(() => {
@@ -23,7 +25,8 @@ export function PanelGalat({ error, retry, beranda = "/" }: { error: unknown; re
       </span>
       <h1 className="text-lg font-semibold text-heading">Halaman ini gagal dimuat</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Biasanya karena koneksi terputus sebentar. Periksa internet Anda lalu coba lagi. Bila terus berulang, hubungi Admin.
+        Biasanya karena koneksi terputus sebentar. Periksa internet Anda lalu coba lagi. Bila terus berulang,{" "}
+        <TautanAdmin pesan={kode ? `${PESAN_ADMIN.kendala}halaman gagal dimuat (kode ${kode})` : PESAN_ADMIN.kendala}>hubungi Admin</TautanAdmin>.
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         <Button onClick={() => retry()}>

@@ -11,7 +11,9 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ambilPilihanCatat, simpanItem } from "@/app/aksi/item";
 import { indikatorDari } from "@/lib/ikp/katalog";
+import { PESAN_ADMIN } from "@/lib/kontak-admin";
 import { Chip } from "./kolom";
+import { TautanAdmin } from "./tautan-admin";
 import { FieldItem, keIsian, nilaiAwal, type NilaiForm, type Pilihan } from "./form-item";
 
 export type PenugasanCatat = { id: string; label: string; indikator: { kode: string; pendek: string; nama: string }[] };
@@ -235,7 +237,9 @@ export function SheetCatat({
             </div>
           </form>
         ) : (
-          <p className="px-5 pb-8 text-sm text-muted-foreground">Hubungi Admin untuk menetapkan penugasan Anda.</p>
+          <p className="px-5 pb-8 text-sm text-muted-foreground">
+            <TautanAdmin pesan={PESAN_ADMIN.penugasan}>Hubungi Admin</TautanAdmin> untuk menetapkan penugasan Anda.
+          </p>
         )}
       </SheetContent>
     </Sheet>

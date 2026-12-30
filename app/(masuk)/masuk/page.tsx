@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
+import { TautanAdmin } from "@/components/app/tautan-admin";
 import { AKUN_CONTOH, PASSWORD_CONTOH, tampilkanAkunContoh } from "@/lib/akun-contoh";
+import { PESAN_ADMIN } from "@/lib/kontak-admin";
 import { FormMasuk, PesanDiganti } from "./form";
 
 export const metadata: Metadata = { title: "Masuk" };
@@ -21,15 +22,14 @@ export default function HalamanMasuk() {
         </Suspense>
         {tampilkanAkunContoh() ? <FormMasuk akunContoh={AKUN_CONTOH} passwordContoh={PASSWORD_CONTOH} /> : <FormMasuk />}
         <p className="mt-6 text-center text-sm">
-          <Link href="/masuk/lupa" className="font-medium text-primary">
-            Lupa password?
-          </Link>
+          <TautanAdmin pesan={PESAN_ADMIN.lupaPassword}>Lupa password? Hubungi Admin lewat WhatsApp</TautanAdmin>
         </p>
         <p className="mt-3 text-center text-sm text-muted-foreground">
           No. HP belum terdaftar?{" "}
-          <Link href="/masuk/daftar-hp" className="font-medium text-primary">
-            Daftarkan No. HP
-          </Link>
+          <TautanAdmin pesan={PESAN_ADMIN.daftarHp}>Daftarkan No. HP</TautanAdmin>
+        </p>
+        <p className="mt-3 text-center text-sm text-muted-foreground">
+          Ada kendala lain? <TautanAdmin>Hubungi Admin</TautanAdmin>
         </p>
       </div>
     </>

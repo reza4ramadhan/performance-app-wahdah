@@ -162,9 +162,9 @@ export function Statistik({ ikon, nada, label, nilai, href }: { ikon: LucideIcon
   );
 }
 
-export function BarisTautan({ href, ikon, nada, judul, sub, kanan }: { href: string; ikon: LucideIcon; nada?: Nada; judul: string; sub?: React.ReactNode; kanan?: React.ReactNode }) {
+export function BarisTautan({ href, luar, ikon, nada, judul, sub, kanan }: { href: string; /** Situs luar: buka di tab baru. */ luar?: boolean; ikon: LucideIcon; nada?: Nada; judul: string; sub?: React.ReactNode; kanan?: React.ReactNode }) {
   return (
-    <Link href={href} className="flex min-h-14 items-center gap-3 rounded-xl px-1 py-2 transition hover:bg-muted/60 active:bg-muted">
+    <Link href={href} {...(luar && { target: "_blank", rel: "noopener noreferrer" })} className="flex min-h-14 items-center gap-3 rounded-xl px-1 py-2 transition hover:bg-muted/60 active:bg-muted">
       <PetakIkon ikon={ikon} nada={nada} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-medium text-heading">{judul}</span>

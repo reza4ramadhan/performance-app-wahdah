@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { and, count, eq, gte, inArray, lte, sql } from "drizzle-orm";
-import { BookOpen, ChartColumn, KeyRound, Lightbulb, LogOut, NotebookPen, Smartphone } from "lucide-react";
+import { BookOpen, ChartColumn, KeyRound, Lightbulb, LogOut, MessageCircle, NotebookPen, Smartphone } from "lucide-react";
 import { TombolKembali } from "@/components/app/masuk-sebagai";
 import { PanduanPasang, SakelarNotifikasi } from "@/components/app/pwa";
+import { TautanAdmin } from "@/components/app/tautan-admin";
 import { PilihanTema } from "@/components/app/tema";
 import { Avatar, BarisTautan, Kartu, Kerangka, Lencana } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 import { keluar } from "@/app/aksi/akun";
 import { getDb, schema as s } from "@/lib/db";
 import { liburPerKantor } from "@/lib/data/ikp";
+import { PESAN_ADMIN, tautanAdmin } from "@/lib/kontak-admin";
 import { LABEL_PERAN_KERJA, LABEL_PERAN_SISTEM } from "@/lib/ikp/tipe";
 import { wajibSesi } from "@/lib/sesi";
 import { LABEL_ZONA, geserHariKerja, hariIni, hariKerjaPeriode, isHariKerja, periodeDari, rentangPeriode, ZONA_IANA } from "@/lib/waktu";
@@ -105,7 +107,7 @@ async function Isi() {
               </li>
             );
           })}
-          {!sesi.penugasan.length && <li className="py-2 text-muted-foreground">Belum ada penugasan. Hubungi Admin.</li>}
+          {!sesi.penugasan.length && <li className="py-2 text-muted-foreground">Belum ada penugasan. <TautanAdmin pesan={PESAN_ADMIN.penugasan}>Hubungi Admin</TautanAdmin>.</li>}
         </ul>
         {peran.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
@@ -136,6 +138,7 @@ async function Isi() {
           )
         )}
         <BarisTautan href="/ganti-password" ikon={KeyRound} nada="netral" judul="Ganti password" />
+        <BarisTautan href={tautanAdmin(PESAN_ADMIN.kendala)} luar ikon={MessageCircle} nada="mint" judul="Bantuan & keluhan" sub="Hubungi Admin lewat WhatsApp" />
       </Kartu>
 
       <Kartu className="space-y-4">

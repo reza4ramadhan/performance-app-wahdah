@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RefreshCw, Wrench } from "lucide-react";
+import { TautanAdmin } from "@/components/app/tautan-admin";
 import { Button } from "@/components/ui/button";
 import { pesanPemeliharaan } from "@/lib/pemeliharaan";
 
@@ -25,6 +26,9 @@ export default function HalamanPemeliharaan() {
             <RefreshCw className="size-5" /> Coba lagi
           </Link>
         </Button>
+        <p className="mt-4 text-center text-sm text-muted-foreground">
+          Ada yang mendesak? <TautanAdmin>Hubungi Admin</TautanAdmin>
+        </p>
       </div>
     </>
   );

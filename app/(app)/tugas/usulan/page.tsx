@@ -4,8 +4,10 @@ import { and, eq, gte, or } from "drizzle-orm";
 import { ListPlus } from "lucide-react";
 import { FormUsulanRutin } from "@/components/app/form-rutin";
 import { KartuUsulan } from "@/components/app/tugas";
+import { TautanAdmin } from "@/components/app/tautan-admin";
 import { JudulBagian, Kartu, Kepala, Kerangka, Kosong } from "@/components/app/ui";
 import { getDb, schema as s } from "@/lib/db";
+import { PESAN_ADMIN } from "@/lib/kontak-admin";
 import { setBerlaku } from "@/lib/set-tugas";
 import { daftarUsulan, kondisiUsulanPenugasan } from "@/lib/data/tugas";
 import { wajibSesi } from "@/lib/sesi";
@@ -36,7 +38,7 @@ async function Isi() {
   if (!pn.koordinatorId || pn.koordinatorId === sesi.pegawaiId)
     return (
       <Kosong ikon={ListPlus} judul="Atasan belum ditetapkan">
-        Amanah {pn.unitNama} belum punya atasan yang bisa menyetujui usulan. Hubungi Admin.
+        Amanah {pn.unitNama} belum punya atasan yang bisa menyetujui usulan. <TautanAdmin pesan={PESAN_ADMIN.penugasan}>Hubungi Admin</TautanAdmin>.
       </Kosong>
     );
 

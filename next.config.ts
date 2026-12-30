@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { PESAN_ADMIN, tautanAdmin } from "./lib/kontak-admin";
 
 // Header keamanan dasar untuk semua respons.
 // - frame-ancestors / X-Frame-Options: aplikasi tidak boleh dimuat di dalam iframe situs lain (clickjacking).
@@ -13,9 +14,20 @@ const HEADER_KEAMANAN = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+// Next.js mengurai %0A di tujuan redirect menjadi baris baru, yang tidak sah di header Location (galat 500).
+const tautanSebaris = (pesan: string) => tautanAdmin(pesan.replace(/\s*\n+/g, " "));
+
 const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: HEADER_KEAMANAN }];
+  },
+  // Alur kode OTP dihentikan sementara (gateway WhatsApp tidak stabil): tautan lama diarahkan ke WhatsApp Admin.
+  // Halaman dan aksinya masih ada; hapus pengalihan ini untuk mengaktifkannya kembali.
+  async redirects() {
+    return [
+      { source: "/masuk/lupa", destination: tautanSebaris(PESAN_ADMIN.lupaPassword), permanent: false },
+      { source: "/masuk/daftar-hp", destination: tautanSebaris(PESAN_ADMIN.daftarHp), permanent: false },
+    ];
   },
   experimental: {
     agentFeedback: true,

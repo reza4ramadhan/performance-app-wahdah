@@ -12,6 +12,7 @@ import { catatAudit } from "@/lib/audit";
 import { buatAkun } from "@/lib/auth";
 import { daftarPengajuan, hapusPengajuan, simpanPengajuan, subjekKode } from "@/lib/daftar-hp";
 import { getDb, schema as s, type Db } from "@/lib/db";
+import { PESAN_ADMIN, tautanAdmin } from "@/lib/kontak-admin";
 import { nomor } from "@/lib/nomor";
 import { BERLAKU_MS, bolehKirim, buatKode, catatKirim, hapusKode, ipPeminta, ipTerbatas, periksaKode } from "@/lib/reset-wa";
 import { wajibPeran } from "@/lib/sesi";
@@ -87,13 +88,10 @@ export async function ajukanNoHp(_: HasilAksi | null, fd: FormData): Promise<Has
   return berhasil("Pengajuan terkirim. Anda akan menerima pesan WhatsApp setelah Admin menyetujuinya.");
 }
 
-const alamatAplikasi = () =>
-  process.env.BETTER_AUTH_URL?.trim().replace(/\/+$/, "") || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
-
 /**
  * Admin: tautkan No. HP yang diajukan ke pegawai aktif pilihan. Nomor lama pegawai itu (bila ada) diganti;
- * bila belum punya akun, akun dibuat dengan password acak yang tidak diketahui siapa pun — pegawai membuat
- * password sendiri lewat lupa password.
+ * bila belum punya akun, akun dibuat dengan password acak yang tidak diketahui siapa pun — Admin
+ * memberi password sementara dari halaman pegawai.
  */
 export async function setujuiNoHp(noHp: string, _: HasilAksi | null, fd: FormData): Promise<HasilAksi> {
   const sesi = await wajibPeran("admin");
@@ -107,7 +105,7 @@ export async function setujuiNoHp(noHp: string, _: HasilAksi | null, fd: FormDat
   if (!pg || !pg.aktif) return gagal("Pegawai tidak ditemukan atau nonaktif.");
   const [akun] = await db.select({ id: s.user.id }).from(s.user).where(eq(s.user.pegawaiId, pegawaiId));
 
-  // Pegawai tanpa akun (mis. pembuatan akun dulu gagal): buat akun; password dibuat sendiri lewat lupa password.
+  // Pegawai tanpa akun (mis. pembuatan akun dulu gagal): buat akun; password sementara diberikan Admin.
   let akunBaru: string | null = null;
   if (!akun) {
     const login = (pg.nip ? nomor(pg.nip) : "") || noHp;
@@ -132,10 +130,9 @@ export async function setujuiNoHp(noHp: string, _: HasilAksi | null, fd: FormDat
     sebelum: { noHp: pg.noHp },
     sesudah: { noHp, namaDiajukan: aju.nama, akunBaru },
   });
-  const url = alamatAplikasi();
   await kirimWA(
     noHp,
-    `${pg.nama}, No. HP Anda sudah terdaftar di IKP Pegawai WI.\n\nUntuk masuk pertama kali, buat password lewat "Lupa password?" di halaman masuk${url ? ` (${url}/masuk/lupa)` : ""} dengan No. HP ini.`,
+    `${pg.nama}, No. HP Anda sudah terdaftar di IKP Pegawai WI.\n\nUntuk masuk pertama kali, minta password sementara ke Admin (sama seperti "Lupa password?" di halaman masuk): ${tautanAdmin(PESAN_ADMIN.lupaPassword)}`,
   );
   refresh();
   return berhasil(
@@ -151,7 +148,7 @@ export async function tolakNoHp(noHp: string): Promise<HasilAksi> {
   if (!aju) return gagal("Pengajuan tidak ditemukan atau sudah kedaluwarsa.");
   await hapusPengajuan(db, noHp);
   await catatAudit(db, { aktorId: sesi.pegawaiId, aksi: "tolak-no-hp", entitas: "pengajuan-no-hp", entitasId: noHp, sesudah: { nama: aju.nama } });
-  await kirimWA(noHp, `Pengajuan No. HP Anda di IKP Pegawai WI belum bisa disetujui. Hubungi ${ADMIN} untuk keterangan.`);
+  await kirimWA(noHp, `Pengajuan No. HP Anda di IKP Pegawai WI belum bisa disetujui. Hubungi ${ADMIN} untuk keterangan: ${tautanAdmin(PESAN_ADMIN.daftarHp)}`);
   refresh();
   return berhasil(`Pengajuan ${aju.nama} ditolak.`);
 }

@@ -17,7 +17,7 @@ export default function HalamanPengajuanNoHp() {
       <Kepala
         judul="Pengajuan No. HP"
         kembali="/tim"
-        sub="Pegawai yang No. HP-nya belum terdaftar mengajukan nomor lewat halaman masuk (nama + No. HP, sudah diverifikasi dengan kode WhatsApp). Setelah disetujui, nomor itu bisa dipakai untuk masuk dan membuat password."
+        sub="Pegawai yang No. HP-nya belum terdaftar sekarang menghubungi Admin langsung lewat WhatsApp; catat nomornya di halaman pegawai. Daftar ini hanya berisi pengajuan lama. Setelah menyetujui, buatkan password sementara di halaman pegawai."
       />
       <Suspense fallback={<Kerangka />}>
         <Isi />
@@ -35,7 +35,7 @@ async function Isi() {
   if (!pengajuan.length) {
     return (
       <Kartu className="max-w-2xl">
-        <p className="text-sm text-muted-foreground">Belum ada pengajuan. Pegawai bisa mengajukan lewat tautan &ldquo;Daftarkan No. HP&rdquo; di halaman masuk.</p>
+        <p className="text-sm text-muted-foreground">Tidak ada pengajuan yang tersisa.</p>
       </Kartu>
     );
   }
