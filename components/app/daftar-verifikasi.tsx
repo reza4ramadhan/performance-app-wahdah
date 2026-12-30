@@ -50,18 +50,16 @@ export function BarisPeriksa({ b }: { b: BarisVerifikasi }) {
           <a href={b.href} className="truncate text-sm font-semibold text-heading">
             {b.judul}
           </a>
-          <span className="truncate text-xs text-muted-foreground">
-            {b.ket}
+          <span className="truncate text-xs text-muted-foreground">{b.ket}</span>
+          {/* Link di luar baris yang dipotong (truncate) supaya tidak hilang di layar HP. */}
+          <span className="flex flex-wrap items-center gap-x-3 text-[11.5px] font-semibold">
+            <span className={b.tepat === false ? "text-flame-600 dark:text-flame-100" : "text-mint-700 dark:text-mint-100"}>{b.label}</span>
             {b.linkBukti && (
-              <>
-                {" · "}
-                <a href={b.linkBukti} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary">
-                  Lihat bukti <ExternalLink className="size-3" aria-hidden />
-                </a>
-              </>
+              <a href={b.linkBukti} target="_blank" rel="noopener noreferrer" aria-label={`Lihat bukti: ${b.judul}`} className="-my-1 inline-flex min-h-8 items-center gap-1 text-xs text-primary">
+                Lihat bukti <ExternalLink className="size-3" aria-hidden />
+              </a>
             )}
           </span>
-          <span className={cn("text-[11.5px] font-semibold", b.tepat === false ? "text-flame-600 dark:text-flame-100" : "text-mint-700 dark:text-mint-100")}>{b.label}</span>
         </span>
         {!tolak && (
           <>
